@@ -4,6 +4,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, dele
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { ParkingAdmin } from "./Parking.jsx";
 import QRCode from "qrcode";
+import readXlsxFile from "read-excel-file";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 
 // ── Firebase config ─────────────────────────────────────────────────────────
@@ -2921,10 +2922,7 @@ function CopropietariosView({showToast,mob}){
   useEffect(()=>{ cargar(); },[]);
   const estado=r=>r.estado==="sin_registro"?"sinreg":r.anio===anio&&r.estado==="aprobado"?"vigente":r.anio===anio&&r.estado==="pendiente_revision"?"revisar":r.estado==="devuelto"?"devuelto":"debe";
   const herramienta=async(clave,aviso,fn)=>{ setOcup(clave); showToast(aviso,"info"); try{ await fn(); }catch(e){ showToast("Error: "+e.message,"error"); } setOcup(""); };
-  const campana=()=>{ const con=(data||[]).filter(r=>cpMail(r)).length;
-    if(!window.confirm("Se enviará a las "+con+" unidades con correo un aviso para que revisen y actualicen su ficha "+anio+", cada una con su enlace personal.\n\nSe envían hasta 40 por día; el resto sale solo en los días siguientes.\n\nOJO: el correo pide un certificado de dominio de "+anio+" a quien tenga uno de años anteriores ("+(data||[]).filter(r=>(r.faltan||[]).includes("dominio")).length+" unidades). Si quieres cambiar esa regla, hazlo antes de enviar.\n\n¿Enviar?")) return;
-    herramienta("camp","Enviando solicitud de actualización…",async()=>{ const r=await cpPost("coprop_campana"); if(!r.ok) throw new Error(r.error);
-      showToast("Enviados hoy: "+r.enviados+(r.pendientes?" · quedan "+r.pendientes+" para los próximos días (salen solos)":"")+(r.yaEnviados?" · ya avisados antes: "+r.yaEnviados:"")+(r.sinCorreo?" · sin correo: "+r.sinCorreo:""),"success"); cargar(); }); };
+  const [masivo,setMasivo]=useState(false), [excel,setExcel]=useState(false);
   const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 40 correos por día)")) return;
     herramienta("rec","Enviando recordatorios…",async()=>{ const r=await cpPost("coprop_recordar",{ids:"morosos"}); if(!r.ok) throw new Error(r.error); showToast("Enviados: "+r.enviados+" · sin correo: "+r.sinCorreo,"success"); cargar(); }); };
   const sincDocs=()=>herramienta("sinc","Sincronizando con el Listado de Documentos…",async()=>{ const r=await cpPost("coprop_sincdocs"); if(!r.ok) throw new Error(r.error); showToast("Listado leído: "+r.filasLeidas+" unidades · "+r.unidadesNuevasSinRegistro+" sin registro · "+r.sinCarpeta+" sin carpeta","success"); cargar(); });
@@ -2976,7 +2974,8 @@ function CopropietariosView({showToast,mob}){
       <button style={{...BS(true),marginLeft:"auto"}} onClick={cargar}>↻ Actualizar</button>
     </div>
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
-      <button style={BP(true)} disabled={!!ocup} onClick={campana}>{ocup==="camp"?"⏳ ":""}📣 Pedir actualización a todos</button>
+      <button style={BP(true)} disabled={!!ocup} onClick={()=>setMasivo(true)}>📣 Envío masivo</button>
+      <button style={BS(true)} onClick={()=>setExcel(true)}>📥 Complementar desde Excel</button>
       <button style={BS(true)} onClick={()=>setInvitar(true)}>➕ Invitar propietario nuevo</button>
       <button style={BS(true)} onClick={()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link para arrendatarios y nuevos copiado","success"))}>🔗 Link para arrendatarios</button>
       <button style={BS(true)} onClick={()=>{ const u=(data||[]).filter(r=>estado(r)==="sinreg"&&r.token).sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
@@ -2984,6 +2983,8 @@ function CopropietariosView({showToast,mob}){
         if(window.confirm("Se prepararán "+u.length+" cartas (una por unidad sin registro), cada una con su código QR personal, para dejar en el buzón. ¿Continuar?")) imprimirCartasCoprop(u,anio); }}>🖨 Cartas para los sin registro</button>
     </div>
     {invitar&&<InvitarCoprop showToast={showToast} onClose={()=>setInvitar(false)} alTerminar={cargar}/>}
+    {masivo&&<EnvioMasivoCoprop data={data||[]} estado={estado} showToast={showToast} onClose={()=>setMasivo(false)} alTerminar={cargar}/>}
+    {excel&&<ExcelCoprop showToast={showToast} onClose={()=>setExcel(false)} alTerminar={cargar}/>}
     <details style={{...card,padding:"8px 12px",marginBottom:10}}>
       <summary style={{cursor:"pointer",fontSize:13,fontWeight:600,color:"#334155"}}>Herramientas</summary>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{herr.map(([tx,fn,k])=><button key={tx} style={BS(true)} disabled={!!ocup} onClick={fn}>{ocup&&ocup===k?"⏳ ":""}{tx}</button>)}</div>
@@ -3057,6 +3058,69 @@ async function imprimirCartasCoprop(unidades,anio){
     @media print{body{background:#fff}.barra{display:none}.pg{margin:0;width:auto;min-height:auto}}
   </style></head><body><div class="barra">${unidades.length} cartas listas <button onclick="window.print()">🖨 Imprimir</button></div>${paginas.join("")}</body></html>`);
   w.document.close();
+}
+
+// Correos de una unidad (mismo criterio que el servidor): propietario/residente + dueños, arrendatarios y encargados del Excel
+const correosUnidad=r=>{ const v=new Set(), d=r.datos||{}, ok=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+  [d.prop_mail,d.res_mail].forEach(m=>{ m=String(m||"").trim().toLowerCase(); if(ok(m)) v.add(m); });
+  (r.contactos||[]).forEach(c=>{ const m=String(c.correo||"").trim().toLowerCase(); if(ok(m)&&(/dueñ|propiet|arrend|encarg/i.test(c.rol||"")||c.encargado)) v.add(m); });
+  return [...v]; };
+const fechaLargaIso=iso=>{ const [y,m,d]=String(iso).split("-"); return parseInt(d)+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][parseInt(m)-1]+" de "+y; };
+
+// Envío masivo con fecha límite: vista previa del correo, a quiénes llega y cuántos correos son
+function EnvioMasivoCoprop({data,estado,showToast,onClose,alTerminar}){
+  const en30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  const [plazo,setPlazo]=useState(en30), [destino,setDestino]=useState("pendientes"), [env,setEnv]=useState(false);
+  const elegidas=data.filter(r=>destino==="todas"||!(estado(r)==="vigente"&&!(r.faltan||[]).length));
+  const conCorreo=elegidas.filter(r=>correosUnidad(r).length), nCorreos=conCorreo.reduce((a,r)=>a+correosUnidad(r).length,0);
+  const dias=Math.max(1,Math.ceil(nCorreos/40));
+  const enviar=async()=>{
+    if(!plazo||plazo<=new Date().toISOString().slice(0,10)){ showToast("La fecha límite debe ser posterior a hoy","error"); return; }
+    if(!window.confirm("Se enviará el correo a "+conCorreo.length+" unidades ("+nCorreos+" correos) con plazo hasta el "+fechaLargaIso(plazo)+". Salen hasta 40 por día"+(dias>1?" (unos "+dias+" días en total)":"")+". Una vez enviado no se puede deshacer. ¿Enviar?")) return;
+    setEnv(true);
+    try{ const r=await cpPost("coprop_campana",{plazo,destino}); if(!r.ok) throw new Error(r.error);
+      showToast("Enviado hoy a "+r.enviados+" unidades ("+r.correos+" correos)"+(r.pendientes?" · "+r.pendientes+" salen los próximos días":"")+(r.sinCorreo?" · "+r.sinCorreo+" sin correo":""),"success"); alTerminar(); onClose();
+    }catch(e){ showToast("No se pudo enviar: "+e.message,"error"); }
+    setEnv(false); };
+  const ej=conCorreo[0]||elegidas[0]||{direccion:"[Dirección]",depto:"[Depto]"};
+  return(<Ventana titulo="📣 Envío masivo — Registro de Copropietarios" onClose={onClose} pie={<><button style={BS(true)} onClick={onClose}>Cancelar</button><button style={BP(true)} disabled={env||!conCorreo.length} onClick={enviar}>{env?"Enviando…":"Enviar a "+conCorreo.length+" unidades"}</button></>}>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}}>
+      <div><label style={lbl} htmlFor="plazo-masivo">Fecha límite *</label><input id="plazo-masivo" type="date" style={inp} value={plazo} onChange={e=>setPlazo(e.target.value)}/></div>
+      <div><label style={lbl} htmlFor="dest-masivo">Enviar a</label><select id="dest-masivo" style={sel} value={destino} onChange={e=>setDestino(e.target.value)}>
+        <option value="pendientes">Solo unidades pendientes (no al día o con documentos faltantes)</option><option value="todas">Todas las unidades</option></select></div>
+    </div>
+    <div style={{...alrt("info")}}>{conCorreo.length} unidades con correo · {nCorreos} correos{elegidas.length-conCorreo.length?" · "+(elegidas.length-conCorreo.length)+" unidades sin correo (usa las cartas con QR)":""}{dias>1?" · se envía en unos "+dias+" días (40 por día)":""}</div>
+    <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:".05em",margin:"6px 0"}}>Vista previa (unidad {ej.direccion} {ej.depto})</div>
+    <div style={{border:"1px solid #E4E7EC",borderRadius:10,padding:14,fontSize:13,lineHeight:1.55,color:"#344054",whiteSpace:"pre-line",maxHeight:300,overflowY:"auto",background:"#F8F9FB"}}>
+      <b>Asunto: Registro de Copropietarios: documentación requerida (plazo {fechaLargaIso(plazo)})</b>{"\n\n"}
+      {"Estimado(a) Copropietario(a):\n\nReciba un cordial saludo.\n\nEl motivo de este correo es solicitar la documentación para el Registro de Copropietarios de su unidad ("+ej.direccion+", departamento "+ej.depto+"). Para ello, le pedimos amablemente que nos proporcione la siguiente documentación a más tardar el "+fechaLargaIso(plazo)+":\n\n • Certificado de dominio vigente de su unidad.\n • Copia de la cédula de identidad del o los propietarios.\n\nEn caso de que la unidad esté arrendada, se acredita acompañando los siguientes documentos (ambos son requeridos):\n\n • Copia simple del contrato de arrendamiento vigente y/o declaración del copropietario (arrendador).\n • Copia de la cédula de identidad del arrendatario y del arrendador.\n\nPuede completar o actualizar los datos de su unidad y adjuntar los documentos en el siguiente enlace personal:\n[enlace personal de la unidad]\n\n(Si a la unidad le faltan documentos, se indican aquí.)\n\nLe recordamos que la Ley N° 21.442 de Copropiedad Inmobiliaria, en su artículo 5°, establece lo siguiente: \"Todo copropietario deberá incorporarse en el registro de copropietarios a que se refiere el artículo 9° …\"\n\nAgradecemos su pronta respuesta y el envío de la documentación solicitada. Su colaboración es fundamental para postular a los concursos del SERVIU (arreglo de techumbre y espacios comunes) y para la elaboración del Plan de Emergencia y Evacuación.\n\nAtentamente,\nComunidad Edificio 12 Norte de Viña del Mar"}
+    </div>
+  </Ventana>);
+}
+
+// Carga el Excel de residentes (Unidad, Nombre y apellido, Rol, Correo, Teléfono, RUT, Prorrateo, Encargado) y complementa el registro
+function ExcelCoprop({showToast,onClose,alTerminar}){
+  const [filas,setFilas]=useState(null), [err,setErr]=useState(""), [env,setEnv]=useState(false), [res,setRes]=useState(null);
+  const leer=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; setErr(""); setRes(null);
+    try{ const rows=await readXlsxFile(f);
+      const h=rows.findIndex(r=>r.some(c=>String(c||"").trim()==="Unidad")); if(h<0) throw new Error("No encontré la columna \"Unidad\"");
+      const H=rows[h].map(c=>String(c||"").trim()), col=n=>H.findIndex(x=>x.toLowerCase().startsWith(n));
+      const ci={u:col("unidad"),p:col("prorrateo"),n:col("nombre"),r:col("rol"),e:col("encargado"),c:col("correo"),t:col("tel"),rut:col("rut")};
+      const out=[]; rows.slice(h+1).forEach(r=>{ const u=String(r[ci.u]||"").trim(); if(!u) return; const m=u.match(/^(.*?\d{4})\s+([A-Za-z]+\s*\d*)$/);
+        out.push({unidad:u,direccion:m?m[1].replace(/\b\w/g,x=>x.toUpperCase()):"",depto:m?m[2].replace(/\s/g,"").toUpperCase():"",nombre:r[ci.n]||"",rol:r[ci.r]||"",correo:r[ci.c]||"",telefono:String(r[ci.t]||""),rut:String(r[ci.rut]||""),prorrateo:r[ci.p]||"",encargado:r[ci.e]||""}); });
+      setFilas(out);
+    }catch(ex){ setErr("No se pudo leer el Excel: "+ex.message); setFilas(null); } };
+  const enviar=async()=>{ setEnv(true);
+    try{ const x=await cpPost("coprop_complementar",{filas}); if(!x.ok) throw new Error(x.error); setRes(x); showToast("Registro complementado","success"); alTerminar(); }
+    catch(e){ showToast("No se pudo cargar: "+e.message,"error"); } setEnv(false); };
+  const unidades=filas?new Set(filas.filter(f=>f.depto).map(f=>f.direccion+"|"+f.depto)).size:0, malas=filas?filas.filter(f=>!f.depto):[];
+  return(<Ventana titulo="📥 Complementar desde Excel" onClose={onClose} pie={<><button style={BS(true)} onClick={onClose}>{res?"Cerrar":"Cancelar"}</button>{!res&&<button style={BP(true)} disabled={env||!filas||!filas.length} onClick={enviar}>{env?"Cargando…":"Cargar al registro"}</button>}</>}>
+    <div style={{fontSize:13,color:"#475467",marginBottom:12,lineHeight:1.5}}>Sube el Excel de residentes (columnas Unidad, Nombre y apellido, Rol, Correo, Teléfono, RUT, Prorrateo, Encargado). Solo se llenan los campos <b>vacíos</b>: lo que el propietario ya registró no se toca. Todas las personas quedan como contactos de su unidad.</div>
+    <input type="file" accept=".xlsx" onChange={leer} style={{marginBottom:12}}/>
+    {err&&<div style={alrt("error")}>{err}</div>}
+    {filas&&!res&&<div style={alrt("info")}>{filas.length} filas · {unidades} unidades{malas.length?" · "+malas.length+" filas sin unidad reconocible (se omiten)":""}</div>}
+    {res&&<div style={alrt("success")}>Listo: {res.unidades} unidades complementadas ({res.nuevas} nuevas en el registro), {res.camposLlenados} datos que faltaban se completaron y {res.contactos} contactos quedaron guardados.</div>}
+  </Ventana>);
 }
 
 function InvitarCoprop({unidad,cambio,showToast,onClose,alTerminar}){
@@ -3200,6 +3264,9 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
       {verNC&&(r.docs||[]).map((x,i)=>esNC(x)?<div key={"nc"+i} style={{display:"flex",gap:8,alignItems:"center",fontSize:12,color:"#94a3b8",padding:"3px 0"}}>
         <a href={x.url} target="_blank" rel="noreferrer" style={{color:"#94a3b8"}}>📎 {x.nombre}</a><button style={BS(true)} disabled={ocup} onClick={()=>restaurar(i)}>Restaurar</button></div>:null)}
     </div>}
+    {(r.contactos||[]).length>0&&<>{sec("Contactos de la unidad ("+r.contactos.length+")")}
+      <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:4}}>{r.contactos.map((c,k)=><div key={k} style={{display:"flex",flexWrap:"wrap",gap:8,fontSize:12,padding:"4px 0",borderBottom:"1px dashed #E4E7EC"}}>
+        <b style={{minWidth:150}}>{c.nombre||"—"}</b><span style={{color:"#475467",minWidth:80}}>{c.rol||""}{c.encargado?" · encargado":""}</span><span>{c.correo||""}</span><span style={{color:"#475467"}}>{c.telefono||""}</span></div>)}</div></>}
     {sec("Inscripción en el Conservador")}
     <InscripcionCoprop key={r.id+(r.inscripcion?.leidoEl||"")+(r.inscripcion?.editadoEl||"")} r={r} cargar={cargar} showToast={showToast}/>
     {sec("Propietario")}

@@ -329,29 +329,30 @@ const achicarFoto = (file, max=1280, q=0.6) => new Promise(resolve=>{
 const setAcceso = a => { try{ a?localStorage.setItem(ACC_LS,JSON.stringify(a)):localStorage.removeItem(ACC_LS); }catch(_){} };
 
 // ── Styles ─────────────────────────────────────────────────────────────────
-const bdg = (c,bg) => ({display:"inline-flex",alignItems:"center",padding:"2px 6px",borderRadius:99,fontSize:10,fontWeight:600,color:c,background:bg,whiteSpace:"nowrap"});
+// Estilo CondoAdmin 2026: Inter, fondo #F4F5F7, tarjetas blancas, acento azul marino #1E3A5F
+const bdg = (c,bg) => ({display:"inline-flex",alignItems:"center",padding:"3px 9px",borderRadius:99,fontSize:11,fontWeight:600,color:c,background:bg,whiteSpace:"nowrap"});
 const mkBtn = (v,sm) => {
-  const base={display:"inline-flex",alignItems:"center",gap:4,padding:sm?"4px 8px":"7px 12px",borderRadius:6,fontSize:sm?11:13,fontWeight:600,cursor:"pointer",border:"none",lineHeight:1.2};
-  const vs={primary:{background:"#3b82f6",color:"#fff"},secondary:{background:"#f1f5f9",color:"#374151",border:"1px solid #e2e8f0"},danger:{background:"#ef4444",color:"#fff"},success:{background:"#10b981",color:"#fff"},ghost:{background:"transparent",color:"#6b7280"},warning:{background:"#f59e0b",color:"#fff"},purple:{background:"#8b5cf6",color:"#fff"}};
+  const base={display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6,padding:sm?"6px 11px":"10px 16px",minHeight:sm?32:40,borderRadius:sm?8:10,fontSize:sm?12:14,fontWeight:600,cursor:"pointer",border:"1px solid transparent",lineHeight:1.2,fontFamily:"inherit"};
+  const vs={primary:{background:"#1E3A5F",color:"#fff"},secondary:{background:"#fff",color:"#101828",border:"1px solid #D0D5DD"},danger:{background:"#D92D20",color:"#fff"},success:{background:"#067647",color:"#fff"},ghost:{background:"transparent",color:"#6b7280"},warning:{background:"#f59e0b",color:"#fff"},purple:{background:"#8b5cf6",color:"#fff"}};
   return {...base,...(vs[v||"primary"])};
 };
 const BP=(sm)=>mkBtn("primary",sm), BS=(sm)=>mkBtn("secondary",sm), BD=(sm)=>mkBtn("danger",sm),
       BG=(sm)=>mkBtn("ghost",sm), BSu=(sm)=>mkBtn("success",sm), BW=(sm)=>mkBtn("warning",sm), BPu=(sm)=>mkBtn("purple",sm);
-const card={background:"#fff",borderRadius:10,border:"1px solid #e2e8f0",padding:"12px",marginBottom:12};
-const inp={width:"100%",padding:"8px 10px",borderRadius:6,border:"1px solid #d1d5db",fontSize:13,color:"#1e293b",background:"#fff",boxSizing:"border-box"};
-const sel={width:"100%",padding:"8px 10px",borderRadius:6,border:"1px solid #d1d5db",fontSize:13,color:"#1e293b",background:"#fff",boxSizing:"border-box"};
-const lbl={fontSize:12,fontWeight:600,color:"#374151",marginBottom:3,display:"block"};
+const card={background:"#fff",borderRadius:14,border:"1px solid #E4E7EC",padding:"16px",marginBottom:14};
+const inp={width:"100%",padding:"10px 12px",minHeight:40,borderRadius:10,border:"1px solid #D0D5DD",fontSize:14,color:"#101828",background:"#fff",boxSizing:"border-box",fontFamily:"inherit"};
+const sel={width:"100%",padding:"9px 12px",minHeight:40,borderRadius:10,border:"1px solid #D0D5DD",fontSize:14,color:"#101828",background:"#fff",boxSizing:"border-box",fontFamily:"inherit"};
+const lbl={fontSize:12,fontWeight:600,color:"#344054",marginBottom:5,display:"block"};
 const fg={marginBottom:10};
-const thS={textAlign:"left",padding:"6px 8px",borderBottom:"2px solid #e2e8f0",fontWeight:600,fontSize:10,color:"#6b7280",textTransform:"uppercase",whiteSpace:"nowrap"};
-const tdS={padding:"6px 8px",borderBottom:"1px solid #f1f5f9",verticalAlign:"middle",fontSize:12};
+const thS={textAlign:"left",padding:"10px 12px",borderBottom:"1px solid #E4E7EC",background:"#F8F9FB",fontWeight:600,fontSize:11,color:"#475467",textTransform:"uppercase",letterSpacing:".04em",whiteSpace:"nowrap"};
+const tdS={padding:"10px 12px",borderBottom:"1px solid #EEF0F3",verticalAlign:"middle",fontSize:13};
 const tbl={width:"100%",borderCollapse:"collapse",fontSize:12};
-const kpi={background:"#fff",borderRadius:10,border:"1px solid #e2e8f0",padding:"12px"};
-const alrt = t => ({padding:"8px 12px",borderRadius:6,fontSize:12,marginBottom:10,
+const kpi={background:"#fff",borderRadius:14,border:"1px solid #E4E7EC",padding:"16px 18px"};
+const alrt = t => ({padding:"10px 14px",borderRadius:10,fontSize:13,lineHeight:1.45,marginBottom:12,
   background:t==="error"?"#fef2f2":t==="success"?"#f0fdf4":t==="warning"?"#fffbeb":"#eff6ff",
   color:t==="error"?"#dc2626":t==="success"?"#16a34a":t==="warning"?"#92400e":"#1d4ed8",
   border:"1px solid "+(t==="error"?"#fca5a5":t==="success"?"#86efac":t==="warning"?"#fde68a":"#bfdbfe")});
-const MSt={position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:1000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"8px",overflowY:"auto"};
-const thumb={width:64,height:48,objectFit:"cover",borderRadius:6,border:"1px solid #e2e8f0"};
+const MSt={position:"fixed",inset:0,background:"rgba(16,24,40,.45)",zIndex:1000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"8px",overflowY:"auto"};
+const thumb={width:64,height:48,objectFit:"cover",borderRadius:8,border:"1px solid #E4E7EC"};
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function useMob(){
@@ -364,12 +365,12 @@ function PBadge({p}){return <span style={{...bdg(PC[p]||"#64748b",PB[p]||"#f9faf
 function MBadge({m}){const st=getMantStatus(m);const dot=st==="Vigente"?"✓":st==="Por vencer"?"!":st==="Vencida"?"✗":"~";return <span style={bdg(MANT_SC[st]||"#64748b",MANT_SB[st]||"#f9fafb")}>{dot} {st}</span>;}
 function IR({l,v}){return <div style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid #f8fafc",fontSize:12}}><span style={{color:"#64748b"}}>{l}</span><span style={{fontWeight:600}}>{v==null?"---":String(v)}</span></div>;}
 function Empty({msg}){return <div style={{textAlign:"center",padding:"40px 20px",color:"#94a3b8",fontSize:13}}>{msg}</div>;}
-function Kpi({value,label,color,mob,onClick}){return <div onClick={onClick} title={onClick?"Ver detalle":undefined} style={{...kpi,borderTop:"3px solid "+color,cursor:onClick?"pointer":"default"}}><div style={{fontSize:mob?18:24,fontWeight:700,color}}>{value}</div><div style={{fontSize:11,color:"#64748b",marginTop:3}}>{label}{onClick?" ›":""}</div></div>;}
-function Grid({cols,mob,children}){return <div style={{display:"grid",gridTemplateColumns:"repeat("+(mob?2:cols)+",1fr)",gap:12,marginBottom:16}}>{children}</div>;}
+function Kpi({value,label,color,mob,onClick}){return <div onClick={onClick} title={onClick?"Ver detalle":undefined} style={{...kpi,cursor:onClick?"pointer":"default",display:"flex",flexDirection:"column",gap:6}}><div style={{display:"flex",alignItems:"center",gap:7,fontSize:13,fontWeight:500,color:"#475467"}}><span style={{width:8,height:8,borderRadius:99,background:color,flexShrink:0}}/>{label}</div><div style={{fontSize:mob?22:30,fontWeight:700,letterSpacing:"-.02em",color:"#101828",lineHeight:1.1}}>{value}</div></div>;}
+function Grid({cols,mob,children}){return <div style={{display:"grid",gridTemplateColumns:"repeat("+(mob?2:cols)+",minmax(0,1fr))",gap:mob?10:14,marginBottom:18}}>{children}</div>;}
 function Tabs({tabs,active,onChange,accent}){
-  const ac=accent||"#3b82f6";
+  const ac=accent||"#1E3A5F";
   return (
-    <div style={{display:"flex",borderBottom:"2px solid #e2e8f0",marginBottom:12,overflowX:"auto"}}>
+    <div style={{display:"flex",gap:4,borderBottom:"1px solid #E4E7EC",marginBottom:16,overflowX:"auto"}}>
       {tabs.map(t=>(
         <button key={t.id} onClick={()=>onChange(t.id)} style={{...BG(false),borderRadius:0,padding:"8px 12px",whiteSpace:"nowrap",borderBottom:active===t.id?"2px solid "+ac:"2px solid transparent",marginBottom:-2,color:active===t.id?ac:"#64748b",fontWeight:active===t.id?700:400}}>
           {t.label}
@@ -386,43 +387,44 @@ function Sidebar({navItems,view,session,viewAs,setViewAs,setView,setNavOpen,hand
   const navTo = id => { setView(id); setNavOpen(false); };
   const isAct = id => view===id||(view==="detail"&&id==="requests");
   return (
-    <div style={{width:mob?260:220,background:"#0f172a",display:"flex",flexDirection:"column",flexShrink:0,overflowY:"auto",position:mob?"fixed":"relative",top:0,left:0,bottom:0,height:mob?"100vh":"auto",zIndex:50}}>
+    <div style={{width:mob?270:240,background:"#fff",borderRight:"1px solid #E4E7EC",display:"flex",flexDirection:"column",flexShrink:0,overflowY:"auto",position:mob?"fixed":"relative",top:0,left:0,bottom:0,height:mob?"100vh":"auto",zIndex:50}}>
       {!mob&&(
-        <div onClick={()=>navTo(er==="Proveedor"?"provider":"dashboard")} style={{padding:"18px 14px 14px",borderBottom:"1px solid #1e293b",cursor:"pointer"}}>
-          <div style={{color:"#fff",fontWeight:700,fontSize:15}}>CondoAdmin</div>
-          <div style={{color:"#64748b",fontSize:11,marginTop:2}}>Sistema de Gestion</div>
+        <div onClick={()=>navTo(er==="Proveedor"?"provider":"dashboard")} style={{padding:"20px 16px 14px",display:"flex",alignItems:"center",gap:10,cursor:"pointer"}}>
+          <div style={{width:34,height:34,borderRadius:9,background:"#1E3A5F",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:15}}>C</div>
+          <div><div style={{color:"#101828",fontWeight:700,fontSize:15}}>CondoAdmin</div>
+          <div style={{color:"#475467",fontSize:12,marginTop:1}}>Edificio 12 Norte</div></div>
         </div>
       )}
-      <nav style={{padding:"6px 0",flex:1}}>
+      <nav style={{padding:"4px 10px",flex:1}}>
         {[...navItems].sort((x,y)=>GRUPOS_NAV.indexOf(x.grupo||"Operación")-GRUPOS_NAV.indexOf(y.grupo||"Operación")).map((n,i,arr)=>(
           <Fragment key={n.id}>
           {(i===0||(arr[i-1].grupo||"Operación")!==(n.grupo||"Operación"))&&(navItems.some(x=>x.grupo&&x.grupo!=="Operación"))&&
-            <div style={{color:"#475569",fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:1,padding:i===0?"8px 14px 4px":"14px 14px 4px"}}>{n.grupo||"Operación"}</div>}
-          <button onClick={()=>navTo(n.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",textAlign:"left",padding:mob?"12px 14px":"10px 14px",cursor:"pointer",fontSize:13,color:isAct(n.id)?"#fff":"#94a3b8",background:isAct(n.id)?"#1e3a5f":"transparent",borderLeft:isAct(n.id)?"3px solid #3b82f6":"3px solid transparent",borderTop:"none",borderRight:"none",borderBottom:"none",fontWeight:isAct(n.id)?600:400,outline:"none"}}>
+            <div style={{color:"#475467",fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",padding:i===0?"8px 10px 6px":"16px 10px 6px"}}>{n.grupo||"Operación"}</div>}
+          <button onClick={()=>navTo(n.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",textAlign:"left",padding:mob?"12px 10px":"9px 10px",marginBottom:2,cursor:"pointer",fontSize:14,fontFamily:"inherit",color:isAct(n.id)?"#1E3A5F":"#344054",background:isAct(n.id)?"#EEF2F7":"transparent",border:"none",borderRadius:8,fontWeight:isAct(n.id)?600:500,outline:"none"}}>
             <span style={{width:20,textAlign:"center",fontSize:15}}>{n.icon}</span>
             <span style={{flex:1}}>{n.label}</span>
-            {n.badge>0&&<span title={n.badgeTitle} style={{background:n.badgeRed?"#ef4444":"#334155",color:"#fff",borderRadius:99,fontSize:10,fontWeight:700,padding:"1px 7px"}}>{n.badge}</span>}
+            {n.badge>0&&<span title={n.badgeTitle} style={{background:n.badgeRed?"#FEE4E2":"#FDEAD7",color:n.badgeRed?"#B42318":"#93370D",borderRadius:99,fontSize:12,fontWeight:600,padding:"1px 8px"}}>{n.badge}</span>}
           </button>
           </Fragment>
         ))}
       </nav>
-      <div style={{padding:"10px 14px",borderTop:"1px solid #1e293b"}}>
+      <div style={{padding:"14px 16px",borderTop:"1px solid #EEF0F3"}}>
         <div style={{marginBottom:10}}>
-          <div style={{color:"#fff",fontSize:12,fontWeight:600,marginBottom:2}}>{session.nombre}</div>
-          <div style={{color:"#64748b",fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:4}}>{session.email}</div>
-          <span style={bdg("#93c5fd","#1e3a5f")}>{session.rol}</span>
+          <div style={{color:"#101828",fontSize:13,fontWeight:600,marginBottom:2}}>{session.nombre}</div>
+          <div style={{color:"#475467",fontSize:12,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:6}}>{session.email}</div>
+          <span style={bdg("#1E3A5F","#EEF2F7")}>{session.rol}</span>
         </div>
         {can(session.rol,"viewAs")&&!viewAs&&(
           <div style={{marginBottom:8}}>
-            <div style={{color:"#64748b",fontSize:10,textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>Ver como</div>
-            <select style={{width:"100%",background:"#1e293b",color:"#a78bfa",border:"1px solid #4c1d95",borderRadius:6,padding:"6px 8px",fontSize:12}} defaultValue="" onChange={ev=>{if(ev.target.value){setViewAs(ev.target.value);setView(ev.target.value==="Proveedor"?"provider":"dashboard");}}}>
+            <div style={{color:"#475467",fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",marginBottom:4}}>Ver como</div>
+            <select style={{...sel,fontSize:13}} defaultValue="" onChange={ev=>{if(ev.target.value){setViewAs(ev.target.value);setView(ev.target.value==="Proveedor"?"provider":"dashboard");}}}>
               <option value="">Seleccionar perfil...</option>
               {ROLES.filter(r=>r!==session.rol).map(r=><option key={r}>{r}</option>)}
             </select>
           </div>
         )}
         {viewAs&&<button style={{...BS(true),width:"100%",justifyContent:"center",marginBottom:8}} onClick={()=>{setViewAs(null);setView("dashboard");}}>Salir de vista</button>}
-        <button style={{...BD(true),width:"100%",justifyContent:"center"}} onClick={handleLogout}>Cerrar sesion</button>
+        <button style={{...BS(true),width:"100%",justifyContent:"center"}} onClick={handleLogout}>Cerrar sesión</button>
       </div>
     </div>
   );
@@ -478,7 +480,7 @@ function LoginScreen({onLogin}){
   };
 
   if(!mode) return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#f1f5f9",fontFamily:"system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#f1f5f9",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:400}}>
         <div style={{textAlign:"center",marginBottom:40}}>
           <div style={{background:"#0f172a",borderRadius:16,width:64,height:64,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",fontSize:28}}>🏢</div>
@@ -503,7 +505,7 @@ function LoginScreen({onLogin}){
   );
 
   if(mode==="residente") return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"linear-gradient(160deg,#1d4ed8,#3b82f6)",fontFamily:"system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"linear-gradient(160deg,#1d4ed8,#3b82f6)",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:380}}>
         <button onClick={()=>{setMode(null);setResErr("");setResEmail("");}} style={{background:"rgba(255,255,255,.15)",border:"1px solid rgba(255,255,255,.3)",color:"#fff",borderRadius:8,padding:"6px 12px",fontSize:13,cursor:"pointer",marginBottom:24}}>← Volver</button>
         <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:48,marginBottom:12}}>🏠</div><div style={{fontWeight:700,fontSize:22,color:"#fff"}}>Soy Residente</div><div style={{color:"#bfdbfe",fontSize:14,marginTop:6}}>¿Qué deseas hacer?</div></div>
@@ -534,7 +536,7 @@ function LoginScreen({onLogin}){
   );
 
   if(mode==="menu_personal"&&loggedUser) return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:420}}>
         <div style={{textAlign:"center",marginBottom:32}}>
           <div style={{fontSize:40,marginBottom:8}}>👋</div>
@@ -563,7 +565,7 @@ function LoginScreen({onLogin}){
   );
 
   return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:380}}>
         <button onClick={()=>{setMode(null);setErr("");}} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"#94a3b8",borderRadius:8,padding:"6px 12px",fontSize:13,cursor:"pointer",marginBottom:24}}>← Volver</button>
         <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:48,marginBottom:12}}>🔑</div><div style={{fontWeight:700,fontSize:22,color:"#fff"}}>Acceso Personal</div></div>
@@ -815,34 +817,34 @@ export default function App(){
   const barra=[{id:"dashboard",icon:"🏠",label:"Inicio"},{id:"requests",icon:"📋",label:"Solicitudes"},
     esAdm?{id:"parking",icon:"🅿️",label:"Parking"}:{id:er==="Proveedor"?"provider":"tasks",icon:"🛠️",label:"Órdenes"}].filter(b=>b.id==="parking"||navItems.some(n=>n.id===b.id));
   return(
-    <div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"system-ui,sans-serif",background:"#f1f5f9",color:"#0f172a",overflow:"hidden"}}>
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"Inter,system-ui,sans-serif",background:"#F4F5F7",color:"#101828",overflow:"hidden"}}>
       {mob&&!usaServidor(session)&&!navOpen&&(
         <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:45,background:"#fff",borderTop:"1px solid #e2e8f0",display:"flex",paddingBottom:"env(safe-area-inset-bottom)"}}>
           {barra.map(b=>(
-            <button key={b.id} onClick={()=>setView(b.id)} style={{flex:1,background:"none",border:"none",padding:"8px 0 6px",cursor:"pointer",color:(view===b.id||(view==="detail"&&b.id==="requests"))?"#1e3a5f":"#94a3b8",fontWeight:(view===b.id)?700:500}}>
+            <button key={b.id} onClick={()=>setView(b.id)} style={{flex:1,background:"none",border:"none",padding:"8px 0 6px",cursor:"pointer",color:(view===b.id||(view==="detail"&&b.id==="requests"))?"#1E3A5F":"#475467",fontWeight:(view===b.id)?700:500,minHeight:52,fontFamily:"inherit"}}>
               <div style={{fontSize:20}}>{b.icon}</div><div style={{fontSize:11}}>{b.label}</div></button>))}
-          <button onClick={()=>setNavOpen(true)} style={{flex:1,background:"none",border:"none",padding:"8px 0 6px",cursor:"pointer",color:"#94a3b8"}}>
+          <button onClick={()=>setNavOpen(true)} style={{flex:1,background:"none",border:"none",padding:"8px 0 6px",cursor:"pointer",color:"#475467",minHeight:52,fontFamily:"inherit"}}>
             <div style={{fontSize:20}}>☰</div><div style={{fontSize:11}}>Más</div></button>
         </div>)}
       {viewAs&&<div style={{background:"#7c3aed",color:"#fff",padding:"8px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,zIndex:100,fontSize:13}}><span>Visualizando como: <strong>{viewAs}</strong></span><button style={{...BG(true),color:"#fff"}} onClick={()=>{setViewAs(null);setView("dashboard");}}>Salir</button></div>}
-      {mob&&<div style={{background:"#0f172a",padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,zIndex:60}}><div onClick={()=>{setView(er==="Proveedor"?"provider":"dashboard");setNavOpen(false);}} style={{color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer"}}>CondoAdmin</div><div style={{display:"flex",gap:8,alignItems:"center"}}><span style={bdg("#fff","#1e3a5f")}>{er}</span><button style={{background:"none",border:"none",color:"#fff",fontSize:22,cursor:"pointer"}} onClick={()=>setNavOpen(p=>!p)}>{navOpen?"✕":"☰"}</button></div></div>}
+      {mob&&<div style={{background:"#fff",borderBottom:"1px solid #E4E7EC",padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,zIndex:60}}><div onClick={()=>{setView(er==="Proveedor"?"provider":"dashboard");setNavOpen(false);}} style={{display:"flex",alignItems:"center",gap:9,color:"#101828",fontWeight:700,fontSize:16,cursor:"pointer"}}><span style={{width:30,height:30,borderRadius:8,background:"#1E3A5F",color:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:14}}>C</span>CondoAdmin</div><div style={{display:"flex",gap:8,alignItems:"center"}}><span style={bdg("#1E3A5F","#EEF2F7")}>{er}</span><button aria-label={navOpen?"Cerrar menú":"Abrir menú"} style={{width:44,height:44,borderRadius:10,background:"#fff",border:"1px solid #E4E7EC",color:"#344054",fontSize:20,cursor:"pointer"}} onClick={()=>setNavOpen(p=>!p)}>{navOpen?"✕":"☰"}</button></div></div>}
       <div style={{display:"flex",flex:1,overflow:"hidden",position:"relative"}}>
         {mob&&navOpen&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.4)",zIndex:49}} onClick={()=>setNavOpen(false)}/>}
         {(!mob||navOpen)&&(
           <Sidebar navItems={navItems} view={view} session={session} viewAs={viewAs} setViewAs={setViewAs} setView={setView} setNavOpen={setNavOpen} handleLogout={handleLogout} irAlMenu={irAlMenu} er={er} mob={mob}/>
         )}
         <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minWidth:0}}>
-          <div style={{background:"#fff",borderBottom:"1px solid #e2e8f0",padding:"10px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,gap:8}}>
+          <div style={{background:"#fff",borderBottom:"1px solid #E4E7EC",padding:mob?"10px 14px":"14px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,gap:8}}>
             <div style={{minWidth:0}}>
-              <div style={{fontWeight:700,fontSize:mob?15:17,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{view==="detail"?(selReq?"Solicitud "+selReq.code:"Detalle"):(navItems.find(n=>n.id===view)||{label:view}).label}</div>
-              {!mob&&<div style={{color:"#64748b",fontSize:11,marginTop:1}}>{new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>}
+              <div style={{fontWeight:700,fontSize:mob?16:20,letterSpacing:"-.01em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{view==="detail"?(selReq?"Solicitud "+selReq.code:"Detalle"):(navItems.find(n=>n.id===view)||{label:view}).label}</div>
+              {!mob&&<div style={{color:"#475467",fontSize:12,marginTop:2}}>{new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>}
             </div>
             <div style={{display:"flex",gap:6,alignItems:"center",flexShrink:0}}>
               {can(er,"create")&&!viewAs&&<button style={BP(mob)} onClick={()=>setShowNew(true)}>{mob?"+ Sol.":"+ Nueva Solicitud"}</button>}
-              {!mob&&<span style={{...bdg("#fff",viewAs?"#7c3aed":"#1e3a5f"),fontSize:12,padding:"5px 10px"}}>{er}</span>}
+              {!mob&&<span style={{...bdg(viewAs?"#fff":"#1E3A5F",viewAs?"#7c3aed":"#EEF2F7"),fontSize:12,padding:"6px 11px"}}>{er}</span>}
             </div>
           </div>
-          <div style={{flex:1,overflowY:"auto",padding:mob?"12px":"16px",paddingBottom:mob&&!usaServidor(session)?76:undefined}}>
+          <div style={{flex:1,overflowY:"auto",padding:mob?"14px":"24px 28px",paddingBottom:mob&&!usaServidor(session)?80:undefined}}>
             {dataLoading&&<div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",marginBottom:12,background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:8,fontSize:13,color:"#1d4ed8"}}><div style={{width:16,height:16,border:"3px solid #bfdbfe",borderTop:"3px solid #3b82f6",borderRadius:"50%",animation:"spin 1s linear infinite"}}/>Cargando información...<style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></div>}
             {view==="dashboard"&&er==="Residente"&&<ResidenteReqs reqs={reqs} tasks={tasks} session={session} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob}/>}
             {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&<AccesosRapidos nAbiertas={nAbiertas} nOrdVenc={nOrdVenc} setView={setView} mob={mob}/>}

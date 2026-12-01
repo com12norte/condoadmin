@@ -2874,7 +2874,8 @@ const estadoRevision=r=>{ const docs=(r.docs||[]).filter(x=>!esNC(x)); if(!docs.
   const vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
   return vistos===docs.length?"revisada":vistos?"pendiente":"sinrevisar"; };
 const REV_TXT={revisada:["✔ Revisada","#065f46"],pendiente:["◐ Pendiente","#b45309"],sinrevisar:["○ Sin revisar","#dc2626"],sindocs:["Sin documentos","#94a3b8"]};
-const fmtFechaCorta=iso=>{ if(!iso) return ""; const d=new Date(iso); return isNaN(d)?String(iso):d.toLocaleDateString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric"}); };
+const fmtFechaCorta=iso=>{ if(!iso) return ""; const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return m[3]+"-"+m[2]+"-"+m[1]; // fecha sin hora: se muestra tal cual (sin correr por zona horaria)
+  const d=new Date(iso); return isNaN(d)?String(iso):d.toLocaleDateString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric"}); };
 const domVencido=x=>!!x.fecha&&parseInt(String(x.fecha).slice(0,4),10)<new Date().getFullYear();
 const CP_TIPOS_DOC={sin_clasificar:"Sin clasificar",dominio:"Certificado de dominio",ci_dueno:"Cédula propietario",ci_arrendatario:"Cédula arrendatario",contrato:"Contrato arriendo",mandato:"Mandato corredor",otro:"Otro"};
 const CP_ETIQ=[["Propietario",null],["prop_nombre","Nombre"],["prop_rut","RUT"],["prop_fnac","Nacimiento"],["prop_nac","Nacionalidad"],["prop_tel","Teléfono"],["prop_mail","Correo"],["conyuge_nombre","Cónyuge/pareja"],["conyuge_rut","RUT cónyuge"],["uso","Uso de la residencia"],["resid_principal","Residencia principal del dueño"],
@@ -2922,7 +2923,7 @@ function CopropietariosView({showToast,mob}){
   useEffect(()=>{ cargar(); },[]);
   const estado=r=>r.estado==="sin_registro"?"sinreg":r.anio===anio&&r.estado==="aprobado"?"vigente":r.anio===anio&&r.estado==="pendiente_revision"?"revisar":r.estado==="devuelto"?"devuelto":"debe";
   const herramienta=async(clave,aviso,fn)=>{ setOcup(clave); showToast(aviso,"info"); try{ await fn(); }catch(e){ showToast("Error: "+e.message,"error"); } setOcup(""); };
-  const [masivo,setMasivo]=useState(false), [excel,setExcel]=useState(false);
+  const [masivo,setMasivo]=useState(false), [excel,setExcel]=useState(false), [seguir,setSeguir]=useState(false);
   const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 40 correos por día)")) return;
     herramienta("rec","Enviando recordatorios…",async()=>{ const r=await cpPost("coprop_recordar",{ids:"morosos"}); if(!r.ok) throw new Error(r.error); showToast("Enviados: "+r.enviados+" · sin correo: "+r.sinCorreo,"success"); cargar(); }); };
   const sincDocs=()=>herramienta("sinc","Sincronizando con el Listado de Documentos…",async()=>{ const r=await cpPost("coprop_sincdocs"); if(!r.ok) throw new Error(r.error); showToast("Listado leído: "+r.filasLeidas+" unidades · "+r.unidadesNuevasSinRegistro+" sin registro · "+r.sinCarpeta+" sin carpeta","success"); cargar(); });
@@ -2976,6 +2977,7 @@ function CopropietariosView({showToast,mob}){
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
       <button style={BP(true)} disabled={!!ocup} onClick={()=>setMasivo(true)}>📣 Envío masivo</button>
       <button style={BS(true)} onClick={()=>setExcel(true)}>📥 Complementar desde Excel</button>
+      <button style={seguir?BP(true):BS(true)} onClick={()=>setSeguir(v=>!v)}>📋 Seguimiento{seguir?" ✓":""}</button>
       <button style={BS(true)} onClick={()=>setInvitar(true)}>➕ Invitar propietario nuevo</button>
       <button style={BS(true)} onClick={()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link para arrendatarios y nuevos copiado","success"))}>🔗 Link para arrendatarios</button>
       <button style={BS(true)} onClick={()=>{ const u=(data||[]).filter(r=>estado(r)==="sinreg"&&r.token).sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
@@ -2983,6 +2985,7 @@ function CopropietariosView({showToast,mob}){
         if(window.confirm("Se prepararán "+u.length+" cartas (una por unidad sin registro), cada una con su código QR personal, para dejar en el buzón. ¿Continuar?")) imprimirCartasCoprop(u,anio); }}>🖨 Cartas para los sin registro</button>
     </div>
     {invitar&&<InvitarCoprop showToast={showToast} onClose={()=>setInvitar(false)} alTerminar={cargar}/>}
+    {seguir&&<SeguimientoCoprop data={data||[]} anio={anio} estado={estado} onAbrir={id=>setAbierto(id)}/>}
     {masivo&&<EnvioMasivoCoprop data={data||[]} estado={estado} showToast={showToast} onClose={()=>setMasivo(false)} alTerminar={cargar}/>}
     {excel&&<ExcelCoprop showToast={showToast} onClose={()=>setExcel(false)} alTerminar={cargar}/>}
     <details style={{...card,padding:"8px 12px",marginBottom:10}}>
@@ -3066,6 +3069,53 @@ const correosUnidad=r=>{ const v=new Set(), d=r.datos||{}, ok=m=>/^[^\s@]+@[^\s@
   (r.contactos||[]).forEach(c=>{ const m=String(c.correo||"").trim().toLowerCase(); if(ok(m)&&(/dueñ|propiet|arrend|encarg/i.test(c.rol||"")||c.encargado)) v.add(m); });
   return [...v]; };
 const fechaLargaIso=iso=>{ const [y,m,d]=String(iso).split("-"); return parseInt(d)+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][parseInt(m)-1]+" de "+y; };
+
+// Seguimiento: a quién se le envió el correo y quién completó la actualización este año
+function SeguimientoCoprop({data,anio,estado,onAbrir}){
+  const [fil,setFil]=useState("todos");
+  const filas=data.map(r=>{
+    const env=(r.envios||[]).filter(e=>e.fecha).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+    const ult=env[env.length-1];
+    const completo=r.anio===anio&&["pendiente_revision","pendiente_documentos","aprobado"].includes(r.estado);
+    const fComp=completo?(r.fechaEnvio||r.fechaValidacion||""):"";
+    return {r,avisos:env.length,ultAviso:ult?ult.fecha:"",nCorreos:ult&&ult.a?ult.a:(ult?1:0),plazo:ult&&ult.plazo?ult.plazo:"",completo,fComp:String(fComp).slice(0,10),
+      aprobado:r.anio===anio&&r.estado==="aprobado",correos:correosUnidad(r)};
+  }).sort((a,b)=>(a.r.direccion+a.r.depto).localeCompare(b.r.direccion+b.r.depto,"es",{numeric:true}));
+  const n={avisados:filas.filter(f=>f.avisos).length,sinResp:filas.filter(f=>f.avisos&&!f.completo).length,completos:filas.filter(f=>f.completo).length,
+    aprobados:filas.filter(f=>f.aprobado).length,noAvisados:filas.filter(f=>!f.avisos).length,sinCorreo:filas.filter(f=>!f.correos.length).length};
+  const vis=filas.filter(f=>fil==="todos"||(fil==="avisados"&&f.avisos)||(fil==="sinresp"&&f.avisos&&!f.completo)||(fil==="completos"&&f.completo)||(fil==="noavisados"&&!f.avisos));
+  const chip=(k,t,v,c)=><button key={k} onClick={()=>setFil(fil===k?"todos":k)} aria-pressed={fil===k} style={{textAlign:"left",background:fil===k?"#EEF2F7":"#fff",border:"1px solid "+(fil===k?"#1E3A5F":"#E4E7EC"),borderRadius:12,padding:"10px 12px",cursor:"pointer",fontFamily:"inherit"}}>
+    <div style={{fontSize:22,fontWeight:700,color:"#101828"}}>{v}</div><div style={{fontSize:12,color:"#475467",display:"flex",alignItems:"center",gap:6}}><span style={{width:8,height:8,borderRadius:9,background:c}}/>{t}</div></button>;
+  const exportar=()=>csvDescargar("seguimiento_registro_"+anio+".csv",[["Dirección","Depto","Propietario","Correos de la unidad","Avisos enviados","Último aviso","Correos en el último aviso","Plazo indicado","Completó "+anio,"Fecha en que completó","Aprobado","Estado"],
+    ...vis.map(f=>[f.r.direccion,f.r.depto,(f.r.datos||{}).prop_nombre||"",f.correos.join(" "),f.avisos,f.ultAviso,f.nCorreos||"",f.plazo,f.completo?"Sí":"No",f.fComp,f.aprobado?"Sí":"No",CP_BADGE[estado(f.r)][0].replace(/^\S+\s/,"")])]);
+  const td={padding:"9px 10px",borderBottom:"1px solid #EEF0F3",fontSize:13,verticalAlign:"top"}, th={...td,background:"#F8F9FB",fontSize:11,fontWeight:600,color:"#475467",textTransform:"uppercase",letterSpacing:".04em",textAlign:"left",whiteSpace:"nowrap"};
+  return(<div style={{...card,padding:16}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:12}}>
+      <div><div style={{fontWeight:700,fontSize:16}}>Seguimiento del registro {anio}</div>
+        <div style={{fontSize:12,color:"#475467"}}>"Aviso enviado" = el correo salió desde el sistema. No se puede saber si lo abrieron.</div></div>
+      <button style={BS(true)} onClick={exportar}>⬇️ Exportar esta vista (CSV)</button>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:8,marginBottom:12}}>
+      {chip("avisados","Recibieron aviso",n.avisados,"#2563EB")}{chip("sinresp","Avisados sin responder",n.sinResp,"#D92D20")}{chip("completos","Completaron "+anio,n.completos,"#12B76A")}
+      {chip("noavisados","Sin aviso enviado",n.noAvisados,"#98A2B3")}
+      <div style={{border:"1px dashed #D0D5DD",borderRadius:12,padding:"10px 12px"}}><div style={{fontSize:22,fontWeight:700}}>{n.aprobados}</div><div style={{fontSize:12,color:"#475467"}}>Aprobadas por ti</div></div>
+      <div style={{border:"1px dashed #D0D5DD",borderRadius:12,padding:"10px 12px"}}><div style={{fontSize:22,fontWeight:700}}>{n.sinCorreo}</div><div style={{fontSize:12,color:"#475467"}}>Sin ningún correo</div></div>
+    </div>
+    <div style={{overflowX:"auto",border:"1px solid #E4E7EC",borderRadius:10}}>
+      <table style={{width:"100%",borderCollapse:"collapse",minWidth:760}}>
+        <thead><tr><th style={th}>Unidad</th><th style={th}>Propietario</th><th style={th}>Aviso enviado</th><th style={th}>¿Completó {anio}?</th><th style={th}>Estado</th></tr></thead>
+        <tbody>{vis.map(f=><tr key={f.r.id} onClick={()=>onAbrir(f.r.id)} style={{cursor:"pointer"}}>
+          <td style={{...td,fontWeight:600,whiteSpace:"nowrap"}}>{f.r.direccion} · {f.r.depto}</td>
+          <td style={td}>{(f.r.datos||{}).prop_nombre||<span style={{color:"#98A2B3"}}>—</span>}{!f.correos.length&&<div style={{fontSize:11,color:"#B42318"}}>sin correo</div>}</td>
+          <td style={td}>{f.avisos?<><b>{fmtFechaCorta(f.ultAviso)}</b><div style={{fontSize:11,color:"#475467"}}>{f.nCorreos} correo{f.nCorreos===1?"":"s"}{f.avisos>1?" · "+f.avisos+" avisos en total":""}{f.plazo?" · plazo "+fmtFechaCorta(f.plazo):""}</div></>:<span style={{color:"#98A2B3"}}>No enviado</span>}</td>
+          <td style={td}>{f.completo?<><b style={{color:"#067647"}}>✓ Sí</b>{f.fComp&&<div style={{fontSize:11,color:"#475467"}}>el {fmtFechaCorta(f.fComp)}</div>}</>:<span style={{color:f.avisos?"#B42318":"#98A2B3",fontWeight:f.avisos?600:400}}>{f.avisos?"Aún no":"—"}</span>}</td>
+          <td style={td}><span style={{background:CP_BADGE[estado(f.r)][1],color:CP_BADGE[estado(f.r)][2],padding:"2px 9px",borderRadius:12,fontWeight:700,fontSize:11,whiteSpace:"nowrap"}}>{CP_BADGE[estado(f.r)][0]}</span></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {!vis.length&&<div style={{textAlign:"center",color:"#475467",padding:16,fontSize:13}}>No hay unidades en esta vista.</div>}
+  </div>);
+}
 
 // Envío masivo con fecha límite: vista previa del correo, a quiénes llega y cuántos correos son
 function EnvioMasivoCoprop({data,estado,showToast,onClose,alTerminar}){

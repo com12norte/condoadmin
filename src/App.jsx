@@ -2924,6 +2924,11 @@ function CopropietariosView({showToast,mob}){
   const estado=r=>r.estado==="sin_registro"?"sinreg":r.anio===anio&&r.estado==="aprobado"?"vigente":r.anio===anio&&r.estado==="pendiente_revision"?"revisar":r.estado==="devuelto"?"devuelto":"debe";
   const herramienta=async(clave,aviso,fn)=>{ setOcup(clave); showToast(aviso,"info"); try{ await fn(); }catch(e){ showToast("Error: "+e.message,"error"); } setOcup(""); };
   const [masivo,setMasivo]=useState(false), [excel,setExcel]=useState(false), [seguir,setSeguir]=useState(false);
+  // Registros recibidos ("Hemos recibido su Registro…"): se revisan obligatoriamente, uno tras otro
+  const porRevisar=(data||[]).filter(r=>estado(r)==="revisar").sort((a,b)=>String(a.fechaEnvio||"").localeCompare(String(b.fechaEnvio||"")));
+  const [enCola,setEnCola]=useState(false), vistoRef=useRef(new Set()), autoRef=useRef(false);
+  const siguienteRevision=()=>{ const s=porRevisar.find(r=>!vistoRef.current.has(r.id)); if(s){ vistoRef.current.add(s.id); setEnCola(true); setAbierto(s.id); } else { setEnCola(false); setAbierto(null); vistoRef.current=new Set(); showToast("No quedan registros recibidos por revisar","success"); } };
+  useEffect(()=>{ if(data&&!autoRef.current&&porRevisar.length){ autoRef.current=true; siguienteRevision(); } },[data]);
   const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 70 correos por día)")) return;
     herramienta("rec","Enviando recordatorios…",async()=>{ const r=await cpPost("coprop_recordar",{ids:"morosos"}); if(!r.ok) throw new Error(r.error); showToast("Enviados: "+r.enviados+" · sin correo: "+r.sinCorreo,"success"); cargar(); }); };
   const sincDocs=()=>herramienta("sinc","Sincronizando con el Listado de Documentos…",async()=>{ const r=await cpPost("coprop_sincdocs"); if(!r.ok) throw new Error(r.error); showToast("Listado leído: "+r.filasLeidas+" unidades · "+r.unidadesNuevasSinRegistro+" sin registro · "+r.sinCarpeta+" sin carpeta","success"); cargar(); });
@@ -2965,6 +2970,11 @@ function CopropietariosView({showToast,mob}){
     ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
+    {porRevisar.length>0&&<div role="alert" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",background:"#FEF3F2",border:"1.5px solid #FDA29B",borderRadius:12,padding:"12px 14px",marginBottom:12}}>
+      <div style={{flex:"1 1 260px"}}><div style={{fontWeight:700,color:"#B42318"}}>🔔 {porRevisar.length} registro{porRevisar.length===1?"":"s"} {anio} recibido{porRevisar.length===1?"":"s"} esperando tu revisión</div>
+        <div style={{fontSize:12,color:"#475467"}}>Revisa los datos y documentos de cada uno y luego apruébalo o devuélvelo con motivo. Este aviso se mantiene hasta que no quede ninguno.</div></div>
+      <button style={BP(true)} onClick={()=>{ vistoRef.current=new Set(); siguienteRevision(); }}>Revisar ahora →</button>
+    </div>}
     <div style={{display:"grid",gridTemplateColumns:mob?"repeat(2,1fr)":"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:12}}>
       {kpi("todos","Unidades",data.length,"#1e3a5f")}{kpi("vigente","Al día "+anio,cnt.vigente,"#059669")}{kpi("revisar","Por validar",cnt.revisar,"#2563eb")}{kpi("devuelto","Devueltos",cnt.devuelto,"#d97706")}
       {kpi("debe","Deben actualizar",cnt.debe,"#dc2626")}{kpi("sinreg","Sin registro",cnt.sinreg,"#6b7280")}{kpi("faltan","Faltan documentos",cnt.faltan,"#b45309")}{kpi("sincorreo","Sin correo",cnt.sincorreo,"#9ca3af")}{kpi("sinrevisar","Docs sin revisar",data.filter(r=>estadoRevision(r)==="sinrevisar").length,"#dc2626")}{kpi("revpendiente","Revisión pendiente",data.filter(r=>estadoRevision(r)==="pendiente").length,"#b45309")}{kpi("sintipo","Docs sin tipo",data.filter(r=>(r.docs||[]).some(x=>!esNC(x)&&(x.tipo||"sin_clasificar")==="sin_clasificar")).length,"#f59e0b")}
@@ -3008,7 +3018,7 @@ function CopropietariosView({showToast,mob}){
           {r.carpetaUrl?<a href={r.carpetaUrl} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} title={"Carpeta en Drive ("+(r.archivosCarpeta??"?")+" archivos)"} style={{fontSize:16,textDecoration:"none",minWidth:22}}>📁</a>:<span style={{minWidth:22}}/>}
         </div>); })}
     </div>}
-    {abierto&&<FichaCoprop r={data.find(x=>x.id===abierto)} estado={estado} cargar={cargar} showToast={showToast} onClose={()=>setAbierto(null)} parche={parche} encolar={encolar} guardando={guardando}/>}
+    {abierto&&<FichaCoprop r={data.find(x=>x.id===abierto)} estado={estado} cargar={cargar} showToast={showToast} onClose={()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&window.confirm("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando}/>}
   </div>);
 }
 
@@ -3076,8 +3086,12 @@ function SeguimientoCoprop({data,anio,estado,onAbrir}){
   const filas=data.map(r=>{
     const env=(r.envios||[]).filter(e=>e.fecha).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
     const ult=env[env.length-1];
-    const completo=r.anio===anio&&["pendiente_revision","pendiente_documentos","aprobado"].includes(r.estado);
-    const fComp=completo?(r.fechaEnvio||r.fechaValidacion||""):"";
+    // Fecha del primer correo de la campaña masiva (o del primer aviso, si no hubo campaña)
+    const camp=env.filter(e=>/^camp_/.test(e.tipo||"")), desde=String((camp[0]||env[0]||{}).fecha||"").slice(0,10);
+    const fC=String(r.fechaEnvio||r.fechaValidacion||"").slice(0,10);
+    // Solo cuenta como completado si lo hizo el mismo día del correo o después
+    const completo=r.anio===anio&&["pendiente_revision","pendiente_documentos","aprobado"].includes(r.estado)&&(!desde||(!!fC&&fC>=desde));
+    const fComp=completo?fC:"";
     return {r,avisos:env.length,ultAviso:ult?ult.fecha:"",nCorreos:ult&&ult.a?ult.a:(ult?1:0),plazo:ult&&ult.plazo?ult.plazo:"",completo,fComp:String(fComp).slice(0,10),
       aprobado:r.anio===anio&&r.estado==="aprobado",correos:correosUnidad(r)};
   }).sort((a,b)=>(a.r.direccion+a.r.depto).localeCompare(b.r.direccion+b.r.depto,"es",{numeric:true}));
@@ -3092,7 +3106,7 @@ function SeguimientoCoprop({data,anio,estado,onAbrir}){
   return(<div style={{...card,padding:16}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:12}}>
       <div><div style={{fontWeight:700,fontSize:16}}>Seguimiento del registro {anio}</div>
-        <div style={{fontSize:12,color:"#475467"}}>"Aviso enviado" = el correo salió desde el sistema. No se puede saber si lo abrieron.</div></div>
+        <div style={{fontSize:12,color:"#475467"}}>"Aviso enviado" = el correo salió desde el sistema (no se puede saber si lo abrieron). "Completó" cuenta solo lo enviado desde el día del correo.</div></div>
       <button style={BS(true)} onClick={exportar}>⬇️ Exportar esta vista (CSV)</button>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:8,marginBottom:12}}>

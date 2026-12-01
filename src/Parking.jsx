@@ -1913,7 +1913,7 @@ const AdminsTab = () => {
 // Abre en Drive las fotos de cédula guardadas para ese estacionamiento
 // (se ven con la cuenta dueña de la carpeta, com12norte@gmail.com)
 const VerCedula = ({id}) => (
-  <a href={`https://drive.google.com/drive/search?q=${encodeURIComponent(`Estac_${id}_`)}`} target="_blank" rel="noreferrer"
+  <a href={`https://drive.google.com/drive/search?authuser=com12norte@gmail.com&q=${encodeURIComponent(`Estac_${id}`)}`} target="_blank" rel="noreferrer"
     style={{display:"inline-block",marginTop:6,padding:"5px 10px",borderRadius:8,border:"1px solid #334155",color:"#93c5fd",fontSize:11,textDecoration:"none"}}>
     📎 Ver documentos (cédula y autorización)
   </a>

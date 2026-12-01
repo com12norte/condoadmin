@@ -2924,7 +2924,7 @@ function CopropietariosView({showToast,mob}){
   const estado=r=>r.estado==="sin_registro"?"sinreg":r.anio===anio&&r.estado==="aprobado"?"vigente":r.anio===anio&&r.estado==="pendiente_revision"?"revisar":r.estado==="devuelto"?"devuelto":"debe";
   const herramienta=async(clave,aviso,fn)=>{ setOcup(clave); showToast(aviso,"info"); try{ await fn(); }catch(e){ showToast("Error: "+e.message,"error"); } setOcup(""); };
   const [masivo,setMasivo]=useState(false), [excel,setExcel]=useState(false), [seguir,setSeguir]=useState(false);
-  const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 40 correos por día)")) return;
+  const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 70 correos por día)")) return;
     herramienta("rec","Enviando recordatorios…",async()=>{ const r=await cpPost("coprop_recordar",{ids:"morosos"}); if(!r.ok) throw new Error(r.error); showToast("Enviados: "+r.enviados+" · sin correo: "+r.sinCorreo,"success"); cargar(); }); };
   const sincDocs=()=>herramienta("sinc","Sincronizando con el Listado de Documentos…",async()=>{ const r=await cpPost("coprop_sincdocs"); if(!r.ok) throw new Error(r.error); showToast("Listado leído: "+r.filasLeidas+" unidades · "+r.unidadesNuevasSinRegistro+" sin registro · "+r.sinCarpeta+" sin carpeta","success"); cargar(); });
   const indexar=()=>herramienta("idx","Indexando carpetas de Drive…",async()=>{ const r=await cpPost("coprop_indexar"); if(!r.ok) throw new Error(r.error); showToast(r.archivosIndexados+" archivos nuevos en "+r.unidadesRevisadas+" carpetas","success"); cargar(); });
@@ -3123,10 +3123,10 @@ function EnvioMasivoCoprop({data,estado,showToast,onClose,alTerminar}){
   const [plazo,setPlazo]=useState(en30), [destino,setDestino]=useState("pendientes"), [env,setEnv]=useState(false);
   const elegidas=data.filter(r=>destino==="todas"||!(estado(r)==="vigente"&&!(r.faltan||[]).length));
   const conCorreo=elegidas.filter(r=>correosUnidad(r).length), nCorreos=conCorreo.reduce((a,r)=>a+correosUnidad(r).length,0);
-  const dias=Math.max(1,Math.ceil(nCorreos/40));
+  const dias=Math.max(1,Math.ceil(nCorreos/70));
   const enviar=async()=>{
     if(!plazo||plazo<=new Date().toISOString().slice(0,10)){ showToast("La fecha límite debe ser posterior a hoy","error"); return; }
-    if(!window.confirm("Se enviará el correo a "+conCorreo.length+" unidades ("+nCorreos+" correos) con plazo hasta el "+fechaLargaIso(plazo)+". Salen hasta 40 por día"+(dias>1?" (unos "+dias+" días en total)":"")+". Una vez enviado no se puede deshacer. ¿Enviar?")) return;
+    if(!window.confirm("Se enviará el correo a "+conCorreo.length+" unidades ("+nCorreos+" correos) con plazo hasta el "+fechaLargaIso(plazo)+". Salen hasta 70 por día"+(dias>1?" (unos "+dias+" días en total)":"")+". Una vez enviado no se puede deshacer. ¿Enviar?")) return;
     setEnv(true);
     try{ const r=await cpPost("coprop_campana",{plazo,destino}); if(!r.ok) throw new Error(r.error);
       showToast("Enviado hoy a "+r.enviados+" unidades ("+r.correos+" correos)"+(r.pendientes?" · "+r.pendientes+" salen los próximos días":"")+(r.sinCorreo?" · "+r.sinCorreo+" sin correo":""),"success"); alTerminar(); onClose();
@@ -3139,7 +3139,7 @@ function EnvioMasivoCoprop({data,estado,showToast,onClose,alTerminar}){
       <div><label style={lbl} htmlFor="dest-masivo">Enviar a</label><select id="dest-masivo" style={sel} value={destino} onChange={e=>setDestino(e.target.value)}>
         <option value="pendientes">Solo unidades pendientes (no al día o con documentos faltantes)</option><option value="todas">Todas las unidades</option></select></div>
     </div>
-    <div style={{...alrt("info")}}>{conCorreo.length} unidades con correo · {nCorreos} correos{elegidas.length-conCorreo.length?" · "+(elegidas.length-conCorreo.length)+" unidades sin correo (usa las cartas con QR)":""}{dias>1?" · se envía en unos "+dias+" días (40 por día)":""}</div>
+    <div style={{...alrt("info")}}>{conCorreo.length} unidades con correo · {nCorreos} correos{elegidas.length-conCorreo.length?" · "+(elegidas.length-conCorreo.length)+" unidades sin correo (usa las cartas con QR)":""}{dias>1?" · se envía en unos "+dias+" días (70 por día)":""}</div>
     <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:".05em",margin:"6px 0"}}>Vista previa (unidad {ej.direccion} {ej.depto})</div>
     <div style={{border:"1px solid #E4E7EC",borderRadius:10,padding:14,fontSize:13,lineHeight:1.55,color:"#344054",whiteSpace:"pre-line",maxHeight:300,overflowY:"auto",background:"#F8F9FB"}}>
       <b>Asunto: Registro de Copropietarios: documentación requerida (plazo {fechaLargaIso(plazo)})</b>{"\n\n"}

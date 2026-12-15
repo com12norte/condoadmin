@@ -211,6 +211,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     <div style={{ ...card, background: "#EFF8FF", borderColor: "#B2DDFF" }}>
       <div style={{ fontWeight: 700, color: "#175CD3", marginBottom: 4 }}>🕘 Horarios permitidos (Reglamento Interno)</div>
       <div style={{ fontSize: 14, color: "#1D2939" }}>{HORARIO[tipo]}</div>
+      {tipo === "mudanza" && <div style={{ fontSize: 14, color: "#1D2939", marginTop: 6 }}>🚚 Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones.</div>}
       <div style={{ fontSize: 13, color: C.err, marginTop: 6, fontWeight: 600 }}>{MULTA}</div>
     </div>
     {tipo === "mudanza" ? <div style={card}>

@@ -1567,6 +1567,7 @@ Una vez visado, recibirás un correo de confirmación.`;
                 {radioBtn("usoEstacionamiento","sin_uso","No tengo vehículo ni lo usaré por ahora.")}
                 {form.usoEstacionamiento==="ceder_largo"&&(
                   <div style={{marginTop:16,padding:16,borderRadius:12,background:"#f0f9ff",border:"1.5px solid #bae6fd"}}>
+                    <div style={{fontSize:12,fontWeight:600,color:"#92400e",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,padding:"8px 10px",marginBottom:12}}>⌛ El préstamo dura 6 meses desde que la administración lo aprueba; después caduca y se debe solicitar de nuevo.</div>
                     <div style={{fontSize:12,fontWeight:700,color:"#0369a1",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                       <span>🤝 Datos del comunero beneficiario</span>
                       <a href="/declaracion-autorizacion.docx" download style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,background:"#0369a1",color:"white",fontSize:10,fontWeight:700,textDecoration:"none"}}>
@@ -1945,9 +1946,11 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
 
   const aprobar = async (s) => {
     const hoy=new Date();
-    const dias=Number(s.diasPrestamo)||180;
-    const fechaVencP=s.fechaVencP||new Date(hoy.getTime()+dias*24*60*60*1000).toISOString().split("T")[0];
-    const patch={estadoPrestamo:"activo",aprobadoAt:hoy.toISOString(),fechaInicioP:s.fechaInicioP||hoy.toISOString().split("T")[0],fechaVencP};
+    // El préstamo dura 6 meses desde la aprobación; después caduca solo (revisión diaria del servidor)
+    const v=new Date(hoy); v.setMonth(v.getMonth()+6);
+    const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().split("T")[0];
+    const fechaVencP=iso(v);
+    const patch={estadoPrestamo:"activo",aprobadoAt:hoy.toISOString(),fechaInicioP:iso(hoy),fechaVencP,caduca6m:true,aviso15:false};
     const ok=await updateSolicitud(s.id,patch);
     if(!ok){showToast("⚠️ No se pudo guardar la aprobación. Revisa tu conexión e inténtalo de nuevo.","info");return;}
     setSolis(prev=>prev.map(x=>x.id===s.id?{...x,...patch}:x));
@@ -1976,7 +1979,7 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
   };
 
   const estadoBadge=(e)=>{
-    const cfg={pendiente:{bg:"#fffbeb",color:"#92400e",label:"⏳ Pendiente"},activo:{bg:"#f0fdf4",color:"#166534",label:"✅ Aprobado"},rechazado:{bg:"#fff1f2",color:"#9f1239",label:"✕ Rechazado"}};
+    const cfg={pendiente:{bg:"#fffbeb",color:"#92400e",label:"⏳ Pendiente"},activo:{bg:"#f0fdf4",color:"#166534",label:"✅ Aprobado"},vencido:{bg:"#fef2f2",color:"#b91c1c",label:"⌛ Vencido"},rechazado:{bg:"#fff1f2",color:"#9f1239",label:"✕ Rechazado"}};
     const c=cfg[e]||cfg.pendiente;
     return <span style={{padding:"3px 10px",borderRadius:20,background:c.bg,color:c.color,fontSize:10,fontWeight:700}}>{c.label}</span>;
   };
@@ -2079,7 +2082,7 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
             <div key={s.id} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1px solid #e2e8f0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
                 <div style={{fontSize:12,fontWeight:700,color:"#0f172a"}}>Estac. #{s.estacId} — {s.nombre} → {s.nombreCedido}</div>
-                <div style={{fontSize:10,color:"#4b5563",marginTop:2}}>{s.fechaSolicitud||"—"} · Vence: {s.fechaVencP||"—"}</div>
+                <div style={{fontSize:10,color:"#4b5563",marginTop:2}}>{s.fechaSolicitud||"—"} · {s.estadoPrestamo==="vencido"?<b style={{color:"#b91c1c"}}>Venció: {s.fechaVencP}</b>:s.caduca6m?<>Vence: <b>{s.fechaVencP}</b></>:<>Vence: {s.fechaVencP||"—"}</>}</div>
                 {s.motivoRechazo&&<div style={{fontSize:10,color:"#dc2626",marginTop:2}}>Motivo: {s.motivoRechazo}</div>}
               </div>
               {estadoBadge(s.estadoPrestamo)}

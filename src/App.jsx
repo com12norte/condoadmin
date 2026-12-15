@@ -3,6 +3,7 @@ import { initializeApp, getApps, deleteApp } from "firebase/app";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, query, orderBy, where } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { ParkingAdmin } from "./Parking.jsx";
+import { PermisosAdmin } from "./Permisos.jsx";
 import QRCode from "qrcode";
 import readXlsxFile from "read-excel-file";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -777,7 +778,7 @@ export default function App(){
     {id:"tasks",grupo:"Operación",label:"Órdenes de trabajo",icon:"🛠️",badge:nOrdVenc,badgeRed:true,badgeTitle:"Órdenes vencidas sin informe"},
     {id:"misolicitudes",grupo:"Operación",label:"Mis Órdenes",icon:"✅"},{id:"inspections",grupo:"Operación",label:"Novedades",icon:"📝"},{id:"inventory",grupo:"Edificio",label:"Inventario",icon:"📦"},
     {id:"mantencion",grupo:"Edificio",label:"Mantención",icon:"🔧",badge:nMantVenc,badgeRed:true,badgeTitle:"Mantenciones vencidas"},
-    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
+    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"permisos",grupo:"Administración",label:"Permisos y formularios",icon:"📝"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
   ].filter(n=>{
     if(n.id==="config"&&!can(er,"manageConfig")) return false;
     if(n.id==="emails"&&!can(er,"viewEmails")) return false;
@@ -793,6 +794,7 @@ export default function App(){
     if(n.id==="tasks"&&er==="Residente") return false;
     if(n.id==="emergencia"&&!["Administrador","Administrador Edificio","Comite","Conserjeria"].includes(er)) return false;
     if((n.id==="comprobantes"||n.id==="parking"||n.id==="copropietarios")&&!["Administrador","Administrador Edificio"].includes(er)) return false;
+    if(n.id==="permisos"&&!["Administrador","Administrador Edificio","Conserjeria"].includes(er)) return false;
     return true;
   });
 
@@ -863,6 +865,7 @@ export default function App(){
             {view==="emergencia"&&<EmergenciaView role={er} showToast={showToast} mob={mob} towers={towers}/>}
             {view==="comprobantes"&&<ComprobantesView showToast={showToast} mob={mob}/>}
             {view==="copropietarios"&&<CopropietariosView showToast={showToast} mob={mob}/>}
+            {view==="permisos"&&<PermisosAdmin showToast={showToast} mob={mob} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="parking"&&<ParkingAdmin obtenerToken={()=>fbAuth.currentUser?.getIdToken()} email={fbAuth.currentUser?.email||""}/>}
             {view==="reports"&&<Reports reqs={reqs} tasks={tasks} inventory={inventory} mob={mob}/>}
             {view==="config"&&<ConfigView cats={cats} setCats={setCatsDB} towers={towers} setTowers={setTowersDB} equipos={equipos} setEquipos={setEquiposDB} showToast={showToast} session={session} setUsuarios={setUsuarios}/>}
@@ -2936,6 +2939,11 @@ function CopropietariosView({showToast,mob}){
   const traerCorreo=()=>herramienta("mail","Trayendo adjuntos del correo… puede tardar unos minutos",async()=>{ const r=await cpPost("coprop_importarcorreo"); if(!r.ok) throw new Error(r.error); showToast(r.archivosGuardados+" archivos guardados · "+(r.mensaje||""),"success"); cargar(); });
   const unir=()=>{ if(!window.confirm("Se juntarán las unidades repetidas (misma calle y depto escritos distinto, por ejemplo \"1052\" y \"12 Norte 1052\"). Se conserva la que tiene datos y se le suman documentos y carpeta. ¿Continuar?")) return;
     herramienta("unir","Buscando unidades repetidas…",async()=>{ const r=await cpPost("coprop_unir"); if(!r.ok) throw new Error(r.error); showToast(r.unidos?"Se juntaron "+r.unidos+" unidades repetidas · quedan "+r.total:"No había unidades repetidas","success"); cargar(); }); };
+  // Documentos acumulados: por tipo queda solo el más reciente; los anteriores van a la carpeta "Anteriores" en Drive
+  const ordenarDocs=()=>herramienta("ord","Revisando documentos acumulados…",async()=>{ const s=await cpPost("coprop_ordenar",{simular:true}); if(!s.ok) throw new Error(s.error);
+    if(!s.archivados){ showToast("No hay documentos acumulados: cada unidad tiene solo el más reciente","success"); return; }
+    if(!window.confirm(s.archivados+" documento(s) anterior(es) en "+s.unidades+" unidad(es) se sacarán del registro y se moverán a la carpeta \"Anteriores\" de cada unidad en Drive (no se borran).\n\n"+(s.detalle||[]).join("\n")+"\n\n¿Continuar?")) return;
+    const r=await cpPost("coprop_ordenar"); if(!r.ok) throw new Error(r.error); showToast(r.archivados+" documentos anteriores archivados en "+r.unidades+" unidades","success"); cargar(); });
   const limpiar=tipo=>herramienta(tipo==="nc"?"nc":"rep",tipo==="nc"?"Contando archivos \"no corresponde\"…":"Buscando archivos repetidos… puede tardar unos minutos",async()=>{ if(await limpiarArchivosCoprop({tipo,showToast})) cargar(); });
   const leerTodos=()=>{ if(!window.confirm("Se leerán los certificados de dominio de las unidades que aún no tienen la inscripción cargada. Tarda unos segundos por unidad; si quedan pendientes, vuelve a presionar. ¿Continuar?")) return;
     herramienta("ocr","Leyendo certificados… puede tardar unos minutos",async()=>{ const r=await cpPost("coprop_leerdominio",{}); if(!r.ok) throw new Error(r.error);
@@ -2967,7 +2975,7 @@ function CopropietariosView({showToast,mob}){
   const kpi=(k,tx,n,c)=><button key={k} onClick={()=>setFil(fil===k?"todos":k)} style={{textAlign:"left",background:fil===k?"#eff6ff":"#fff",border:"1px solid "+(fil===k?"#93c5fd":"#e2e8f0"),borderLeft:"4px solid "+c,borderRadius:8,padding:"8px 10px",cursor:"pointer"}}>
     <div style={{fontSize:20,fontWeight:800,color:"#0f172a"}}>{n}</div><div style={{fontSize:11,color:"#64748b"}}>{tx}</div></button>;
   const herr=[["🔗 Copiar link público",()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link público copiado","success")),""],["📧 Recordar a los que deben",recordarTodos,"rec"],["📂 Sincronizar documentos",sincDocs,"sinc"],
-    ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
+    ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["📚 Dejar solo el documento más reciente",ordenarDocs,"ord"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
     {porRevisar.length>0&&<div role="alert" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",background:"#FEF3F2",border:"1.5px solid #FDA29B",borderRadius:12,padding:"12px 14px",marginBottom:12}}>

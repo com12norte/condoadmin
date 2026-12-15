@@ -182,7 +182,11 @@ const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10
 // Reglamento Interno: mudanzas solo sábado 08:30–18:00, una por día, avisadas con 7 días; obras ruidosas L–V 09–13 y 14–18, sáb 10–13
 const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs, y los sábados de 10:00 a 13:00 hrs. Los domingos y festivos no están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.";
 const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones; se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
-const AVISO_MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad: leve 1 UTM ($72.802), grave 2 UTM ($145.604), gravísima 3 UTM ($218.406), que se carga al gasto común; si hay reincidencia puede llegar a 6 UTM ($436.812). Montos con la UTM de diciembre de 2026; se cobra según la UTM del mes de la multa (Reglamento de Copropiedad).";
+const MULTAS_TXT = {
+  obra: "Multas si no se cumple (Reglamento de Copropiedad; UTM dic-2026 $72.802):\n - Trabajos ruidosos fuera de horario: leve, 1 UTM ($72.802)\n - Trabajos ruidosos en domingo o festivo: grave, 2 UTM ($145.604)\n - No informar a la administración los días y quién trabaja: leve, 1 UTM ($72.802)\n - Dejar materiales, escombros u objetos en pasillos, escaleras, descansos o accesos: grave, 2 UTM ($145.604)\n - Conectarse a la luz o el agua de los espacios comunes: grave, 2 UTM ($145.604)\n - Alteraciones que afecten espacios comunes: grave, 2 UTM ($145.604)\n - Modificación estructural sin autorización: gravísima, 3 UTM ($218.406)",
+  mudanza: "Multas si no se cumple (Reglamento de Copropiedad; UTM dic-2026 $72.802):\n - No respetar día, horario u otra norma del Reglamento Interno (aviso, camión en estacionamientos, etc.): leve, 1 UTM ($72.802)\n - Dejar cajas, muebles u objetos en pasillos, escaleras, descansos o accesos: grave, 2 UTM ($145.604)\n - Mudanza de salida sin salvoconducto o con gastos comunes impagos: grave, 2 UTM ($145.604)",
+};
+const AVISO_MULTA = "La multa se carga al gasto común y se cobra según la UTM del mes; si hay reincidencia o no se paga puede llegar a 6 UTM ($436.812). Los daños a espacios comunes se cobran aparte.";
 function errorMudanza(d) {
   const f = String(d.fecha || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return "Indica la fecha de la mudanza.";
@@ -345,7 +349,7 @@ export default async function handler(req, res) {
         hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
         const txtEst = { autorizada: "fue AUTORIZADA", rechazada: "fue RECHAZADA", terminada: "quedó cerrada como terminada", recibida: "volvió a quedar en revisión" }[est];
         await enviarCorreo(p.solicitante.email, "[Edificio 12 Norte] Tu solicitud " + p.codigo + " " + txtEst.replace(/^fue |^quedó |^volvió a quedar /, ""),
-          "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" ? "\n\nRecuerda: " + (p.tipo === "mudanza" ? HORARIO_MUDANZA + " Avisa en conserjería al llegar." : HORARIO_OBRA) + "\n" + AVISO_MULTA : "") + "\n\n— Comunidad Edificio 12 Norte");
+          "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" ? "\n\nRecuerda: " + (p.tipo === "mudanza" ? HORARIO_MUDANZA + " Avisa en conserjería al llegar." : HORARIO_OBRA) + "\n\n" + MULTAS_TXT[p.tipo] + "\n" + AVISO_MULTA : "") + "\n\n— Comunidad Edificio 12 Norte");
       }
       if (!campos.length) return res.status(400).json({ ok: false, error: "No hay cambios" });
       cambios.historial = hist; campos.push("historial");
@@ -410,7 +414,7 @@ export default async function handler(req, res) {
       await enviarCorreo(email, "[Edificio 12 Norte] Recibimos tu solicitud " + id,
         "Hola " + nombre + ":\n\nRecibimos tu solicitud. La administración la revisará y te avisará por correo si fue autorizada.\n\n" + linea +
         (requiere && cruce.duenoMail ? "\n\nComo no figuras como propietario, le pedimos al propietario de la unidad que la confirme." : "") +
-        "\n\n" + (tipo === "mudanza" ? HORARIO_MUDANZA : HORARIO_OBRA) + "\n" + AVISO_MULTA + "\n\nAceptaste la declaración de responsabilidad el " + fechaCl(ahora) + ".\n\n— Comunidad Edificio 12 Norte");
+        "\n\n" + (tipo === "mudanza" ? HORARIO_MUDANZA : HORARIO_OBRA) + "\n\n" + MULTAS_TXT[tipo] + "\n" + AVISO_MULTA + "\n\nAceptaste la declaración de responsabilidad el " + fechaCl(ahora) + ".\n\n— Comunidad Edificio 12 Norte");
       if (requiere && cruce.duenoMail) {
         await enviarCorreo(cruce.duenoMail, "[Edificio 12 Norte] Confirma la solicitud de tu unidad " + direccion + " " + depto,
           "Hola" + (cruce.duenoNombre ? " " + cruce.duenoNombre : "") + ":\n\n" + nombre + " ingresó esta solicitud para tu unidad:\n\n" + linea +

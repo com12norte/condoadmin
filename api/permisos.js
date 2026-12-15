@@ -182,7 +182,7 @@ const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10
 // Reglamento Interno: mudanzas solo sábado 08:30–18:00, una por día, avisadas con 7 días; obras ruidosas L–V 09–13 y 14–18, sáb 10–13
 const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs, y los sábados de 10:00 a 13:00 hrs. Los domingos y festivos no están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.";
 const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones; se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
-const AVISO_MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad (leve 1 UTM, grave 2 UTM, gravísima 3 UTM), que se carga al gasto común; si hay reincidencia puede llegar a 6 UTM (Reglamento de Copropiedad).";
+const AVISO_MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad: leve 1 UTM ($72.802), grave 2 UTM ($145.604), gravísima 3 UTM ($218.406), que se carga al gasto común; si hay reincidencia puede llegar a 6 UTM ($436.812). Montos con la UTM de diciembre de 2026; se cobra según la UTM del mes de la multa (Reglamento de Copropiedad).";
 function errorMudanza(d) {
   const f = String(d.fecha || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return "Indica la fecha de la mudanza.";

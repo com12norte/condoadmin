@@ -179,6 +179,20 @@ async function enviarCorreo(to, subject, body) {
 const firmaConf = id => nodeCrypto.createHmac("sha256", sha("permiso-dueno|" + PRIVATE_KEY)).update(String(id)).digest("base64url").slice(0, 32);
 const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
 const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+// Reglamento Interno: mudanzas solo sábado 08:30–18:00, una por día, avisadas con 7 días; obras ruidosas L–V 09–13 y 14–18, sáb 10–13
+const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs, y los sábados de 10:00 a 13:00 hrs. Los domingos y festivos no están permitidos.";
+const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Los camiones no pueden entrar a los estacionamientos, se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
+const AVISO_MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa según el Reglamento de Copropiedad (infracción leve: 1 UTM; grave: 2 UTM).";
+function errorMudanza(d) {
+  const f = String(d.fecha || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return "Indica la fecha de la mudanza.";
+  if (new Date(f + "T12:00:00Z").getUTCDay() !== 6) return "Las mudanzas solo se pueden realizar los sábados.";
+  const min = new Date(Date.now() - 3 * 3600000 + 7 * 86400000).toISOString().slice(0, 10);
+  if (f < min) return "La mudanza debe solicitarse con al menos 7 días de anticipación.";
+  if (!(d.horaDesde >= "08:30" && d.horaHasta <= "18:00" && d.horaDesde < d.horaHasta)) return "El horario permitido para mudanzas es de 08:30 a 18:00 hrs.";
+  return "";
+}
+const mudanzaEseDia = (lista, fecha, excepto) => lista.find(p => p.tipo === "mudanza" && p.estado === "autorizada" && p.datos && p.datos.fecha === fecha && p.id !== excepto);
 
 // ── Cruce con el Registro de Copropietarios ──
 function cruzar(lista, email, direccion, depto, rut) {
@@ -326,11 +340,12 @@ export default async function handler(req, res) {
       const est = String(body.estado || "");
       if (["autorizada", "rechazada", "terminada", "recibida"].includes(est) && est !== p.estado) {
         if (est === "rechazada" && !txt(body.motivo)) return res.status(400).json({ ok: false, error: "Indica el motivo del rechazo." });
+        if (est === "autorizada" && p.tipo === "mudanza") { const otra = mudanzaEseDia(await listarTodo(token, "permisos"), p.datos.fecha, p.id); if (otra) return res.status(400).json({ ok: false, error: "Ya hay una mudanza autorizada ese día (" + otra.codigo + ", " + otra.direccion + " " + otra.depto + "). El reglamento permite una por día." }); }
         cambios.estado = est; cambios.motivo = txt(body.motivo, 800); cambios.actualizado = ahora; campos.push("estado", "motivo", "actualizado");
         hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
         const txtEst = { autorizada: "fue AUTORIZADA", rechazada: "fue RECHAZADA", terminada: "quedó cerrada como terminada", recibida: "volvió a quedar en revisión" }[est];
         await enviarCorreo(p.solicitante.email, "[Edificio 12 Norte] Tu solicitud " + p.codigo + " " + txtEst.replace(/^fue |^quedó |^volvió a quedar /, ""),
-          "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" && p.tipo === "mudanza" ? "\n\nRecuerda respetar el horario indicado y avisar en conserjería al llegar." : "") + "\n\n— Comunidad Edificio 12 Norte");
+          "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" ? "\n\nRecuerda: " + (p.tipo === "mudanza" ? HORARIO_MUDANZA + " Avisa en conserjería al llegar." : HORARIO_OBRA) + "\n" + AVISO_MULTA : "") + "\n\n— Comunidad Edificio 12 Norte");
       }
       if (!campos.length) return res.status(400).json({ ok: false, error: "No hay cambios" });
       cambios.historial = hist; campos.push("historial");
@@ -342,6 +357,10 @@ export default async function handler(req, res) {
     const email = correo(body.email);
     if (!/^\S+@\S+\.\S+$/.test(email) || !sesionValida(email, body.sesion)) return res.status(401).json({ ok: false, error: "Tu acceso venció. Confirma tu correo de nuevo." });
 
+    if (accion === "fecha_libre") {
+      const f = txt(body.fecha, 10);
+      return res.status(200).json({ ok: true, libre: !mudanzaEseDia(await listarTodo(token, "permisos"), f) });
+    }
     if (accion === "unidades") {
       return res.status(200).json({ ok: true, unidades: unidadesDe(await listarTodo(token, "copropietarios"), email) });
     }
@@ -359,7 +378,10 @@ export default async function handler(req, res) {
       if (!direccion || !depto || !nombre || rutLimpio(rut).length < 7) return res.status(400).json({ ok: false, error: "Completa unidad, nombre y RUT." });
       if (body.acepta !== true) return res.status(400).json({ ok: false, error: "Debes aceptar la declaración de responsabilidad." });
       const datos = limpiarDatos(tipo, body.datos);
-      if (tipo === "mudanza" && (!datos.fecha || !datos.horaDesde || !datos.horaHasta)) return res.status(400).json({ ok: false, error: "Indica fecha y horario de la mudanza." });
+      if (tipo === "mudanza") {
+        const e = errorMudanza(datos); if (e) return res.status(400).json({ ok: false, error: e });
+        if (mudanzaEseDia(await listarTodo(token, "permisos"), datos.fecha)) return res.status(400).json({ ok: false, error: "Ese sábado ya tiene una mudanza autorizada (solo se permite una por día). Elige otra fecha." });
+      }
       if (tipo === "obra" && (!datos.descripcion || !datos.fechaInicio || !datos.fechaTermino || !datos.afectaComun || !datos.afectaVecinos)) return res.status(400).json({ ok: false, error: "Completa la descripción, las fechas y las preguntas sí/no." });
 
       const cruce = cruzar(await listarTodo(token, "copropietarios"), email, direccion, depto, rut);
@@ -388,7 +410,7 @@ export default async function handler(req, res) {
       await enviarCorreo(email, "[Edificio 12 Norte] Recibimos tu solicitud " + id,
         "Hola " + nombre + ":\n\nRecibimos tu solicitud. La administración la revisará y te avisará por correo si fue autorizada.\n\n" + linea +
         (requiere && cruce.duenoMail ? "\n\nComo no figuras como propietario, le pedimos al propietario de la unidad que la confirme." : "") +
-        "\n\nAceptaste la declaración de responsabilidad el " + fechaCl(ahora) + ".\n\n— Comunidad Edificio 12 Norte");
+        "\n\n" + (tipo === "mudanza" ? HORARIO_MUDANZA : HORARIO_OBRA) + "\n" + AVISO_MULTA + "\n\nAceptaste la declaración de responsabilidad el " + fechaCl(ahora) + ".\n\n— Comunidad Edificio 12 Norte");
       if (requiere && cruce.duenoMail) {
         await enviarCorreo(cruce.duenoMail, "[Edificio 12 Norte] Confirma la solicitud de tu unidad " + direccion + " " + depto,
           "Hola" + (cruce.duenoNombre ? " " + cruce.duenoNombre : "") + ":\n\n" + nombre + " ingresó esta solicitud para tu unidad:\n\n" + linea +

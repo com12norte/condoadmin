@@ -284,11 +284,11 @@ export default async function handler(req, res) {
       }
       // Para el registro de copropietarios cualquier correo puede verificarse (también quien se registra por primera vez).
       // Para "Mis solicitudes", solo correos con solicitudes o registro.
-      const paraRegistro = body.para === "registro", paraParking = body.para === "parking";
+      const paraRegistro = body.para === "registro", paraParking = body.para === "parking", paraPermisos = body.para === "permisos";
       if (paraParking && !(await registrosDe(token, email)).length) {
         return res.status(404).json({ ok: false, error: "Ese correo no figura en el Registro de Copropietarios. Para registrar patentes, primero completa el registro de tu unidad." });
       }
-      if (!paraRegistro && !paraParking && !(await tieneSolicitudes(token, email)) && !(await registrosDe(token, email)).length) {
+      if (!paraRegistro && !paraParking && !paraPermisos && !(await tieneSolicitudes(token, email)) && !(await registrosDe(token, email)).length) {
         return res.status(404).json({ ok: false, error: "No encontramos solicitudes ingresadas con ese correo. Revisa que esté bien escrito." });
       }
       const codigo = String(nodeCrypto.randomInt(0, 1000000)).padStart(6, "0");
@@ -298,8 +298,8 @@ export default async function handler(req, res) {
         headers: { "x-clave-interna": CLAVE_INTERNA, "Content-Type": "application/json" },
         body: JSON.stringify({
           to: email,
-          subject: (paraParking ? "[Edificio 12 Norte] Código para Parking: " : paraRegistro ? "[Edificio 12 Norte] Código para el Registro de Copropietarios: " : "[CondoAdmin] Tu código de acceso: ") + codigo,
-          body: (paraParking ? "Tu código para registrar tu estacionamiento en Parking del Edificio 12 Norte es:" : paraRegistro ? "Tu código para ingresar al Registro de Copropietarios del Edificio 12 Norte es:" : "Tu código para ver tus solicitudes en CondoAdmin es:") + "\n\n    " + codigo + "\n\nVale por 10 minutos. Si no lo pediste, ignora este correo.\n\n— Comunidad Edificio 12 Norte",
+          subject: (paraPermisos ? "[Edificio 12 Norte] Código para Permisos y formularios: " : paraParking ? "[Edificio 12 Norte] Código para Parking: " : paraRegistro ? "[Edificio 12 Norte] Código para el Registro de Copropietarios: " : "[CondoAdmin] Tu código de acceso: ") + codigo,
+          body: (paraPermisos ? "Tu código para ingresar una solicitud de permiso (mudanza u obra) en el Edificio 12 Norte es:" : paraParking ? "Tu código para registrar tu estacionamiento en Parking del Edificio 12 Norte es:" : paraRegistro ? "Tu código para ingresar al Registro de Copropietarios del Edificio 12 Norte es:" : "Tu código para ver tus solicitudes en CondoAdmin es:") + "\n\n    " + codigo + "\n\nVale por 10 minutos. Si no lo pediste, ignora este correo.\n\n— Comunidad Edificio 12 Norte",
         }),
       });
       if (!mail.ok) {

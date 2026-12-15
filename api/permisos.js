@@ -1,0 +1,425 @@
+import nodeCrypto from "node:crypto";
+
+const SITE_URL = "https://condoadmin-rouge.vercel.app";
+// Clave para que api/send-email acepte el envío (se deriva de la clave privada; igual en todos los api/)
+const CLAVE_INTERNA = nodeCrypto.createHash("sha256").update("send-email|" + String(process.env.FIREBASE_PRIVATE_KEY || "")).digest("hex");
+const PROJECT_ID = process.env.FIREBASE_PROJECT_ID;
+const CLIENT_EMAIL = process.env.FIREBASE_CLIENT_EMAIL;
+// La clave se reconstruye en formato estándar: tolera comillas, "\n" escritos como texto,
+// saltos de línea de Windows o la clave pegada en una sola línea.
+const PRIVATE_KEY = (() => {
+  const raw = String(process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+  const m = /-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----/.exec(raw);
+  if (!m) return raw.trim();
+  const b64 = m[1].replace(/\\[rn]/g, "").replace(/[^A-Za-z0-9+/=]/g, "");
+  return "-----BEGIN PRIVATE KEY-----\n" + (b64.match(/.{1,64}/g) || []).join("\n") + "\n-----END PRIVATE KEY-----\n";
+})();
+const FS = () => `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+
+// ── Token de acceso a Firestore con la cuenta de servicio ───────────────────
+async function getAccessToken() {
+  const now = Math.floor(Date.now() / 1000);
+  const enc = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const sigInput = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({
+    iss: CLIENT_EMAIL, sub: CLIENT_EMAIL, aud: "https://oauth2.googleapis.com/token",
+    iat: now, exp: now + 600, scope: "https://www.googleapis.com/auth/datastore",
+  });
+  const sig = nodeCrypto.createSign("RSA-SHA256").update(sigInput).sign(PRIVATE_KEY, "base64url");
+  const resp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: sigInput + "." + sig }),
+  });
+  const data = await resp.json();
+  if (!data.access_token) throw new Error("No se obtuvo access_token: " + JSON.stringify(data));
+  return data.access_token;
+}
+
+// ── Lectura de documentos Firestore (REST) ──────────────────────────────────
+function fsVal(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return parseInt(v.integerValue, 10);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal);
+  if ("mapValue" in v) return fsObj(v.mapValue.fields);
+  return null;
+}
+function fsObj(fields) {
+  const out = {};
+  for (const [k, v] of Object.entries(fields || {})) out[k] = fsVal(v);
+  return out;
+}
+// Documentos antiguos guardados como {id, data:{...}}: lo que hay en data es lo vigente
+const aplanar = d => {
+  if (!d || !d.data || typeof d.data !== "object" || Array.isArray(d.data)) return d;
+  const { data, ...rest } = d;
+  return { ...rest, ...data };
+};
+async function fsGetDoc(token, path) {
+  const res = await fetch(`${FS()}/${path}`, { headers: { Authorization: "Bearer " + token } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Firestore GET ${path}: ${res.status} ${await res.text()}`);
+  return fsObj((await res.json()).fields);
+}
+
+const sha = s => nodeCrypto.createHash("sha256").update(s).digest("hex");
+const firmaSesion = (email, hasta) => nodeCrypto.createHmac("sha256", sha("sesion-residente|" + PRIVATE_KEY)).update(email + "|" + hasta).digest("base64url");
+const sesionValida = (email, sesion) => {
+  const [h, f] = String(sesion || "").split(".");
+  const hasta = parseInt(h, 10);
+  if (!hasta || hasta < Date.now() || !f) return false;
+  const a = Buffer.from(firmaSesion(email, hasta)), b = Buffer.from(f);
+  return a.length === b.length && nodeCrypto.timingSafeEqual(a, b);
+};
+
+let _certs = null, _certsHasta = 0;
+async function verificarIdToken(idToken) {
+  try {
+    const [h, p, sig] = String(idToken || "").split(".");
+    if (!h || !p || !sig) return null;
+    const head = JSON.parse(Buffer.from(h, "base64url").toString());
+    const pay = JSON.parse(Buffer.from(p, "base64url").toString());
+    const ahora = Math.floor(Date.now() / 1000);
+    if (head.alg !== "RS256" || pay.aud !== PROJECT_ID || pay.iss !== "https://securetoken.google.com/" + PROJECT_ID) return null;
+    if (!(pay.exp > ahora) || !(pay.iat <= ahora + 300) || !pay.sub || !pay.email) return null;
+    if (!_certs || Date.now() > _certsHasta) {
+      const r = await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com");
+      _certs = await r.json(); _certsHasta = Date.now() + 3600000;
+    }
+    const cert = _certs[head.kid];
+    if (!cert) return null;
+    const ok = nodeCrypto.createVerify("RSA-SHA256").update(h + "." + p).verify(cert, Buffer.from(sig, "base64url"));
+    return ok ? String(pay.email).trim().toLowerCase() : null;
+  } catch { return null; }
+}
+
+async function listarTodo(token, coleccion) {
+  const out = []; let pageToken = "";
+  do {
+    const url = `${FS()}/${coleccion}?pageSize=300` + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+    if (!res.ok) throw new Error("Firestore " + coleccion + ": " + res.status + " " + (await res.text()));
+    const json = await res.json();
+    for (const d of json.documents || []) out.push({ ...aplanar(fsObj(d.fields)), _docId: d.name.split("/").pop() });
+    pageToken = json.nextPageToken || "";
+  } while (pageToken);
+  return out;
+}
+
+function toFs(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
+  if (typeof v === "object") {
+    const fields = {};
+    for (const [k, x] of Object.entries(v)) if (x !== undefined) fields[k] = toFs(x);
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(v) };
+}
+function expandir(v) {
+  if (typeof v === "string" && /^\s*[{[]/.test(v)) { try { return expandir(JSON.parse(v)); } catch { return v; } }
+  if (Array.isArray(v)) return v.map(expandir);
+  if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = expandir(x); return o; }
+  return v;
+}
+// ¿Algún texto dentro del documento es exactamente este correo?
+
+// ---------------------------------------------------------------------------
+// api/permisos.js — Permisos y formularios (mudanzas; arreglos, modificaciones u obras)
+//
+// Residente (correo confirmado con código: email + sesion de api/residente-codigo):
+//   POST {accion:"unidades", email, sesion}            -> unidades del registro en que figura su correo
+//   POST {accion:"crear", email, sesion, tipo, ...}     -> ingresa la solicitud; el servidor cruza con el Registro
+//   POST {accion:"mis_permisos", email, sesion}        -> sus solicitudes
+// Administración (idToken de CondoAdmin; rol en roles/{correo}):
+//   POST {accion:"listar", idToken}                    -> todas (conserjería: solo autorizadas de hoy)
+//   POST {accion:"archivo", idToken, fid}              -> un archivo adjunto
+//   POST {accion:"actualizar", idToken, id, estado?, motivo?, inspeccion?, archivos?}
+// Propietario (enlace del correo):  GET ?confirmar=<id>.<firma>  -> confirma la solicitud del arrendatario
+// Los datos personales quedan solo en Firestore (permisos, permisos_archivos).
+// ---------------------------------------------------------------------------
+
+const ADMIN_MAIL = "com12norte@gmail.com";
+const ROLES_ADMIN = ["Administrador", "Administrador Edificio"];
+const TIPOS = { mudanza: "Mudanza", obra: "Arreglo, modificación u obra" };
+const MAX_ARCH = 8, MAX_B64 = 950000, MAX_TOTAL = 3600000;
+
+const campo = (r, k) => (r && r[k] !== undefined ? r[k] : r && r.datos && r.datos[k] !== undefined ? r.datos[k] : undefined);
+const txt = (v, n = 200) => String(v == null ? "" : v).trim().slice(0, n);
+const rutLimpio = v => String(v || "").toUpperCase().replace(/[^0-9K]/g, "").replace(/^0+/, "");
+const correo = v => String(v || "").trim().toLowerCase();
+function claveUnidad(dir, depto) {
+  const nums = String(dir || "").match(/\d{3,4}/g);
+  const t = nums ? nums[nums.length - 1] : "";
+  let d = String(depto || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = d.match(/^(\d)([A-Z])$/); if (m) d = m[2] + m[1];
+  return t && d ? t + "-" + d : "";
+}
+async function rolDe(token, email) {
+  const r = await fsGetDoc(token, "roles/" + encodeURIComponent(email));
+  return r && r.active !== false ? r.rol || "" : "";
+}
+async function fsSet(token, path, obj, campos) {
+  const mask = campos ? "?" + campos.map(c => "updateMask.fieldPaths=" + encodeURIComponent(c)).join("&") : "";
+  const r = await fetch(`${FS()}/${path}${mask}`, { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ fields: toFs(obj).mapValue.fields }) });
+  if (!r.ok) throw new Error("Firestore " + path + ": " + r.status + " " + (await r.text()));
+}
+async function enviarCorreo(to, subject, body) {
+  try {
+    const r = await fetch(`${SITE_URL}/api/send-email`, { method: "POST", headers: { "x-clave-interna": CLAVE_INTERNA, "Content-Type": "application/json" }, body: JSON.stringify({ to, subject, body }) });
+    return r.ok;
+  } catch { return false; }
+}
+const firmaConf = id => nodeCrypto.createHmac("sha256", sha("permiso-dueno|" + PRIVATE_KEY)).update(String(id)).digest("base64url").slice(0, 32);
+const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
+const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+
+// ── Cruce con el Registro de Copropietarios ──
+function cruzar(lista, email, direccion, depto, rut) {
+  const unidad = claveUnidad(direccion, depto);
+  const r = lista.find(x => claveUnidad(x.direccion, x.depto) === unidad);
+  const res = { unidad, enRegistro: !!r, correo: false, rol: "", rut: "sin_dato", cedula: false, alDia: false, faltan: [], duenoMail: "", duenoNombre: "" };
+  if (!r) return res;
+  const d = expandir(r.datos) || {}, ocup = expandir(r.ocupante) || {};
+  let contactos = expandir(r.contactos) || []; if (!Array.isArray(contactos)) contactos = [];
+  let docs = expandir(r.docs) || []; if (!Array.isArray(docs)) docs = [];
+  const est = expandir(r.docsEstado) || {};
+  const anio = new Date().getFullYear();
+  res.duenoMail = correo(campo(r, "prop_mail")); res.duenoNombre = txt(campo(r, "prop_nombre"), 80);
+  let rutReg = "", tipoCi = "";
+  if (res.duenoMail === email) { res.correo = true; res.rol = "propietario"; rutReg = campo(r, "prop_rut"); tipoCi = "ci_dueno"; }
+  else if (correo(d.res_mail) === email || correo(ocup.correo) === email) { res.correo = true; res.rol = /arrend/i.test(ocup.tipo || d.uso || "") ? "arrendatario" : "residente"; rutReg = d.res_rut || ""; tipoCi = "ci_arrendatario"; }
+  else {
+    const c = contactos.find(x => correo(x.correo) === email);
+    if (c) { res.correo = true; res.rol = /dueñ|propiet/i.test(c.rol || "") ? "propietario" : /arrend/i.test(c.rol || "") ? "arrendatario" : "residente"; rutReg = c.rut || ""; tipoCi = res.rol === "propietario" ? "ci_dueno" : "ci_arrendatario"; }
+  }
+  if (res.correo) {
+    const a = rutLimpio(rut), b = rutLimpio(rutReg);
+    res.rut = !b ? "sin_dato" : a === b ? "coincide" : "distinto";
+    res.cedula = est[tipoCi] === "ok" || docs.some(x => x && x.tipo === tipoCi && x.estado === "validado");
+  }
+  res.alDia = Number(r.anio) === anio && ["aprobado", "pendiente_revision"].includes(r.estado);
+  const vig = x => x && x.estado !== "rechazado" && !(x.tipo === "dominio" && x.fecha && parseInt(String(x.fecha).slice(0, 4), 10) < anio);
+  const arrienda = /arrend|prestada/i.test(d.uso || "") || !!ocup.activo;
+  res.faltan = ["dominio", "ci_dueno"].concat(arrienda ? ["contrato", "ci_arrendatario"] : []).filter(t => est[t] !== "ok" && !docs.some(x => x && x.tipo === t && vig(x)));
+  return res;
+}
+
+// Unidades del registro donde figura este correo (solo dirección, depto y rol)
+function unidadesDe(lista, email) {
+  const out = [];
+  for (const r of lista) {
+    const c = cruzar([r], email, r.direccion, r.depto, "");
+    if (c.correo) out.push({ direccion: r.direccion, depto: r.depto, unidad: c.unidad, rol: c.rol });
+  }
+  return out;
+}
+
+function limpiarDatos(tipo, x) {
+  x = x || {};
+  const si = v => v === "si" ? "si" : v === "no" ? "no" : "";
+  if (tipo === "mudanza") return {
+    movimiento: x.movimiento === "salida" ? "salida" : "entrada", fecha: txt(x.fecha, 10), horaDesde: txt(x.horaDesde, 5), horaHasta: txt(x.horaHasta, 5),
+    empresa: txt(x.empresa, 100), residenteNombre: txt(x.residenteNombre, 80), relacion: txt(x.relacion, 40), bodega: txt(x.bodega, 10), estacionamiento: txt(x.estacionamiento, 10), notas: txt(x.notas, 600),
+  };
+  const esp = x.especialidades || {};
+  return {
+    calidad: txt(x.calidad, 20), afectaComun: si(x.afectaComun), afectaVecinos: si(x.afectaVecinos), descripcion: txt(x.descripcion, 2000),
+    fechaInicio: txt(x.fechaInicio, 10), fechaTermino: txt(x.fechaTermino, 10), ejecutor: txt(x.ejecutor, 100),
+    especialidades: { electrica: txt(esp.electrica, 800), agua: txt(esp.agua, 800), ventanas: txt(esp.ventanas, 800), piso: txt(esp.piso, 800), otros: txt(esp.otros, 800) },
+  };
+}
+
+const ETQ_CRUCE = c => [
+  c.correo ? "Correo registrado" : "Correo NO registrado en la unidad",
+  c.rut === "coincide" ? "RUT coincide" : c.rut === "distinto" ? "RUT DISTINTO al registro" : "RUT sin dato en el registro",
+  c.cedula ? "Cédula validada" : "Cédula no validada",
+  c.alDia ? "Registro " + new Date().getFullYear() + " al día" : "Registro de copropietarios NO al día",
+  "Rol: " + (c.rol || "sin rol"),
+].join(" · ");
+
+function resumen(p) {
+  const d = p.datos || {};
+  const l = [TIPOS[p.tipo] + " · " + p.codigo, "Unidad: " + p.direccion + " depto " + p.depto, "Solicitante: " + p.solicitante.nombre + " (" + (p.cruce.rol || "sin rol") + ")"];
+  if (p.tipo === "mudanza") l.push((d.movimiento === "salida" ? "Salida" : "Entrada") + " el " + fechaCl(d.fecha) + " de " + d.horaDesde + " a " + d.horaHasta + " hrs" + (d.empresa ? " · " + d.empresa : ""));
+  else l.push("Del " + fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino), "Trabajo: " + d.descripcion);
+  return l.join("\n");
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    if (!PROJECT_ID || !CLIENT_EMAIL || !PRIVATE_KEY) throw new Error("Faltan variables FIREBASE_*");
+
+    // ── Confirmación del propietario (enlace del correo) ──
+    if (req.method === "GET") {
+      const [id, f] = String((req.query && req.query.confirmar) || "").split(".");
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      const pagina = (t, m) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t}</title><body style="font-family:system-ui,sans-serif;max-width:520px;margin:48px auto;padding:0 16px;color:#101828"><h2>${t}</h2><p style="color:#475467;line-height:1.5">${m}</p><p style="color:#98A2B3;font-size:13px">Comunidad Edificio 12 Norte</p></body>`;
+      if (!id || !f || f !== firmaConf(id)) return res.status(400).send(pagina("Enlace no válido", "El enlace no es válido o está incompleto."));
+      const token = await getAccessToken();
+      const p = await fsGetDoc(token, "permisos/" + id);
+      if (!p) return res.status(404).send(pagina("Solicitud no encontrada", "La solicitud ya no existe."));
+      const conf = p.confirmacionDueno || {};
+      if (conf.estado !== "confirmada") {
+        const hist = (p.historial || []).concat([{ fecha: new Date().toISOString(), accion: "Propietario confirmó la solicitud", por: conf.correo || "propietario" }]);
+        await fsSet(token, "permisos/" + id, { confirmacionDueno: { ...conf, estado: "confirmada", fecha: new Date().toISOString() }, historial: hist }, ["confirmacionDueno", "historial"]);
+        await enviarCorreo(ADMIN_MAIL, "[Permisos] Propietario confirmó " + p.codigo, "El propietario confirmó la solicitud " + p.codigo + " (" + p.direccion + " " + p.depto + ").\nRevísala en CondoAdmin → Permisos.");
+      }
+      return res.status(200).send(pagina("Solicitud confirmada", "Gracias. Confirmaste la solicitud " + p.codigo + " de tu unidad. La administración la revisará y avisará al solicitante."));
+    }
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Método no permitido" });
+
+    let body = req.body || {};
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    const accion = String(body.accion || "");
+    const token = await getAccessToken();
+
+    // ── Administración ──
+    if (["listar", "archivo", "actualizar"].includes(accion)) {
+      const email = await verificarIdToken(body.idToken);
+      if (!email) return res.status(401).json({ ok: false, error: "Tu sesión venció. Vuelve a iniciar sesión." });
+      const rol = await rolDe(token, email);
+      const admin = ROLES_ADMIN.includes(rol), conserje = rol === "Conserjeria";
+      if (!admin && !conserje) return res.status(403).json({ ok: false, error: "Sin permiso para ver los permisos." });
+
+      if (accion === "listar") {
+        let lista = (await listarTodo(token, "permisos")).map(p => { delete p._docId; return p; });
+        lista.forEach(p => { if (p.confirmacionDueno) delete p.confirmacionDueno.firma; });
+        if (!admin) {
+          const hoy = hoyCl();
+          lista = lista.filter(p => p.estado === "autorizada" && (p.tipo === "mudanza" ? p.datos.fecha === hoy : p.datos.fechaInicio <= hoy && hoy <= (p.datos.fechaTermino || p.datos.fechaInicio)))
+            .map(p => ({ id: p.id, codigo: p.codigo, tipo: p.tipo, direccion: p.direccion, depto: p.depto, estado: p.estado, solicitante: { nombre: p.solicitante.nombre }, datos: p.tipo === "mudanza" ? { movimiento: p.datos.movimiento, fecha: p.datos.fecha, horaDesde: p.datos.horaDesde, horaHasta: p.datos.horaHasta, empresa: p.datos.empresa } : { fechaInicio: p.datos.fechaInicio, fechaTermino: p.datos.fechaTermino, ejecutor: p.datos.ejecutor, descripcion: p.datos.descripcion }, archivos: [], cruce: {} }));
+        }
+        lista.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+        return res.status(200).json({ ok: true, permisos: lista, rol: admin ? "admin" : "conserje" });
+      }
+      if (!admin) return res.status(403).json({ ok: false, error: "Solo la administración puede hacer esto." });
+
+      if (accion === "archivo") {
+        const a = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(txt(body.fid, 80)));
+        if (!a) return res.status(404).json({ ok: false, error: "Archivo no encontrado" });
+        return res.status(200).json({ ok: true, nombre: a.nombre, mime: a.mime, b64: a.b64 });
+      }
+
+      // actualizar: estado y/o inspección
+      const id = txt(body.id, 60);
+      const p = await fsGetDoc(token, "permisos/" + id);
+      if (!p) return res.status(404).json({ ok: false, error: "Solicitud no encontrada" });
+      const ahora = new Date().toISOString();
+      const hist = p.historial || [], cambios = {}, campos = [];
+      const nuevos = await guardarArchivos(token, id, body.archivos, ["inspeccion_pre", "inspeccion_post"]);
+      if (nuevos.error) return res.status(400).json({ ok: false, error: nuevos.error });
+      if (body.inspeccion && ["pre", "post"].includes(body.inspeccion.momento)) {
+        const i = body.inspeccion, insp = { ...(p.inspeccion || {}) };
+        insp[i.momento] = { resultado: i.resultado === "danos" ? "danos" : "sin_novedad", nota: txt(i.nota, 800), fecha: ahora, por: email, archivos: nuevos.lista.map(x => x.id) };
+        cambios.inspeccion = insp; campos.push("inspeccion");
+        hist.push({ fecha: ahora, accion: "Inspección " + (i.momento === "pre" ? "previa" : "posterior") + ": " + (insp[i.momento].resultado === "danos" ? "daños detectados" : "sin novedades"), por: email, nota: insp[i.momento].nota });
+      }
+      if (nuevos.lista.length) { cambios.archivos = (p.archivos || []).concat(nuevos.lista); campos.push("archivos"); }
+      const est = String(body.estado || "");
+      if (["autorizada", "rechazada", "terminada", "recibida"].includes(est) && est !== p.estado) {
+        if (est === "rechazada" && !txt(body.motivo)) return res.status(400).json({ ok: false, error: "Indica el motivo del rechazo." });
+        cambios.estado = est; cambios.motivo = txt(body.motivo, 800); cambios.actualizado = ahora; campos.push("estado", "motivo", "actualizado");
+        hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
+        const txtEst = { autorizada: "fue AUTORIZADA", rechazada: "fue RECHAZADA", terminada: "quedó cerrada como terminada", recibida: "volvió a quedar en revisión" }[est];
+        await enviarCorreo(p.solicitante.email, "[Edificio 12 Norte] Tu solicitud " + p.codigo + " " + txtEst.replace(/^fue |^quedó |^volvió a quedar /, ""),
+          "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" && p.tipo === "mudanza" ? "\n\nRecuerda respetar el horario indicado y avisar en conserjería al llegar." : "") + "\n\n— Comunidad Edificio 12 Norte");
+      }
+      if (!campos.length) return res.status(400).json({ ok: false, error: "No hay cambios" });
+      cambios.historial = hist; campos.push("historial");
+      await fsSet(token, "permisos/" + id, cambios, campos);
+      return res.status(200).json({ ok: true });
+    }
+
+    // ── Residente ──
+    const email = correo(body.email);
+    if (!/^\S+@\S+\.\S+$/.test(email) || !sesionValida(email, body.sesion)) return res.status(401).json({ ok: false, error: "Tu acceso venció. Confirma tu correo de nuevo." });
+
+    if (accion === "unidades") {
+      return res.status(200).json({ ok: true, unidades: unidadesDe(await listarTodo(token, "copropietarios"), email) });
+    }
+    if (accion === "mis_permisos") {
+      const mias = (await listarTodo(token, "permisos")).filter(p => p.solicitante && p.solicitante.email === email)
+        .map(p => ({ codigo: p.codigo, tipo: p.tipo, direccion: p.direccion, depto: p.depto, estado: p.estado, motivo: p.motivo || "", creado: p.creado, datos: p.datos, confirmacionDueno: p.confirmacionDueno ? { requerida: p.confirmacionDueno.requerida, estado: p.confirmacionDueno.estado } : null }))
+        .sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+      return res.status(200).json({ ok: true, permisos: mias });
+    }
+    if (accion === "crear") {
+      const tipo = TIPOS[body.tipo] ? body.tipo : "";
+      if (!tipo) return res.status(400).json({ ok: false, error: "Elige el tipo de trámite." });
+      const direccion = txt(body.direccion, 60), depto = txt(body.depto, 10).toUpperCase();
+      const nombre = txt(body.nombre, 80), rut = txt(body.rut, 15), telefono = txt(body.telefono, 20);
+      if (!direccion || !depto || !nombre || rutLimpio(rut).length < 7) return res.status(400).json({ ok: false, error: "Completa unidad, nombre y RUT." });
+      if (body.acepta !== true) return res.status(400).json({ ok: false, error: "Debes aceptar la declaración de responsabilidad." });
+      const datos = limpiarDatos(tipo, body.datos);
+      if (tipo === "mudanza" && (!datos.fecha || !datos.horaDesde || !datos.horaHasta)) return res.status(400).json({ ok: false, error: "Indica fecha y horario de la mudanza." });
+      if (tipo === "obra" && (!datos.descripcion || !datos.fechaInicio || !datos.fechaTermino || !datos.afectaComun || !datos.afectaVecinos)) return res.status(400).json({ ok: false, error: "Completa la descripción, las fechas y las preguntas sí/no." });
+
+      const cruce = cruzar(await listarTodo(token, "copropietarios"), email, direccion, depto, rut);
+      cruce.identidad = cruce.correo && cruce.rut === "coincide" && cruce.cedula ? "verificada" : "por_verificar";
+      const arch = Array.isArray(body.archivos) ? body.archivos : [];
+      if (cruce.identidad !== "verificada" && !arch.some(a => a && a.clase === "carnet")) {
+        return res.status(400).json({ ok: false, pideCarnet: true, error: "No pudimos verificar tu identidad con el Registro de Copropietarios. Adjunta una foto de tu carnet por ambos lados." });
+      }
+      const id = "PER-" + Date.now().toString(36).toUpperCase() + nodeCrypto.randomBytes(2).toString("hex").toUpperCase();
+      const g = await guardarArchivos(token, id, arch, ["foto", "carnet"]);
+      if (g.error) return res.status(400).json({ ok: false, error: g.error });
+      const ahora = new Date().toISOString();
+      // Si no es el propietario, el propietario debe confirmar (sus datos se toman del registro; el solicitante no los ve)
+      const requiere = cruce.rol !== "propietario";
+      const p = {
+        id, codigo: id, tipo, direccion, depto, unidad: cruce.unidad, estado: "recibida", motivo: "", creado: ahora,
+        solicitante: { nombre, rut, email, telefono, rol: cruce.rol || "no registrado" },
+        datos, acepta: { fecha: ahora, texto: tipo === "mudanza" ? "declaracion_mudanza_v1" : "declaracion_obra_v1" },
+        cruce: { correo: cruce.correo, rol: cruce.rol, rut: cruce.rut, cedula: cruce.cedula, alDia: cruce.alDia, faltan: cruce.faltan, enRegistro: cruce.enRegistro, identidad: cruce.identidad },
+        confirmacionDueno: { requerida: requiere, estado: requiere ? (cruce.duenoMail ? "pendiente" : "sin_correo") : "no_aplica", correo: requiere ? cruce.duenoMail : "" },
+        archivos: g.lista, historial: [{ fecha: ahora, accion: "Solicitud ingresada", por: email }],
+      };
+      await fsSet(token, "permisos/" + id, p);
+
+      const linea = resumen(p);
+      await enviarCorreo(email, "[Edificio 12 Norte] Recibimos tu solicitud " + id,
+        "Hola " + nombre + ":\n\nRecibimos tu solicitud. La administración la revisará y te avisará por correo si fue autorizada.\n\n" + linea +
+        (requiere && cruce.duenoMail ? "\n\nComo no figuras como propietario, le pedimos al propietario de la unidad que la confirme." : "") +
+        "\n\nAceptaste la declaración de responsabilidad el " + fechaCl(ahora) + ".\n\n— Comunidad Edificio 12 Norte");
+      if (requiere && cruce.duenoMail) {
+        await enviarCorreo(cruce.duenoMail, "[Edificio 12 Norte] Confirma la solicitud de tu unidad " + direccion + " " + depto,
+          "Hola" + (cruce.duenoNombre ? " " + cruce.duenoNombre : "") + ":\n\n" + nombre + " ingresó esta solicitud para tu unidad:\n\n" + linea +
+          "\n\nComo propietario, eres responsable de los daños que se puedan causar a los espacios comunes. Si estás de acuerdo, confírmala aquí:\n" +
+          SITE_URL + "/api/permisos?confirmar=" + id + "." + firmaConf(id) + "\n\nSi no la reconoces, ignora este correo y avisa a la administración.\n\n— Comunidad Edificio 12 Norte");
+      }
+      await enviarCorreo(ADMIN_MAIL, "[Permisos] Nueva solicitud " + id + " · " + direccion + " " + depto, linea + "\n\nCruce: " + ETQ_CRUCE(cruce) + "\n\nRevísala en CondoAdmin → Permisos y formularios.");
+      return res.status(200).json({ ok: true, codigo: id, confirmacionDueno: p.confirmacionDueno.estado });
+    }
+    return res.status(400).json({ ok: false, error: "Acción no válida" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ ok: false, error: "Error del servidor. Intenta de nuevo en unos minutos." });
+  }
+}
+
+// Guarda adjuntos (cada uno en su documento, porque Firestore admite hasta 1 MB por documento)
+async function guardarArchivos(token, pid, arch, clases) {
+  const lista = [];
+  arch = (Array.isArray(arch) ? arch : []).filter(a => a && a.b64);
+  if (arch.length > MAX_ARCH) return { error: "Máximo " + MAX_ARCH + " archivos." };
+  if (arch.reduce((s, a) => s + String(a.b64).length, 0) > MAX_TOTAL) return { error: "Los archivos pesan demasiado. Sube menos fotos." };
+  for (let i = 0; i < arch.length; i++) {
+    const a = arch[i], b64 = String(a.b64).replace(/^data:[^,]*,/, "");
+    if (b64.length > MAX_B64) return { error: "Un archivo pesa demasiado (" + txt(a.nombre, 40) + ")." };
+    const mime = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(a.mime) ? a.mime : "";
+    if (!mime) return { error: "Solo se aceptan fotos (JPG/PNG) o PDF." };
+    const clase = clases.includes(a.clase) ? a.clase : clases[0];
+    const fid = pid + "-" + Date.now().toString(36) + i;
+    await fsSet(token, "permisos_archivos/" + fid, { permisoId: pid, nombre: txt(a.nombre, 80), mime, clase, b64 });
+    lista.push({ id: fid, nombre: txt(a.nombre, 80), clase, mime });
+  }
+  return { lista };
+}

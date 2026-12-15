@@ -43,9 +43,16 @@ const leerArchivo = (file, clase) => new Promise((resolve, reject) => {
   img.src = url;
 });
 
+const HORARIO = {
+  mudanza: "Las mudanzas solo se realizan los SÁBADOS de 08:30 a 18:00 hrs, una por día, y se solicitan con al menos 7 días de anticipación.",
+  obra: "Trabajos ruidosos: lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs; sábados de 10:00 a 13:00 hrs. Domingos y festivos NO están permitidos.",
+};
+const MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa según el Reglamento de Copropiedad (infracción leve: 1 UTM; grave: 2 UTM).";
+const esSabado = f => /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + "T12:00:00Z").getUTCDay() === 6;
+const minMudanza = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 7 * 86400000); return d.toISOString().slice(0, 10); };
 const DECL = {
-  mudanza: "Declaro que asumo la responsabilidad total y económica por cualquier daño, rotura o deterioro que se cause a los bienes comunes (ascensores, pasillos, paredes, luminarias, puertas, portones, jardines, etc.) durante la mudanza, sea causado por mí, por los residentes o por el personal de la empresa de transporte; que respetaré el horario autorizado y las normas del Reglamento de Copropiedad; y que la administración podrá revisar los espacios comunes antes y después de la mudanza.",
-  obra: "Declaro que los trabajos se ejecutarán conforme a la normativa vigente y al Reglamento de Copropiedad, en los horarios permitidos; que no se intervendrán elementos estructurales ni bienes comunes sin autorización; que asumo la responsabilidad por los daños que se causen a los bienes comunes o a otras unidades; y que mantendré limpios los espacios comunes y retiraré los escombros por mi cuenta.",
+  mudanza: "Me comprometo a realizar la mudanza un sábado entre las 08:30 y las 18:00 hrs, a que el camión no ingrese a los estacionamientos, a dejar una garantía de 3 UF para cubrir eventuales daños y, si es una salida, a presentar el salvoconducto. Declaro que asumo la responsabilidad total y económica por cualquier daño, rotura o deterioro que se cause a los bienes comunes (ascensores, pasillos, paredes, luminarias, puertas, portones, jardines, etc.) durante la mudanza, sea causado por mí, por los residentes o por el personal de la empresa de transporte; que respetaré el horario autorizado y las normas del Reglamento de Copropiedad; y que la administración podrá revisar los espacios comunes antes y después de la mudanza.",
+  obra: "Declaro que los trabajos ruidosos se realizarán solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que se ejecutarán conforme a la normativa vigente y al Reglamento de Copropiedad; que no se intervendrán elementos estructurales ni bienes comunes sin autorización; que asumo la responsabilidad por los daños que se causen a los bienes comunes o a otras unidades; y que mantendré limpios los espacios comunes y retiraré los escombros por mi cuenta.",
 };
 
 // ═════════════════════════════ PÁGINA DEL RESIDENTE ═════════════════════════════
@@ -150,13 +157,17 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
   const [u, setU] = useState(unidades.length === 1 ? 0 : -1);
   const [dir, setDir] = useState(""), [dep, setDep] = useState("");
   const [nombre, setNombre] = useState(""), [rut, setRut] = useState(""), [tel, setTel] = useState("");
-  const [d, setD] = useState(tipo === "mudanza" ? { movimiento: "entrada", fecha: "", horaDesde: "09:00", horaHasta: "13:00", empresa: "", residenteNombre: "", relacion: "", bodega: "", estacionamiento: "", notas: "" }
+  const [d, setD] = useState(tipo === "mudanza" ? { movimiento: "entrada", fecha: "", horaDesde: "08:30", horaHasta: "13:00", empresa: "", residenteNombre: "", relacion: "", bodega: "", estacionamiento: "", notas: "" }
     : { calidad: "", afectaComun: "", afectaVecinos: "", descripcion: "", fechaInicio: "", fechaTermino: "", ejecutor: "", especialidades: { electrica: "", agua: "", ventanas: "", piso: "", otros: "" } });
   const [detalle, setDetalle] = useState(false);
   const [fotos, setFotos] = useState([]), [carnet, setCarnet] = useState([]);
   const [pideCarnet, setPideCarnet] = useState(!unidades.length);
   const [acepta, setAcepta] = useState(false), [err, setErr] = useState(""), [env, setEnv] = useState(false);
   const s = (k, v) => setD(x => ({ ...x, [k]: v }));
+  const [ocupada, setOcupada] = useState(false);
+  useEffect(() => { if (tipo !== "mudanza" || !esSabado(d.fecha)) { setOcupada(false); return; }
+    post(API, { accion: "fecha_libre", email: acc.email, sesion: acc.sesion, fecha: d.fecha }).then(r => setOcupada(r.ok && r.libre === false)); }, [d.fecha]);
+  const errFecha = tipo !== "mudanza" || !d.fecha ? "" : !esSabado(d.fecha) ? "Las mudanzas solo se pueden realizar los sábados." : d.fecha < minMudanza() ? "Debe ser con al menos 7 días de anticipación (desde el " + fCl(minMudanza()) + ")." : ocupada ? "Ese sábado ya tiene una mudanza autorizada. Elige otro." : !(d.horaDesde >= "08:30" && d.horaHasta <= "18:00" && d.horaDesde < d.horaHasta) ? "El horario permitido es de 08:30 a 18:00 hrs." : "";
   const unidad = u >= 0 ? unidades[u] : { direccion: dir, depto: dep };
   const sino = k => <div style={{ display: "flex", gap: 8 }}>{["si", "no"].map(v => <button type="button" key={v} onClick={() => s(k, v)} aria-pressed={d[k] === v} style={btn(d[k] === v, { minWidth: 72 })}>{v === "si" ? "Sí" : "No"}</button>)}</div>;
   const agregar = async (files, clase, set, max) => {
@@ -168,6 +179,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     setErr("");
     if (!unidad.direccion || !unidad.depto) return setErr("Indica la unidad.");
     if (!nombre.trim() || rut.replace(/[^0-9K]/gi, "").length < 7) return setErr("Completa tu nombre y RUT.");
+    if (tipo === "mudanza" && (!d.fecha || errFecha)) return setErr(errFecha || "Indica la fecha de la mudanza.");
     if (!acepta) return setErr("Debes aceptar la declaración de responsabilidad.");
     if (pideCarnet && carnet.length < 1) return setErr("Adjunta la foto de tu carnet por ambos lados.");
     setEnv(true);
@@ -196,13 +208,19 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
       </div>
     </div>
 
+    <div style={{ ...card, background: "#EFF8FF", borderColor: "#B2DDFF" }}>
+      <div style={{ fontWeight: 700, color: "#175CD3", marginBottom: 4 }}>🕘 Horarios permitidos (Reglamento Interno)</div>
+      <div style={{ fontSize: 14, color: "#1D2939" }}>{HORARIO[tipo]}</div>
+      <div style={{ fontSize: 13, color: C.err, marginTop: 6, fontWeight: 600 }}>{MULTA}</div>
+    </div>
     {tipo === "mudanza" ? <div style={card}>
       <Campo t="Tipo de movimiento"><div style={{ display: "flex", gap: 8 }}>{[["entrada", "Entrada (llega)"], ["salida", "Salida (se va)"]].map(([k, t]) => <button type="button" key={k} aria-pressed={d.movimiento === k} onClick={() => s("movimiento", k)} style={btn(d.movimiento === k)}>{t}</button>)}</div></Campo>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "0 12px" }}>
-        <Campo t="Fecha"><input style={inp} type="date" min={hoyIso()} value={d.fecha} onChange={e => s("fecha", e.target.value)} /></Campo>
-        <Campo t="Desde"><input style={inp} type="time" value={d.horaDesde} onChange={e => s("horaDesde", e.target.value)} /></Campo>
-        <Campo t="Hasta"><input style={inp} type="time" value={d.horaHasta} onChange={e => s("horaHasta", e.target.value)} /></Campo>
+        <Campo t="Fecha (sábado)"><input style={inp} type="date" min={minMudanza()} value={d.fecha} onChange={e => s("fecha", e.target.value)} /></Campo>
+        <Campo t="Desde"><input style={inp} type="time" min="08:30" max="18:00" value={d.horaDesde} onChange={e => s("horaDesde", e.target.value)} /></Campo>
+        <Campo t="Hasta"><input style={inp} type="time" min="08:30" max="18:00" value={d.horaHasta} onChange={e => s("horaHasta", e.target.value)} /></Campo>
       </div>
+      {errFecha && <div style={{ fontSize: 13, color: C.err, marginTop: -4, marginBottom: 10, fontWeight: 600 }}>⚠️ {errFecha}</div>}
       <Campo t="Empresa de transporte (si aplica)"><input style={inp} value={d.empresa} onChange={e => s("empresa", e.target.value)} /></Campo>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: "0 12px" }}>
         <Campo t="Residente que se muda (si no eres tú)"><input style={inp} value={d.residenteNombre} onChange={e => s("residenteNombre", e.target.value)} /></Campo>

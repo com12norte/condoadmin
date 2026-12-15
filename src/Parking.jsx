@@ -1094,6 +1094,7 @@ const ResidentScreen = ({records,setRecords,setLocal,onBack}) => {
     const r=await apiCodigo({accion:"registro",email:correo,sesion:v.sesion}).catch(()=>({ok:false}));
     const unidades=(r.registros||[]).filter(u=>u.unidad&&BY_TD[u.unidad]);
     setAcc(a=>({...a,cargando:false,sesion:v.sesion,unidades}));
+    try{ localStorage.setItem("ca_acceso",JSON.stringify({email:correo,sesion:v.sesion,hasta:v.hasta||Date.now()+30*86400000})); }catch(_){}
     setFormState(f=>({...f,email:correo}));
     if(unidades.length===1){const [t,d]=unidades[0].unidad.split("-");setFormState(f=>({...f,torre:t,depto:d,email:correo}));}
   };
@@ -1107,6 +1108,18 @@ const ResidentScreen = ({records,setRecords,setLocal,onBack}) => {
   const [isEditing,setIsEditing]=useState(false);
 
   const [reclamo,setReclamo]=useState(null); // {spot, record}
+  // Si el residente ya confirmó su correo en CondoAdmin (incidencias o permisos), entra sin pedir otro código
+  useEffect(()=>{
+    let a=null; for(const k of ["ca_acceso","permisos_acceso"]){ try{ const x=JSON.parse(localStorage.getItem(k)||"null"); if(x&&x.email&&x.sesion&&x.hasta>Date.now()){a=x;break;} }catch(_){} }
+    if(!a) return;
+    (async()=>{
+      const r=await apiCodigo({accion:"registro",email:a.email,sesion:a.sesion}).catch(()=>({ok:false}));
+      if(!r.ok) return;
+      const unidades=(r.registros||[]).filter(u=>u.unidad&&BY_TD[u.unidad]);
+      setAcc(x=>({...x,correo:a.email,sesion:a.sesion,unidades}));
+      setFormState(f=>({...f,email:a.email,...(unidades.length===1?{torre:unidades[0].unidad.split("-")[0],depto:unidades[0].unidad.split("-")[1]}:{})}));
+    })();
+  },[]);
 
   const showToast=(msg,type="success")=>{setToast({msg,type});setTimeout(()=>setToast(null),2800);};
 
@@ -2512,6 +2525,14 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
 };
 
 // ── Parking dentro de CondoAdmin (panel de administración) ──
+// Parking para residentes dentro de CondoAdmin (?parking): misma pantalla que la aplicación de Parking
+export function ParkingResidente(){
+  const [records,setRecords]=useState(null);
+  useEffect(()=>{ document.title="Parking · Edificio 12 Norte"; loadOcupacion().then(setRecords); },[]);
+  if(!records) return <div style={{padding:24,color:"#64748b",fontSize:14,fontFamily:"Inter, system-ui, sans-serif"}}>Cargando Parking…</div>;
+  return <ResidentScreen records={records} setRecords={setRecords} setLocal={setRecords} onBack={()=>{ window.location.href="/"; }}/>;
+}
+
 export function ParkingAdmin({obtenerToken,email}){
   const [records,setRecords]=useState(null);
   const [error,setError]=useState("");

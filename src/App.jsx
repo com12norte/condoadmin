@@ -527,6 +527,11 @@ function LoginScreen({onLogin}){
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Registro de Copropietarios</div><div style={{color:"#bfdbfe",fontSize:12,marginTop:2}}>Datos de tu unidad y contacto de emergencia</div></div>
             <div style={{marginLeft:"auto",color:"#bfdbfe",fontSize:20}}>→</div>
           </button>
+          <button onClick={()=>{ window.location.href="/?permisos"; }} style={{background:"linear-gradient(135deg,#7c3aed,#5b21b6)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(124,58,237,.4)"}}>
+            <div style={{fontSize:36}}>📝</div>
+            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Permisos y Formularios</div><div style={{color:"#ddd6fe",fontSize:12,marginTop:2}}>Solicita mudanzas y arreglos u obras en tu unidad</div></div>
+            <div style={{marginLeft:"auto",color:"#ddd6fe",fontSize:20}}>→</div>
+          </button>
           <button onClick={()=>window.open(SITE_URL+"/api/plan-emergencia","_blank")} style={{background:"linear-gradient(135deg,#ea580c,#c2410c)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(234,88,12,.4)"}}>
             <div style={{fontSize:36}}>🆘</div>
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Plan de Emergencia</div><div style={{color:"#fed7aa",fontSize:12,marginTop:2}}>Qué hacer en sismo o incendio, vías y teléfonos</div></div>

@@ -57,7 +57,8 @@ const DECL = {
 
 // ═════════════════════════════ PÁGINA DEL RESIDENTE ═════════════════════════════
 export function PermisosPublico() {
-  const guardada = (() => { try { return JSON.parse(localStorage.getItem("permisos_acceso") || "null"); } catch (e) { return null; } })();
+  // Usa el acceso de permisos o, si el residente ya confirmó su correo en CondoAdmin, ese mismo acceso
+  const guardada = (() => { for (const k of ["permisos_acceso", "ca_acceso"]) { try { const a = JSON.parse(localStorage.getItem(k) || "null"); if (a && a.email && a.sesion && a.hasta > Date.now()) return a; } catch (e) {} } return null; })();
   const [acc, setAcc] = useState(guardada && guardada.hasta > Date.now() ? guardada : null);
   const [paso, setPaso] = useState(acc ? "inicio" : "correo");
   const [email, setEmail] = useState(acc ? acc.email : ""), [codigo, setCodigo] = useState("");

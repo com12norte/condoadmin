@@ -47,7 +47,7 @@ const HORARIO = {
   mudanza: "Las mudanzas solo se realizan los SÁBADOS de 08:30 a 18:00 hrs, una por día, y se solicitan con al menos 7 días de anticipación.",
   obra: "Trabajos ruidosos: lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs; sábados de 10:00 a 13:00 hrs. Domingos y festivos NO están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.",
 };
-const MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad (leve 1 UTM, grave 2 UTM, gravísima 3 UTM), que se carga al gasto común. Si hay reincidencia, puede llegar a 6 UTM (Reglamento de Copropiedad).";
+const MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad: leve 1 UTM ($72.802), grave 2 UTM ($145.604), gravísima 3 UTM ($218.406), que se carga al gasto común. Si hay reincidencia, puede llegar a 6 UTM ($436.812). Montos con la UTM de diciembre de 2026 ($72.802); se cobra según la UTM del mes de la multa (Reglamento de Copropiedad).";
 const esSabado = f => /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + "T12:00:00Z").getUTCDay() === 6;
 const minMudanza = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 7 * 86400000); return d.toISOString().slice(0, 10); };
 const DECL = {

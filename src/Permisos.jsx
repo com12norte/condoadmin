@@ -47,7 +47,25 @@ const HORARIO = {
   mudanza: "Las mudanzas solo se realizan los SÁBADOS de 08:30 a 18:00 hrs, una por día, y se solicitan con al menos 7 días de anticipación.",
   obra: "Trabajos ruidosos: lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs; sábados de 10:00 a 13:00 hrs. Domingos y festivos NO están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.",
 };
-const MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa de 1 a 3 UTM según su gravedad: leve 1 UTM ($72.802), grave 2 UTM ($145.604), gravísima 3 UTM ($218.406), que se carga al gasto común. Si hay reincidencia, puede llegar a 6 UTM ($436.812). Montos con la UTM de diciembre de 2026 ($72.802); se cobra según la UTM del mes de la multa (Reglamento de Copropiedad).";
+// Multas por caso según el Reglamento de Copropiedad (RC 280125) y el Reglamento Interno. UTM de diciembre de 2026: $72.802
+const L = "leve: 1 UTM ($72.802)", G = "grave: 2 UTM ($145.604)", GG = "gravísima: 3 UTM ($218.406)";
+const MULTAS = {
+  obra: [
+    ["Trabajos ruidosos fuera del horario permitido", L],
+    ["Trabajos ruidosos en domingo o festivo", G],
+    ["No informar a la administración los días del trabajo y quién lo realiza", L],
+    ["Dejar materiales, escombros u objetos en pasillos, escaleras, descansos o accesos", G],
+    ["Conectarse a la luz o el agua de los espacios comunes para trabajar", G],
+    ["Alteraciones que afecten espacios comunes o el volumen de aire", G],
+    ["Modificación estructural sin autorización (botar muros, intervenir cadenas, etc.)", GG],
+  ],
+  mudanza: [
+    ["No respetar el día y horario de mudanza u otra norma del Reglamento Interno (aviso, camión en estacionamientos, etc.)", L],
+    ["Dejar cajas, muebles u objetos en pasillos, escaleras, descansos o accesos", G],
+    ["Mudanza de salida sin salvoconducto o con gastos comunes impagos", G],
+  ],
+};
+const MULTA_NOTA = "La multa se carga al gasto común y se cobra según la UTM del mes. Si hay reincidencia o no se paga, puede llegar a 6 UTM ($436.812). Los daños a espacios comunes se cobran aparte.";
 const esSabado = f => /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + "T12:00:00Z").getUTCDay() === 6;
 const minMudanza = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 7 * 86400000); return d.toISOString().slice(0, 10); };
 const DECL = {
@@ -213,7 +231,9 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
       <div style={{ fontWeight: 700, color: "#175CD3", marginBottom: 4 }}>🕘 Horarios permitidos (Reglamento Interno)</div>
       <div style={{ fontSize: 14, color: "#1D2939" }}>{HORARIO[tipo]}</div>
       {tipo === "mudanza" && <div style={{ fontSize: 14, color: "#1D2939", marginTop: 6 }}>🚚 Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones.</div>}
-      <div style={{ fontSize: 13, color: C.err, marginTop: 6, fontWeight: 600 }}>{MULTA}</div>
+      <div style={{ marginTop: 10, fontSize: 13, color: C.err, fontWeight: 700 }}>Multas si no se cumple (Reglamento de Copropiedad):</div>
+      <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13, color: "#1D2939" }}>{MULTAS[tipo].map(([t, m]) => <li key={t} style={{ marginBottom: 3 }}>{t}: <b style={{ color: C.err }}>{m}</b></li>)}</ul>
+      <div style={{ fontSize: 12, color: C.sub, marginTop: 4 }}>{MULTA_NOTA}</div>
     </div>
     {tipo === "mudanza" ? <div style={card}>
       <Campo t="Tipo de movimiento"><div style={{ display: "flex", gap: 8 }}>{[["entrada", "Entrada (llega)"], ["salida", "Salida (se va)"]].map(([k, t]) => <button type="button" key={k} aria-pressed={d.movimiento === k} onClick={() => s("movimiento", k)} style={btn(d.movimiento === k)}>{t}</button>)}</div></Campo>

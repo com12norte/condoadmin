@@ -348,7 +348,7 @@ export function PermisosAdmin({ showToast, getIdToken, mob }) {
 
 function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
   const [motivo, setMotivo] = useState(p.motivo || ""), [ocup, setOcup] = useState(false);
-  const [vista, setVista] = useState(null);
+  const [vista, setVista] = useState(null), [avisar, setAvisar] = useState(true);
   const [ins, setIns] = useState({ momento: p.inspeccion && p.inspeccion.pre ? "post" : "pre", resultado: "sin_novedad", nota: "" }), [insFotos, setInsFotos] = useState([]);
   const d = p.datos || {}, c = p.cruce || {}, conf = p.confirmacionDueno || {};
   const ver = async a => { setVista({ nombre: a.nombre, cargando: true }); const r = await llamar({ accion: "archivo", fid: a.id }); setVista(r.ok ? r : null); if (!r.ok) showToast(r.error || "No se pudo abrir", "error"); };
@@ -409,11 +409,15 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
         <label style={lbl}>Comentario para el residente {p.estado === "recibida" ? "(obligatorio si rechazas)" : ""}</label>
         <textarea style={{ ...inp, minHeight: 60 }} value={motivo} onChange={e => setMotivo(e.target.value)} />
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, justifyContent: "flex-end" }}>
+          {p.estado === "recibida" && !p.acuse && <button style={btn(false)} disabled={ocup} onClick={() => guardar({ acuse: true })}>📨 Acusar recibo</button>}
           {p.estado !== "rechazada" && p.estado !== "terminada" && <button style={btn(false, { color: C.err })} disabled={ocup} onClick={() => guardar({ estado: "rechazada", motivo })}>Rechazar</button>}
-          {p.estado === "recibida" && <button style={btn(true, { background: C.ok })} disabled={ocup} onClick={() => { if (c.identidad !== "verificada" || !c.alDia || (conf.requerida && conf.estado !== "confirmada")) { if (!window.confirm("Esta solicitud tiene advertencias (identidad, registro o confirmación del propietario). ¿Autorizar de todas formas?")) return; } guardar({ estado: "autorizada", motivo }); }}>Autorizar</button>}
+          {p.estado === "recibida" && <button style={btn(true, { background: C.ok })} disabled={ocup} onClick={() => { if (c.identidad !== "verificada" || !c.alDia || (conf.requerida && conf.estado !== "confirmada")) { if (!window.confirm("Esta solicitud tiene advertencias (identidad, registro o confirmación del propietario). ¿Autorizar de todas formas?")) return; } guardar({ estado: "autorizada", motivo, avisarTorres: avisar }); }}>Autorizar</button>}
           {p.estado === "autorizada" && <button style={btn(true)} disabled={ocup} onClick={() => guardar({ estado: "terminada", motivo })}>Marcar terminada</button>}
           {p.estado !== "recibida" && <button style={btn(false)} disabled={ocup} onClick={() => guardar({ estado: "recibida", motivo })}>Volver a revisión</button>}
         </div>
+        {p.acuse && <div style={{ fontSize: 13, color: C.ok, marginTop: 8 }}>✓ Recibo acusado el {fCl(p.acuse.fecha)}</div>}
+        {p.tipo === "obra" && p.estado === "recibida" && !p.avisoTorres && <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, marginTop: 8 }}><input type="checkbox" checked={avisar} onChange={e => setAvisar(e.target.checked)} /> Al autorizar, avisar por correo a la torre de la unidad y a su torre vecina</label>}
+        {p.avisoTorres && <div style={{ fontSize: 13, color: C.ok, marginTop: 8 }}>✓ Aviso enviado a torres {(p.avisoTorres.torres || []).join(" y ")} ({p.avisoTorres.enviados} correos)</div>}
         <div style={{ fontSize: 12, color: C.sub, marginTop: 8 }}>Al cambiar el estado, el residente recibe un correo con el comentario.</div>
       </div>
       {!!(p.historial || []).length && <div style={{ fontSize: 12, color: C.sub }}>{p.historial.slice().reverse().map((h, i) => <div key={i}>{fCl(h.fecha)} · {h.accion}{h.nota ? " · " + h.nota : ""} · {h.por}</div>)}</div>}

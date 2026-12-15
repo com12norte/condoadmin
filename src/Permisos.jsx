@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // ── Permisos y formularios: mudanzas y arreglos/modificaciones/obras ──────────
 // Residente: página pública (?permisos). Entra con su correo + código; el servidor cruza con el Registro.
@@ -181,7 +181,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
   const [detalle, setDetalle] = useState(false);
   const [fotos, setFotos] = useState([]), [carnet, setCarnet] = useState([]);
   const [pideCarnet, setPideCarnet] = useState(!unidades.length);
-  const [acepta, setAcepta] = useState(false), [err, setErr] = useState(""), [env, setEnv] = useState(false);
+  const [acepta, setAcepta] = useState(false), [err, setErr] = useState(""), [env, setEnv] = useState(false), [firma, setFirma] = useState("");
   const s = (k, v) => setD(x => ({ ...x, [k]: v }));
   const [ocupada, setOcupada] = useState(false);
   useEffect(() => { if (tipo !== "mudanza" || !esSabado(d.fecha)) { setOcupada(false); return; }
@@ -200,9 +200,10 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     if (!nombre.trim() || rut.replace(/[^0-9K]/gi, "").length < 7) return setErr("Completa tu nombre y RUT.");
     if (tipo === "mudanza" && (!d.fecha || errFecha)) return setErr(errFecha || "Indica la fecha de la mudanza.");
     if (!acepta) return setErr("Debes aceptar la declaración de responsabilidad.");
+    if (!firma) return setErr("Firma la declaración en el recuadro.");
     if (pideCarnet && carnet.length < 1) return setErr("Adjunta la foto de tu carnet por ambos lados.");
     setEnv(true);
-    const r = await post(API, { accion: "crear", email: acc.email, sesion: acc.sesion, tipo, direccion: unidad.direccion, depto: unidad.depto, nombre: nombre.trim(), rut, telefono: tel.trim(), datos: d, acepta: true, archivos: [...fotos, ...carnet] });
+    const r = await post(API, { accion: "crear", email: acc.email, sesion: acc.sesion, tipo, direccion: unidad.direccion, depto: unidad.depto, nombre: nombre.trim(), rut, telefono: tel.trim(), datos: d, acepta: true, archivos: [...fotos, ...carnet, { nombre: "firma.png", mime: "image/png", clase: "firma", b64: firma }] });
     setEnv(false);
     if (r.pideCarnet) { setPideCarnet(true); return setErr(r.error); }
     if (!r.ok) return setErr(r.error || "No se pudo enviar.");
@@ -279,6 +280,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
       <div style={{ fontWeight: 700, marginBottom: 6 }}>Declaración de responsabilidad</div>
       <p style={{ fontSize: 13, color: "#344054", lineHeight: 1.55, marginTop: 0 }}>{DECL[tipo]}</p>
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, cursor: "pointer" }}><input type="checkbox" checked={acepta} onChange={e => setAcepta(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1 }} />Leí y acepto la declaración. Entiendo que si no soy el propietario, el propietario deberá confirmar esta solicitud.</label>
+      <Firma onChange={setFirma} nombre={nombre} />
     </div>
     {err && <div style={{ ...card, background: C.errBg, color: C.err, borderColor: "transparent" }}>{err}</div>}
     <button style={btn(true, { width: "100%", minHeight: 48, fontSize: 15 })} disabled={env} onClick={enviar}>{env ? "Enviando…" : "Enviar solicitud"}</button>
@@ -389,7 +391,7 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
       </div>
       {!!(p.archivos || []).length && <div style={card}>
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Archivos</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}</button>)}</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "firma" ? "✍️ Firma" : a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}</button>)}</div>
         {vista && <div style={{ marginTop: 10 }}>{vista.cargando ? "Abriendo…" : vista.mime === "application/pdf" ? <a href={"data:application/pdf;base64," + vista.b64} download={vista.nombre} style={{ color: C.pri }}>Descargar {vista.nombre}</a> : <img alt={vista.nombre} src={"data:" + vista.mime + ";base64," + vista.b64} style={{ maxWidth: "100%", borderRadius: 10 }} />}</div>}
       </div>}
       {p.tipo === "mudanza" && p.estado !== "recibida" && p.estado !== "rechazada" && <div style={card}>
@@ -419,3 +421,21 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
   </div>;
 }
 const Fragmento = ({ children }) => <>{children}</>;
+
+// Firma dibujada con el dedo o el mouse; entrega la imagen PNG en base64 (sin el prefijo data:)
+function Firma({ onChange, nombre }) {
+  const ref = useRef(null), dib = useRef(false), hay = useRef(false);
+  useEffect(() => { const c = ref.current, k = window.devicePixelRatio || 1; c.width = c.offsetWidth * k; c.height = c.offsetHeight * k;
+    const x = c.getContext("2d"); x.scale(k, k); x.lineWidth = 2.2; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#101828"; }, []);
+  const pos = e => { const r = ref.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const ini = e => { e.preventDefault(); ref.current.setPointerCapture(e.pointerId); dib.current = true; const [a, b] = pos(e); const x = ref.current.getContext("2d"); x.beginPath(); x.moveTo(a, b); };
+  const mov = e => { if (!dib.current) return; const [a, b] = pos(e); const x = ref.current.getContext("2d"); x.lineTo(a, b); x.stroke(); hay.current = true; };
+  const fin = () => { if (!dib.current) return; dib.current = false; if (hay.current) onChange(ref.current.toDataURL("image/png").split(",")[1]); };
+  const borrar = () => { const c = ref.current; c.getContext("2d").clearRect(0, 0, c.width, c.height); hay.current = false; onChange(""); };
+  return <div style={{ marginTop: 12 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}><span style={lbl}>Firma{nombre ? " de " + nombre : ""}</span><button type="button" onClick={borrar} style={btn(false, { minHeight: 32, fontSize: 12 })}>Borrar</button></div>
+    <canvas ref={ref} aria-label="Recuadro para firmar" onPointerDown={ini} onPointerMove={mov} onPointerUp={fin} onPointerLeave={fin}
+      style={{ width: "100%", height: 140, border: "1.5px dashed #98A2B3", borderRadius: 10, background: "#fff", touchAction: "none", cursor: "crosshair", display: "block" }} />
+    <div style={{ fontSize: 12, color: C.sub, marginTop: 4 }}>Firma con el dedo o con el mouse dentro del recuadro.</div>
+  </div>;
+}

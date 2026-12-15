@@ -395,7 +395,8 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, pideCarnet: true, error: "No pudimos verificar tu identidad con el Registro de Copropietarios. Adjunta una foto de tu carnet por ambos lados." });
       }
       const id = "PER-" + Date.now().toString(36).toUpperCase() + nodeCrypto.randomBytes(2).toString("hex").toUpperCase();
-      const g = await guardarArchivos(token, id, arch, ["foto", "carnet"]);
+      if (!arch.some(a => a && a.clase === "firma" && a.b64)) return res.status(400).json({ ok: false, error: "Falta la firma de la declaración." });
+      const g = await guardarArchivos(token, id, arch, ["foto", "carnet", "firma"]);
       if (g.error) return res.status(400).json({ ok: false, error: g.error });
       const ahora = new Date().toISOString();
       // Si no es el propietario, el propietario debe confirmar (sus datos se toman del registro; el solicitante no los ve)

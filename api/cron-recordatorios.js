@@ -128,6 +128,41 @@ async function sendMail(to, subject, body) {
 }
 
 // ── Handler principal ───────────────────────────────────────────────────────
+
+// ── Parking: caducidad de préstamos ─────────────────────────────────────────
+async function fsPatch(token, path, campos) {
+  const fields = {};
+  for (const [k, v] of Object.entries(campos)) fields[k] = typeof v === "boolean" ? { booleanValue: v } : { stringValue: String(v) };
+  const mask = Object.keys(campos).map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}?${mask}`, {
+    method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error("Firestore " + path + ": " + r.status);
+}
+const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : iso; };
+async function revisarPrestamosParking(hoy) {
+  const token = await getAccessToken();
+  const regs = await fsGet(token, "parking_registros");
+  let avisados = 0, vencidos = 0;
+  for (const r of regs) {
+    if (r.estadoPrestamo !== "activo" || r.caduca6m !== true || !r.fechaVencP) continue;
+    const dias = Math.round((new Date(r.fechaVencP + "T12:00:00Z") - new Date(hoy + "T12:00:00Z")) / 86400000);
+    const para = [r.email, r.emailCedido].filter(m => /\S+@\S+\.\S+/.test(m || ""));
+    if (dias <= 0) {
+      await fsPatch(token, "parking_registros/" + r._id, { estadoPrestamo: "vencido", usoEstacionamiento: "uso_exclusivo", vencidoEl: hoy });
+      try { await fsPatch(token, "parking_ocupacion/" + r._id, { usoEstacionamiento: "uso_exclusivo" }); } catch (e) {}
+      for (const to of para) await sendMail(to, "[Edificio 12 Norte] Venció el préstamo del estacionamiento #" + r._id,
+        "Hola:\n\nEl préstamo del estacionamiento #" + r._id + (r.nombreCedido ? " a " + r.nombreCedido : "") + " venció el " + fechaCl(r.fechaVencP) + " (los préstamos duran 6 meses desde su aprobación).\n\nDesde hoy el estacionamiento vuelve a quedar a nombre del propietario. Si se quiere seguir prestando, el propietario debe hacer una nueva solicitud en CondoAdmin → Soy Residente → Parking.\n\n— Comunidad Edificio 12 Norte");
+      vencidos++;
+    } else if (dias <= 15 && r.aviso15 !== true) {
+      for (const to of para) await sendMail(to, "[Edificio 12 Norte] El préstamo del estacionamiento #" + r._id + " vence el " + fechaCl(r.fechaVencP),
+        "Hola:\n\nEl préstamo del estacionamiento #" + r._id + (r.nombreCedido ? " a " + r.nombreCedido : "") + " vence el " + fechaCl(r.fechaVencP) + " (en " + dias + " días). Los préstamos duran 6 meses desde su aprobación y luego caducan.\n\nSi se quiere seguir prestando, el propietario debe hacer una nueva solicitud en CondoAdmin → Soy Residente → Parking.\n\n— Comunidad Edificio 12 Norte");
+      await fsPatch(token, "parking_registros/" + r._id, { aviso15: true });
+      avisados++;
+    }
+  }
+  return { avisados, vencidos };
+}
+
 export default async function handler(req, res) {
   const auth = req.headers.authorization || "";
   if (auth !== `Bearer ${CRON_SECRET}`) {
@@ -148,8 +183,13 @@ export default async function handler(req, res) {
     const chileHour = parseInt(get("hour"), 10);
     const chileDateKey = `${get("year")}-${get("month")}-${get("day")}`;
 
+    // Parking: préstamos aprobados desde dic-2026 caducan a los 6 meses (avisos 15 días antes y al vencer).
+    // Va antes del filtro de hora para que corra cada vez que se ejecuta el cron; es idempotente (marca lo ya avisado).
+    let parking = { avisados: 0, vencidos: 0 };
+    try { parking = await revisarPrestamosParking(chileDateKey); } catch (e) { console.error("parking:", e); }
+
     if (chileHour !== 8) {
-      return res.status(200).json({ ok: true, skipped: "no son las 8am en Chile", chileHour });
+      return res.status(200).json({ ok: true, skipped: "no son las 8am en Chile", chileHour, parking });
     }
 
     const token = await getAccessToken();

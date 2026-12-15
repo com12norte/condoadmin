@@ -154,6 +154,35 @@ const campo = (r, k) => (r && r[k] !== undefined ? r[k] : r && r.datos && r.dato
 const txt = (v, n = 200) => String(v == null ? "" : v).trim().slice(0, n);
 const rutLimpio = v => String(v || "").toUpperCase().replace(/[^0-9K]/g, "").replace(/^0+/, "");
 const correo = v => String(v || "").trim().toLowerCase();
+// Torres vecinas: al autorizar un trabajo se avisa a la torre de la unidad y a su vecina
+const TORRES_PAR = { "1061": "1081", "1081": "1061", "1052": "1054", "1054": "1052", "1036": "1038", "1038": "1036", "1060": "1080", "1080": "1060" };
+const torreDe = dir => { const n = String(dir || "").match(/\d{3,4}/g); return n ? n[n.length - 1] : ""; };
+function correosTorres(lista, torres) {
+  const s = new Set();
+  for (const r of lista) {
+    if (!torres.includes(torreDe(r.direccion))) continue;
+    const d = expandir(r.datos) || {}, o = expandir(r.ocupante) || {};
+    let cs = expandir(r.contactos) || []; if (!Array.isArray(cs)) cs = [];
+    [campo(r, "prop_mail"), d.res_mail, o.correo, ...cs.map(c => c && c.correo)].map(correo).filter(m => /^\S+@\S+\.\S+$/.test(m)).forEach(m => s.add(m));
+  }
+  return [...s];
+}
+async function avisarTorres(token, p) {
+  const t = torreDe(p.direccion), torres = [t, TORRES_PAR[t]].filter(Boolean);
+  if (!torres.length) return { torres, enviados: 0 };
+  const mails = correosTorres(await listarTodo(token, "copropietarios"), torres);
+  const d = p.datos || {};
+  const asunto = "[Edificio 12 Norte] Aviso de trabajos en " + p.direccion + " depto " + p.depto;
+  const cuerpo = "Estimados vecinos:\n\nLes informamos que la administración autorizó trabajos en la unidad " + p.direccion + " depto " + p.depto + ".\n\n" +
+    "Trabajo: " + (txt(d.descripcion, 300) || TIPOS[p.tipo]) + "\nFechas: " + (d.fechaInicio ? fechaCl(d.fechaInicio) : "—") + " al " + (d.fechaTermino ? fechaCl(d.fechaTermino) : "—") +
+    "\n\n" + HORARIO_OBRA + "\n\nSi notan ruidos fuera de horario o materiales en escaleras o pasillos, avísennos a " + ADMIN_MAIL + ".\n\nGracias por su comprensión.\n— Administración y Comité, Comunidad Edificio 12 Norte";
+  let enviados = 0;
+  for (let i = 0; i < mails.length; i += 8) {
+    const r = await Promise.all(mails.slice(i, i + 8).map(m => enviarCorreo(m, asunto, cuerpo).then(() => 1, () => 0)));
+    enviados += r.reduce((a, b) => a + b, 0);
+  }
+  return { torres, enviados };
+}
 function claveUnidad(dir, depto) {
   const nums = String(dir || "").match(/\d{3,4}/g);
   const t = nums ? nums[nums.length - 1] : "";
@@ -340,6 +369,12 @@ export default async function handler(req, res) {
         cambios.inspeccion = insp; campos.push("inspeccion");
         hist.push({ fecha: ahora, accion: "Inspección " + (i.momento === "pre" ? "previa" : "posterior") + ": " + (insp[i.momento].resultado === "danos" ? "daños detectados" : "sin novedades"), por: email, nota: insp[i.momento].nota });
       }
+      if (body.acuse && !p.acuse) {
+        cambios.acuse = { fecha: ahora, por: email }; campos.push("acuse");
+        hist.push({ fecha: ahora, accion: "Comité acusó recibo", por: email });
+        await enviarCorreo(p.solicitante.email, "[Edificio 12 Norte] Acuso de recibo de tu solicitud " + p.codigo,
+          "Hola " + p.solicitante.nombre + ":\n\nEl Comité recibió tu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") y la está revisando. Te avisaremos por correo cuando sea autorizada.\n\n— Comunidad Edificio 12 Norte");
+      }
       if (nuevos.lista.length) { cambios.archivos = (p.archivos || []).concat(nuevos.lista); campos.push("archivos"); }
       const est = String(body.estado || "");
       if (["autorizada", "rechazada", "terminada", "recibida"].includes(est) && est !== p.estado) {
@@ -347,6 +382,11 @@ export default async function handler(req, res) {
         if (est === "autorizada" && p.tipo === "mudanza") { const otra = mudanzaEseDia(await listarTodo(token, "permisos"), p.datos.fecha, p.id); if (otra) return res.status(400).json({ ok: false, error: "Ya hay una mudanza autorizada ese día (" + otra.codigo + ", " + otra.direccion + " " + otra.depto + "). El reglamento permite una por día." }); }
         cambios.estado = est; cambios.motivo = txt(body.motivo, 800); cambios.actualizado = ahora; campos.push("estado", "motivo", "actualizado");
         hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
+        if (est === "autorizada" && p.tipo === "obra" && body.avisarTorres !== false && !p.avisoTorres) {
+          const a = await avisarTorres(token, p);
+          cambios.avisoTorres = { fecha: ahora, torres: a.torres, enviados: a.enviados }; campos.push("avisoTorres");
+          hist.push({ fecha: ahora, accion: "Aviso a torres " + a.torres.join(" y ") + ": " + a.enviados + " correos", por: email });
+        }
         const txtEst = { autorizada: "fue AUTORIZADA", rechazada: "fue RECHAZADA", terminada: "quedó cerrada como terminada", recibida: "volvió a quedar en revisión" }[est];
         await enviarCorreo(p.solicitante.email, "[Edificio 12 Norte] Tu solicitud " + p.codigo + " " + txtEst.replace(/^fue |^quedó |^volvió a quedar /, ""),
           "Hola " + p.solicitante.nombre + ":\n\nTu solicitud " + p.codigo + " (" + TIPOS[p.tipo] + ", " + p.direccion + " depto " + p.depto + ") " + txtEst + "." + (cambios.motivo ? "\n\nMotivo / comentario de la administración:\n" + cambios.motivo : "") + (est === "autorizada" ? "\n\nRecuerda: " + (p.tipo === "mudanza" ? HORARIO_MUDANZA + " Avisa en conserjería al llegar." : HORARIO_OBRA) + "\n\n" + MULTAS_TXT[p.tipo] + "\n" + AVISO_MULTA : "") + "\n\n— Comunidad Edificio 12 Norte");

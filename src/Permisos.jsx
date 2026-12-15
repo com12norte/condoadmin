@@ -270,8 +270,6 @@ const DOCS = [
   ["Formulario de mudanza (Word)", "1-31fpcELbIFc4i0QkBWBiHSki64AtfnC"],
   ["Formulario de arreglo o modificación (Word)", "1dfMz3Ixcbn8hz4cS-V4JchzGGb5wli86"],
   ["Formulario de obra (Word)", "1o9bvW4-nHXRdyLDAWKwCs56AE9yDM8RJ"],
-  ["Formato de actas", "1Api8nU-HCz2E-h7uHfR_4xP9_9iLeZZl"],
-  ["Carta solicitud de batea (Municipalidad)", "15zdFfxueXD6IqTMb0G6leJ1uphg8VTtU"],
 ];
 const URL_PUBLICA = "https://condoadmin-rouge.vercel.app/?permisos";
 

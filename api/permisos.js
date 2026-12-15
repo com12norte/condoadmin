@@ -181,7 +181,7 @@ const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d
 const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 // Reglamento Interno: mudanzas solo sábado 08:30–18:00, una por día, avisadas con 7 días; obras ruidosas L–V 09–13 y 14–18, sáb 10–13
 const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs, y los sábados de 10:00 a 13:00 hrs. Los domingos y festivos no están permitidos.";
-const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Los camiones no pueden entrar a los estacionamientos, se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
+const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones; se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
 const AVISO_MULTA = "El incumplimiento del Reglamento Interno se sanciona con multa según el Reglamento de Copropiedad (infracción leve: 1 UTM; grave: 2 UTM).";
 function errorMudanza(d) {
   const f = String(d.fecha || "");

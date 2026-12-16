@@ -268,6 +268,26 @@ async function declaracionDe(token, p) {
   if (a) { const d = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(a.id)); if (d) return Buffer.from(d.b64, "base64").toString("utf8"); }
   return documentoHTML(p, await firmaDe(token, p));
 }
+// ── Infracciones y multas (actas) ──
+const UTM_VALOR = 72802, UTM_MES = "diciembre de 2026";
+const GRAVEDAD = { leve: ["Leve", 1], grave: ["Grave", 2], gravisima: ["Gravísima", 3], reincidencia: ["Reincidencia", 6] };
+const pesos = n => "$" + Math.round(n).toLocaleString("es-CL");
+function actaHTML(m, fotos) {
+  const g = GRAVEDAD[m.gravedad] || ["", m.utm];
+  const filas = [["Acta", m.id], ["Fecha", fechaHoraCl(m.fecha)], ["Unidad", m.direccion + " depto " + m.depto], ["Permiso relacionado", m.codigoPermiso || "—"], ["Responsable según la declaración", m.responsable || "—"], ["Infracción", m.falta], ["Gravedad", g[0]], ["Multa", m.utm + " UTM · " + pesos(m.pesos) + " (UTM de " + UTM_MES + ": " + pesos(UTM_VALOR) + ")"], ["Observaciones", m.nota], ["Registrada por", "Administración"]];
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acta ${escH(m.id)}</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;color:#101828;max-width:760px;margin:24px auto;padding:0 18px;font-size:14px;line-height:1.5}h1{font-size:20px;margin:0}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #D0D5DD;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #EAECF0;vertical-align:top}td:first-child{color:#475467;width:38%}.foto{max-width:100%;max-height:420px;border-radius:8px;margin:6px 0;border:1px solid #D0D5DD}.imp{margin:14px 0}@media print{.imp{display:none}}</style></head><body>
+<div class="imp"><button onclick="window.print()" style="padding:10px 16px;font-size:14px;border-radius:8px;border:1px solid #B42318;background:#B42318;color:#fff;cursor:pointer">Imprimir o guardar PDF</button></div>
+<div style="color:#475467;font-size:12px;text-transform:uppercase;letter-spacing:.06em">Comunidad Edificio 12 Norte · Viña del Mar</div>
+<h1>Acta de infracción al Reglamento</h1>
+<table>${filas.filter(f => f[1]).map(f => `<tr><td>${escH(f[0])}</td><td>${escH(f[1])}</td></tr>`).join("")}</table>
+<h2>Fundamento</h2><p>${escH(m.declaracionTxt || "Reglamento de Copropiedad y Reglamento Interno de la Comunidad Edificio 12 Norte.")}</p>
+<p>${escH(AVISO_MULTA)}</p>
+${m.urlDeclaracion ? `<p>Declaración firmada por el responsable: ${escH(m.urlDeclaracion)}</p>` : ""}
+${fotos && fotos.length ? "<h2>Evidencia</h2>" + fotos.map(f => `<img class="foto" alt="Evidencia" src="data:${escH(f.mime)};base64,${f.b64}">`).join("") : ""}
+<p style="font-size:12px;color:#475467;margin-top:18px">El residente puede presentar sus descargos por escrito a com12norte@gmail.com dentro de 5 días hábiles desde la notificación.</p>
+<p style="font-size:11px;color:#98A2B3">Documento generado por CondoAdmin el ${escH(fechaHoraCl(new Date().toISOString()))}.</p></body></html>`;
+}
 const firmaConf = id => nodeCrypto.createHmac("sha256", sha("permiso-dueno|" + PRIVATE_KEY)).update(String(id)).digest("base64url").slice(0, 32);
 const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
 const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
@@ -442,6 +462,78 @@ export default async function handler(req, res) {
         const a = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(txt(body.fid, 80)));
         if (!a) return res.status(404).json({ ok: false, error: "Archivo no encontrado" });
         return res.status(200).json({ ok: true, nombre: a.nombre, mime: a.mime, b64: a.b64 });
+      }
+      if (accion === "generar_copias") {
+        let n = 0;
+        for (const p of await listarTodo(token, "permisos")) {
+          delete p._docId;
+          if (!["autorizada", "rechazada", "terminada"].includes(p.estado)) continue;
+          if ((p.archivos || []).some(a => a.clase === "declaracion" && (a.etapa === "autorizada" || a.etapa === "rechazada"))) continue;
+          const h = (p.historial || []).filter(x => /^Estado: (autorizada|rechazada)/.test(x.accion || "")).pop() || {};
+          const resolucion = p.resolucion || { estado: p.estado === "terminada" ? "autorizada" : p.estado, fecha: h.fecha || p.actualizado || p.creado, por: h.por || "administración" };
+          const q = { ...p, resolucion };
+          const copia = await guardarDeclaracion(token, q, resolucion.estado);
+          const hist = (p.historial || []).concat([{ fecha: new Date().toISOString(), accion: "Copia de la declaración guardada (" + resolucion.estado + ", generada después), código " + codigoVerif(q), por: email }]);
+          await fsSet(token, "permisos/" + p.id, { resolucion, archivos: (p.archivos || []).concat([copia]), historial: hist }, ["resolucion", "archivos", "historial"]);
+          n++;
+        }
+        return res.status(200).json({ ok: true, generadas: n });
+      }
+      if (accion === "pendientes_drive") {
+        const out = [];
+        for (const p of await listarTodo(token, "permisos"))
+          for (const a of p.archivos || []) if ((a.clase === "declaracion") && !a.drive) out.push({ tipo: "permiso", pid: p.id, fid: a.id, nombre: a.nombre, carpeta: "Permisos", anio: String(p.creado || "").slice(0, 4) });
+        for (const m of await listarTodo(token, "multas")) { const a = (m.archivos || []).find(x => x.clase === "acta"); if (a && !a.drive) out.push({ tipo: "multa", pid: m.id, fid: a.id, nombre: a.nombre, carpeta: "Multas", anio: String(m.fecha || "").slice(0, 4) }); }
+        return res.status(200).json({ ok: true, pendientes: out.slice(0, 40) });
+      }
+      if (accion === "marcar_drive") {
+        const col = body.tipo === "multa" ? "multas" : "permisos", d = await fsGetDoc(token, col + "/" + txt(body.pid, 60));
+        if (!d) return res.status(404).json({ ok: false, error: "No encontrado" });
+        const url = String(body.url || ""); if (!/^https:\/\/(drive|docs)\.google\.com\//.test(url)) return res.status(400).json({ ok: false, error: "Enlace no válido" });
+        const archivos = (d.archivos || []).map(a => a.id === body.fid ? { ...a, drive: url } : a);
+        await fsSet(token, col + "/" + d.id, { archivos }, ["archivos"]);
+        return res.status(200).json({ ok: true });
+      }
+      if (accion === "multas_listar") {
+        const l = (await listarTodo(token, "multas")).map(m => { delete m._docId; return m; }).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+        return res.status(200).json({ ok: true, multas: l, utm: UTM_VALOR, utmMes: UTM_MES });
+      }
+      if (accion === "multa_estado") {
+        const m = await fsGetDoc(token, "multas/" + txt(body.id, 60));
+        if (!m) return res.status(404).json({ ok: false, error: "Multa no encontrada" });
+        const est = ["pendiente", "cargada", "anulada"].includes(body.estado) ? body.estado : "";
+        if (!est) return res.status(400).json({ ok: false, error: "Estado no válido" });
+        if (est === "anulada" && !txt(body.nota)) return res.status(400).json({ ok: false, error: "Indica por qué se anula." });
+        const ahora = new Date().toISOString();
+        const hist = (m.historial || []).concat([{ fecha: ahora, accion: { pendiente: "Volvió a pendiente", cargada: "Cargada al gasto común", anulada: "Anulada" }[est], por: email, nota: txt(body.nota, 500) }]);
+        await fsSet(token, "multas/" + m.id, { estado: est, historial: hist }, ["estado", "historial"]);
+        return res.status(200).json({ ok: true });
+      }
+      if (accion === "multa_crear") {
+        const p = await fsGetDoc(token, "permisos/" + txt(body.permisoId, 60));
+        if (!p) return res.status(404).json({ ok: false, error: "Solicitud no encontrada" });
+        const falta = txt(body.falta, 300), grav = GRAVEDAD[body.gravedad] ? body.gravedad : "";
+        if (!falta || !grav) return res.status(400).json({ ok: false, error: "Indica la infracción y su gravedad." });
+        const id = "MUL-" + Date.now().toString(36).toUpperCase() + nodeCrypto.randomBytes(2).toString("hex").toUpperCase();
+        const fotos = (Array.isArray(body.fotos) ? body.fotos : []).filter(f => f && f.b64 && /^image\/(jpeg|png|webp)$/.test(f.mime)).slice(0, 4).map(f => ({ ...f, clase: "evidencia" }));
+        const g = await guardarArchivos(token, id, fotos, ["evidencia"]);
+        if (g.error) return res.status(400).json({ ok: false, error: g.error });
+        const ahora = new Date().toISOString(), utm = GRAVEDAD[grav][1];
+        const dueno = p.confirmacionDueno && p.confirmacionDueno.requerida ? p.confirmacionDueno.correo : "";
+        const m = { id, permisoId: p.id, codigoPermiso: p.codigo, tipoPermiso: p.tipo, direccion: p.direccion, depto: p.depto, responsable: p.solicitante.nombre + " (RUT " + p.solicitante.rut + ")",
+          falta, gravedad: grav, utm, pesos: utm * UTM_VALOR, utmValor: UTM_VALOR, nota: txt(body.nota, 1500), fecha: ahora, por: email, estado: "pendiente",
+          declaracionTxt: "En la declaración de responsabilidad firmada el " + fechaHoraCl(p.acepta && p.acepta.fecha) + " (" + p.codigo + "), el responsable aceptó: " + ((p.acepta && p.acepta.textoDecl) || DECL_TXT[p.tipo] || ""),
+          urlDeclaracion: urlVerif(p), notificados: [p.solicitante.email, dueno].filter(Boolean), archivos: g.lista, historial: [{ fecha: ahora, accion: "Infracción registrada", por: email }] };
+        let fotosActa = fotos.reduce((s, f) => s + f.b64.length, 0) < 600000 ? fotos : [];
+        const html = actaHTML(m, fotosActa), afid = id + "-acta";
+        await fsSet(token, "permisos_archivos/" + afid, { permisoId: p.id, multaId: id, nombre: "Acta_" + id + ".html", mime: "text/html", clase: "acta", b64: Buffer.from(html, "utf8").toString("base64") });
+        m.archivos = m.archivos.concat([{ id: afid, nombre: "Acta_" + id + ".html", clase: "acta", mime: "text/html" }]);
+        await fsSet(token, "multas/" + id, m);
+        const histP = (p.historial || []).concat([{ fecha: ahora, accion: "Infracción registrada " + id + ": " + falta + " (" + utm + " UTM)", por: email }]);
+        await fsSet(token, "permisos/" + p.id, { multas: (p.multas || []).concat([id]), historial: histP }, ["multas", "historial"]);
+        const cuerpo = "Estimado(a):\n\nLa administración registró una infracción al Reglamento de Copropiedad en la unidad " + p.direccion + " depto " + p.depto + ", relacionada con la solicitud " + p.codigo + ".\n\nInfracción: " + falta + "\nGravedad: " + GRAVEDAD[grav][0] + "\nMulta: " + utm + " UTM (" + pesos(utm * UTM_VALOR) + " según la UTM de " + UTM_MES + "), que se cargará al gasto común de la unidad." + (m.nota ? "\n\nObservaciones: " + m.nota : "") + "\n\nEsta multa se basa en la declaración de responsabilidad que se firmó al pedir el permiso. Puedes revisarla aquí:\n" + m.urlDeclaracion + "\n\nSi quieres presentar descargos, escribe a " + ADMIN_MAIL + " dentro de 5 días hábiles.\n\n— Administración, Comunidad Edificio 12 Norte";
+        for (const to of m.notificados) await enviarCorreo(to, "[Edificio 12 Norte] Acta de infracción " + id + " · " + p.direccion + " " + p.depto, cuerpo);
+        return res.status(200).json({ ok: true, id, notificados: m.notificados.length });
       }
       if (accion === "declaracion") {
         const p = await fsGetDoc(token, "permisos/" + txt(body.id, 60));

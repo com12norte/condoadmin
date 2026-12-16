@@ -3421,7 +3421,7 @@ function ListaRecibos({showToast}){
 }
 
 // Inicio: lo pendiente de las tres áreas, con acceso directo
-const hoyCl=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const hoyCl=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Santiago"});
 const esHoyPermiso=p=>{ const h=hoyCl(), d=p.datos||{}; return p.estado==="autorizada"&&(p.tipo==="mudanza"?d.fecha===h:(d.fechaInicio||"")<=h&&h<=(d.fechaTermino||d.fechaInicio||"")); };
 // App instalable y avisos al celular (Web Push)
 let _eventoInstalar=null;
@@ -3698,6 +3698,8 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
       setDone(nr); showToast("Solicitud "+code+" creada");
     }catch(ex){
       console.error("Error creando solicitud",ex);
+      // Si no está en el Registro de Copropietarios, se le ofrece ir a registrarse (el aviso no desaparece solo)
+      if(ex&&/Registro de Copropietarios/.test(ex.message||"")){ if(window.confirm("Tu correo no está en el Registro de Copropietarios.\n\nPara reportar incidencias primero debes completar o actualizar el registro de tu unidad. Si es una EMERGENCIA, márcala como emergencia o llama a conserjería.\n\n¿Quieres ir al Registro de Copropietarios ahora?")) window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank"); return; }
       showToast((ex&&ex.message&&!/fetch/i.test(ex.message)?ex.message:"No se pudo enviar la solicitud. Revisa tu conexión e intenta de nuevo."),"error");
     }finally{
       setSaving(false);

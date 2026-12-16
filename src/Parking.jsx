@@ -2179,7 +2179,19 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
   const totalOcc=Object.keys(records).length,total=SPOTS_DATA.length;
 
   return (
-    <div style={{minHeight:integrado?0:"100vh",background:"#f1f5f9",fontFamily:"system-ui,sans-serif",color:"#0f172a",border:integrado?"1px solid #e2e8f0":"none",borderRadius:integrado?12:0}}>
+    <div className="pk-staff" style={{minHeight:integrado?0:"100vh",background:"#f1f5f9",fontFamily:"system-ui,sans-serif",color:"#0f172a",border:integrado?"1px solid #e2e8f0":"none",borderRadius:integrado?12:0}}>
+      <style>{`@media (max-width:640px){
+        .pk-staff{border:none!important;border-radius:0!important;margin:0 -14px}
+        .pk-head{padding:10px 12px!important;position:static!important}
+        .pk-titulo{font-size:15px!important}
+        .pk-stats{gap:10px!important}
+        .pk-tabs{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px!important}
+        .pk-tabs button{flex-direction:column;gap:1px!important;padding:7px 2px!important;font-size:11px!important}
+        .pk-body{padding:10px 12px!important}
+        .pk-card{padding:14px!important;border-radius:12px!important}
+        .pk-verif{flex-direction:column}
+        .pk-verif button{width:100%;padding:14px!important;font-size:16px!important}
+      }`}</style>
       {/* Aviso inactividad */}
       {warningVisible&&(
         <div style={{position:"fixed",top:0,left:0,right:0,zIndex:500,background:"#854d0e",padding:"10px 20px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
@@ -2190,20 +2202,20 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
           </button>
         </div>
       )}
-      <div style={{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 20px",position:"sticky",top:0,zIndex:50}}>
+      <div className="pk-head" style={{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 20px",position:"sticky",top:0,zIndex:50}}>
         <div style={{maxWidth:760,margin:"0 auto",display:"flex",alignItems:"center",gap:12}}>
           {!integrado&&<button onClick={onBack} style={{background:"#f1f5f9",border:"none",color:"#64748b",borderRadius:8,padding:"6px 12px",cursor:"pointer",fontSize:16}}>←</button>}
           <div style={{flex:1}}>
             {!integrado&&<div style={{fontSize:10,fontWeight:600,color:"#374151",textTransform:"uppercase",letterSpacing:1}}>Acceso Personal</div>}
-            <div style={{fontSize:18,fontWeight:800}}>🔑 Panel de Control</div>
+            <div className="pk-titulo" style={{fontSize:18,fontWeight:800}}>🔑 Panel de Control</div>
           </div>
-          <div style={{display:"flex",gap:14,textAlign:"right"}}>
+          <div className="pk-stats" style={{display:"flex",gap:14,textAlign:"right"}}>
             <div><div style={{fontSize:17,fontWeight:900,color:"#22c55e",fontFamily:"monospace"}}>{total-totalOcc}</div><div style={{fontSize:9,color:"#374151"}}>LIBRES</div></div>
             <div><div style={{fontSize:17,fontWeight:900,color:"#f59e0b",fontFamily:"monospace"}}>{totalOcc}</div><div style={{fontSize:9,color:"#374151"}}>OCUP.</div></div>
             <div><div style={{fontSize:17,fontWeight:900,color:"#2563eb",fontFamily:"monospace"}}>{total}</div><div style={{fontSize:9,color:"#374151"}}>TOTAL</div></div>
           </div>
         </div>
-        <div style={{maxWidth:760,margin:"10px auto 0",display:"flex",gap:2,background:"#f1f5f9",borderRadius:10,padding:3}}>
+        <div className="pk-tabs" style={{maxWidth:760,margin:"10px auto 0",display:"flex",gap:2,background:"#f1f5f9",borderRadius:10,padding:3}}>
           {[["verify","🔍","Verificar"],["list","📋","Listado"],["map","🗺️","Plano"],["dashboard","📊","Dashboard"],["reclamos","⚠️","Reclamos"],["solicitudes","🤝","Solicitudes"],["admins","👥","Admins"]].map(([k,icon,label])=>(
             <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"8px 4px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:tab===k?"#2563eb":"transparent",color:tab===k?"white":"#4b5563",display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
               <span>{icon}</span><span>{label}</span>
@@ -2212,15 +2224,15 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
         </div>
       </div>
 
-      <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
+      <div className="pk-body" style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
         {tab==="verify"&&(
           <div>
-            <div style={{background:"#ffffff",borderRadius:16,padding:22,marginBottom:18,border:"1px solid #e2e8f0"}}>
+            <div className="pk-card" style={{background:"#ffffff",borderRadius:16,padding:22,marginBottom:18,border:"1px solid #e2e8f0"}}>
               <p style={{margin:"0 0 13px",fontSize:13,color:"#64748b",lineHeight:1.6}}>Ingresa la patente para verificar su registro.</p>
-              <div style={{display:"flex",gap:10}}>
-                <input value={query} onChange={e=>{setQuery(e.target.value);setResult(null);}} onKeyDown={e=>e.key==="Enter"&&verify()} placeholder="ABCD12" maxLength={8}
-                  style={{flex:1,padding:"14px 16px",borderRadius:10,fontSize:20,fontWeight:900,border:"2px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:4}}/>
-                <button onClick={verify} style={{padding:"14px 24px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Verificar</button>
+              <div className="pk-verif" style={{display:"flex",gap:10}}>
+                <input value={query} onChange={e=>{setQuery(e.target.value);setResult(null);}} onKeyDown={e=>e.key==="Enter"&&verify()} placeholder="ABCD12" maxLength={8} autoCapitalize="characters" autoCorrect="off" enterKeyHint="search"
+                  style={{flex:1,minWidth:0,padding:"14px 16px",borderRadius:10,fontSize:20,fontWeight:900,border:"2px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:4}}/>
+                <button onClick={verify} style={{padding:"14px 24px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>🔍 Verificar</button>
               </div>
             </div>
             {result==="not_found"&&(

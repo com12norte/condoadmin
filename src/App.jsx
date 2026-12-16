@@ -852,7 +852,7 @@ export default function App(){
               {!mob&&<div style={{color:"#475467",fontSize:12,marginTop:2}}>{new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>}
             </div>
             <div style={{display:"flex",gap:6,alignItems:"center",flexShrink:0}}>
-              {can(er,"create")&&!viewAs&&<button style={BP(mob)} onClick={()=>setShowNew(true)}>{mob?"+ Sol.":"+ Nueva Solicitud"}</button>}
+              {can(er,"create")&&!viewAs&&!["parking","permisos","copropietarios","comprobantes"].includes(view)&&<button style={BP(mob)} onClick={()=>setShowNew(true)}>{mob?"+ Sol.":"+ Nueva Solicitud"}</button>}
               {!mob&&<span style={{...bdg(viewAs?"#fff":"#1E3A5F",viewAs?"#7c3aed":"#EEF2F7"),fontSize:12,padding:"6px 11px"}}>{er}</span>}
             </div>
           </div>

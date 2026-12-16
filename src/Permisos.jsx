@@ -357,7 +357,7 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
     if (!r.ok) return showToast(r.error || "No se guardó", "error");
     showToast("Guardado", "success"); await alGuardar(); onClose();
   };
-  const fila = (t, v) => v ? <div style={{ display: "flex", gap: 8, padding: "4px 0", fontSize: 14 }}><div style={{ width: 170, flex: "none", color: C.sub }}>{t}</div><div style={{ flex: 1, whiteSpace: "pre-wrap" }}>{v}</div></div> : null;
+  const fila = (t, v) => v ? <div style={{ display: "flex", flexWrap: "wrap", gap: "0 8px", padding: "4px 0", fontSize: 14 }}><div style={{ flex: "0 0 150px", color: C.sub }}>{t}</div><div style={{ flex: "1 1 180px", minWidth: 0, whiteSpace: "pre-wrap" }}>{v}</div></div> : null;
   const marca = (okv, t) => <div style={{ fontSize: 14, padding: "3px 0" }}>{okv ? "✅" : "⚠️"} {t}</div>;
   return <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,.45)", zIndex: 1000, display: "flex", justifyContent: "center", alignItems: "flex-start", overflowY: "auto", padding: "24px 12px" }} onClick={onClose}>
     <div style={{ background: "#fff", borderRadius: 14, width: "100%", maxWidth: 760, padding: 18 }} onClick={e => e.stopPropagation()}>

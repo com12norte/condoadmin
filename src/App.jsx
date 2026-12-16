@@ -2396,7 +2396,7 @@ function EvidModal({type,requestId,role,atts,setAtts,showToast,onClose,taskId,se
 const MOTIVOS_SIN_ORDEN=["Consulta respondida","Duplicada","Corresponde a un tercero (Esval, Chilquinta, municipalidad…)","Resuelta en el momento (sin orden)","Otro"];
 // Comprobantes (sitio del edificio) y Parking, abiertos dentro de CondoAdmin con la misma sesión:
 // se les envía el token del usuario y lo validan contra su rol en CondoAdmin. No vuelven a pedir clave.
-let vistaInicial=null;
+let vistaInicial=(()=>{ try{ const v=new URLSearchParams(window.location.search).get("ir"); return ["permisos","requests","copropietarios","parking","tasks"].includes(v)?v:null; }catch(_){ return null; } })();
 const GAS_EDIFICIO="https://script.google.com/macros/s/AKfycbxKRCFQItt75ZYhqNVhY4y691BYD62uV8wSOxfC3RFN8KJvdNJS_1TbvP-72GXpIAUV/exec";
 // ── Comprobantes (recibos, pagos, controles) ───────────────────────────────
 // Los datos y los PDF los maneja el código de Google del edificio; CondoAdmin le manda la sesión del usuario.
@@ -3423,12 +3423,48 @@ function ListaRecibos({showToast}){
 // Inicio: lo pendiente de las tres áreas, con acceso directo
 const hoyCl=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
 const esHoyPermiso=p=>{ const h=hoyCl(), d=p.datos||{}; return p.estado==="autorizada"&&(p.tipo==="mudanza"?d.fecha===h:(d.fechaInicio||"")<=h&&h<=(d.fechaTermino||d.fechaInicio||"")); };
+// App instalable y avisos al celular (Web Push)
+let _eventoInstalar=null;
+if(typeof window!=="undefined") window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); _eventoInstalar=e; });
+function AvisosCelular(){
+  const soporta=typeof window!=="undefined"&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const instalada=typeof window!=="undefined"&&(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
+  const ios=typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const [estado,setEstado]=useState(soporta?Notification.permission:"no");
+  const [activo,setActivo]=useState(false), [ocup,setOcup]=useState(false), [msg,setMsg]=useState(""), [puedeInstalar,setPuedeInstalar]=useState(!!_eventoInstalar);
+  useEffect(()=>{ const f=e=>{ e.preventDefault(); _eventoInstalar=e; setPuedeInstalar(true); }; window.addEventListener("beforeinstallprompt",f);
+    if(soporta) navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(s=>setActivo(!!s)).catch(()=>{});
+    return ()=>window.removeEventListener("beforeinstallprompt",f); },[]);
+  const activar=async()=>{ setOcup(true); setMsg("");
+    try{
+      const reg=await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+      const p=await Notification.requestPermission(); setEstado(p); if(p!=="granted") throw new Error("No diste permiso para notificaciones. Puedes activarlo en la configuración del navegador.");
+      const k=await (await fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"push_clave"})})).json();
+      const b=atob(k.clave.replace(/-/g,"+").replace(/_/g,"/")), clave=Uint8Array.from(b,c=>c.charCodeAt(0));
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:clave});
+      const t=fbAuth.currentUser?await fbAuth.currentUser.getIdToken():"";
+      const j=await (await fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"push_suscribir",idToken:t,sub:sub.toJSON(),prueba:true})})).json();
+      if(!j.ok) throw new Error(j.error||"No se pudo activar");
+      setActivo(true); setMsg("Listo: te llegará un aviso de prueba.");
+    }catch(e){ setMsg(e.message); }
+    setOcup(false); };
+  const instalar=async()=>{ if(_eventoInstalar){ _eventoInstalar.prompt(); await _eventoInstalar.userChoice.catch(()=>{}); _eventoInstalar=null; setPuedeInstalar(false); } };
+  if(activo&&(instalada||!puedeInstalar)) return null;
+  const b={border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,cursor:"pointer",fontSize:13};
+  return(<div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:"#EEF4FF",border:"1px solid #C7D7FE",borderRadius:12,padding:"10px 14px",marginBottom:12,fontSize:13}}>
+    <div style={{flex:"1 1 240px",color:"#1E3A5F"}}><b>📲 CondoAdmin en tu celular</b><br/>
+      {ios&&!instalada?"En iPhone: abre en Safari, toca Compartir → \"Agregar a inicio\" y luego activa los avisos desde el ícono.":!soporta?"Este navegador no permite avisos. Usa Chrome (Android) o la app instalada en iPhone.":"Instala la app y recibe un aviso cuando entre una solicitud."}
+      {msg&&<div style={{marginTop:4,color:msg.startsWith("Listo")?"#067647":"#B42318"}}>{msg}</div>}</div>
+    {puedeInstalar&&!instalada&&<button style={{...b,background:"#fff",color:"#1E3A5F",border:"1px solid #1E3A5F"}} onClick={instalar}>Instalar app</button>}
+    {soporta&&!activo&&<button style={{...b,background:"#1E3A5F",color:"#fff"}} disabled={ocup} onClick={activar}>{ocup?"Activando…":"🔔 Activar avisos"}</button>}
+  </div>);
+}
 function HoyConserjeria({permisos,setView}){
   const hoy=(permisos||[]).filter(esHoyPermiso);
-  return(<button onClick={()=>setView("permisos")} style={{width:"100%",textAlign:"left",background:"#fff",border:"1px solid #e2e8f0",borderLeft:"4px solid #7c3aed",borderRadius:10,padding:"12px 14px",cursor:"pointer",marginBottom:14,display:"flex",gap:12,alignItems:"center"}}>
+  return(<><AvisosCelular/><button onClick={()=>setView("permisos")} style={{width:"100%",textAlign:"left",background:"#fff",border:"1px solid #e2e8f0",borderLeft:"4px solid #7c3aed",borderRadius:10,padding:"12px 14px",cursor:"pointer",marginBottom:14,display:"flex",gap:12,alignItems:"center"}}>
     <span style={{fontSize:22}}>📅</span><span style={{flex:1}}><span style={{display:"block",fontSize:12,color:"#64748b",fontWeight:600}}>Mudanzas y obras autorizadas hoy</span>
     <span style={{display:"block",fontSize:22,fontWeight:800,color:"#0f172a"}}>{permisos===null?"…":hoy.length}</span>
-    <span style={{display:"block",fontSize:12,color:"#94a3b8"}}>{hoy.slice(0,4).map(p=>(p.tipo==="mudanza"?"Mudanza ":"Obra ")+p.direccion+" "+p.depto).join(" · ")||"Nada programado"}</span></span><span style={{color:"#94a3b8"}}>›</span></button>);
+    <span style={{display:"block",fontSize:12,color:"#94a3b8"}}>{hoy.slice(0,4).map(p=>(p.tipo==="mudanza"?"Mudanza ":"Obra ")+p.direccion+" "+p.depto).join(" · ")||"Nada programado"}</span></span><span style={{color:"#94a3b8"}}>›</span></button></>);
 }
 function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
   const [pk,setPk]=useState(null), [ct,setCt]=useState(null), [cp,setCp]=useState(null), [pv,setPv]=useState(null);
@@ -3450,6 +3486,7 @@ function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
       <span style={{color:"#94a3b8"}}>›</span>
     </button>);
   return(<>
+    <AvisosCelular/>
     {nPerm>0&&<div role="alert" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",background:"#FEF3F2",border:"1.5px solid #FDA29B",borderRadius:12,padding:"12px 14px",marginBottom:12}}>
       <div style={{flex:"1 1 240px",fontWeight:700,color:"#B42318"}}>🔔 {nPerm} solicitud{nPerm===1?"":"es"} de permiso por revisar</div>
       <button onClick={()=>setView("permisos")} style={{background:"#B42318",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,cursor:"pointer"}}>Revisar</button></div>}

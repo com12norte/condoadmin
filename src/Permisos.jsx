@@ -6,6 +6,16 @@ import { useState, useEffect, useRef } from "react";
 
 const API = "/api/permisos";
 const API_CODIGO = "/api/residente-codigo";
+// Abre un documento HTML en una pestaña nueva (la pestaña se abre antes de esperar, para que el navegador no la bloquee)
+const abrirDoc = async (pedir, onError) => {
+  const w = window.open("", "_blank");
+  if (w) w.document.write("<p style='font-family:system-ui;padding:20px'>Abriendo documento…</p>");
+  const r = await pedir();
+  if (!r.ok || !r.html) { if (w) w.close(); onError && onError(r.error || "No se pudo abrir el documento"); return; }
+  if (w) { w.document.open(); w.document.write(r.html); w.document.close(); }
+  else { const u = URL.createObjectURL(new Blob([r.html], { type: "text/html" })); window.location.href = u; }
+};
+const b64Texto = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
 const post = async (url, body) => {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   let j = {}; try { j = await r.json(); } catch (e) {}
@@ -167,6 +177,7 @@ export function PermisosPublico() {
           <div style={{ flex: "1 1 220px" }}><b>{TIPOS[p.tipo]}</b> · {p.direccion} {p.depto}<div style={{ fontSize: 12, color: C.sub }}>{p.codigo} · {p.tipo === "mudanza" ? fCl(p.datos.fecha) + " " + p.datos.horaDesde + "–" + p.datos.horaHasta : fCl(p.datos.fechaInicio) + " al " + fCl(p.datos.fechaTermino)}{p.confirmacionDueno && p.confirmacionDueno.estado === "pendiente" ? " · esperando confirmación del propietario" : ""}</div>
             {p.motivo && <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>Administración: {p.motivo}</div>}</div>
           <span style={chip(EST[p.estado][1], EST[p.estado][2])}>{EST[p.estado][0]}</span>
+          <button style={btn(false, { minHeight: 34, fontSize: 13 })} onClick={() => abrirDoc(() => post(API, { accion: "declaracion", email: acc.email, sesion: acc.sesion, codigo: p.codigo }), e => alert(e))}>📄 Comprobante</button>
         </div>)}
     </div>
   </>);
@@ -351,7 +362,7 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
   const [vista, setVista] = useState(null), [avisar, setAvisar] = useState(true);
   const [ins, setIns] = useState({ momento: p.inspeccion && p.inspeccion.pre ? "post" : "pre", resultado: "sin_novedad", nota: "" }), [insFotos, setInsFotos] = useState([]);
   const d = p.datos || {}, c = p.cruce || {}, conf = p.confirmacionDueno || {};
-  const ver = async a => { setVista({ nombre: a.nombre, cargando: true }); const r = await llamar({ accion: "archivo", fid: a.id }); setVista(r.ok ? r : null); if (!r.ok) showToast(r.error || "No se pudo abrir", "error"); };
+  const ver = async a => { if (a.mime === "text/html") return abrirDoc(async () => { const r = await llamar({ accion: "archivo", fid: a.id }); return r.ok ? { ok: true, html: b64Texto(r.b64) } : r; }, e => showToast(e, "error")); setVista({ nombre: a.nombre, cargando: true }); const r = await llamar({ accion: "archivo", fid: a.id }); setVista(r.ok ? r : null); if (!r.ok) showToast(r.error || "No se pudo abrir", "error"); };
   const guardar = async extra => {
     setOcup(true); const r = await llamar({ accion: "actualizar", id: p.id, ...extra }); setOcup(false);
     if (!r.ok) return showToast(r.error || "No se guardó", "error");
@@ -388,10 +399,11 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
           {d.especialidades && Object.entries({ electrica: "Eléctrico", agua: "Agua", ventanas: "Ventanas", piso: "Piso", otros: "Otros" }).map(([k, t]) => <Fragmento key={k}>{fila(t, d.especialidades[k])}</Fragmento>)}
         </>}
         {fila("Declaración", "Aceptada el " + fCl(p.acepta && p.acepta.fecha))}
+        <button style={btn(true, { marginTop: 8 })} onClick={() => abrirDoc(() => llamar({ accion: "declaracion", id: p.id }), e => showToast(e, "error"))}>📄 Ver declaración firmada</button>
       </div>
       {!!(p.archivos || []).length && <div style={card}>
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Archivos</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "firma" ? "✍️ Firma" : a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}</button>)}</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "declaracion" ? "📄 Declaración " + ({ firmada: "firmada", autorizada: "autorizada", rechazada: "rechazada" }[a.etapa] || "") : a.clase === "firma" ? "✍️ Firma" : a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}</button>)}</div>
         {vista && <div style={{ marginTop: 10 }}>{vista.cargando ? "Abriendo…" : vista.mime === "application/pdf" ? <a href={"data:application/pdf;base64," + vista.b64} download={vista.nombre} style={{ color: C.pri }}>Descargar {vista.nombre}</a> : <img alt={vista.nombre} src={"data:" + vista.mime + ";base64," + vista.b64} style={{ maxWidth: "100%", borderRadius: 10 }} />}</div>}
       </div>}
       {p.tipo === "mudanza" && p.estado !== "recibida" && p.estado !== "rechazada" && <div style={card}>

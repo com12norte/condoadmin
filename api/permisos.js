@@ -206,6 +206,68 @@ async function enviarCorreo(to, subject, body) {
     return r.ok;
   } catch { return false; }
 }
+// ── Declaración firmada: copia guardada y código de verificación ──
+const DECL_TXT = {
+  mudanza: "Me comprometo a realizar la mudanza un sábado entre las 08:30 y las 18:00 hrs, a que el camión no ingrese a los estacionamientos, a dejar una garantía de 3 UF para cubrir eventuales daños y, si es una salida, a presentar el salvoconducto. Declaro que asumo la responsabilidad total y económica por cualquier daño, rotura o deterioro que se cause a los bienes comunes (escaleras, descansos, pasillos, paredes, luminarias, puertas, portones, jardines, etc.) durante la mudanza, sea causado por mí, por los residentes o por el personal de la empresa de transporte; que respetaré el horario autorizado y las normas del Reglamento de Copropiedad; y que la administración podrá revisar los espacios comunes antes y después de la mudanza. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
+  obra: "Declaro que los trabajos ruidosos se realizarán solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que se ejecutarán conforme a la normativa vigente y al Reglamento de Copropiedad; que no se intervendrán elementos estructurales ni bienes comunes sin autorización; que el ingreso y retiro de materiales, herramientas y escombros se hará protegiendo escaleras, descansos, pasillos, puertas y accesos, y que cualquier daño que se cause a los espacios comunes durante ese traslado será de mi cargo; que no dejaré materiales ni escombros, ni se trabajará, en los espacios comunes (escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común); que asumo la responsabilidad por los daños que se causen a los bienes comunes o a otras unidades; y que mantendré limpios los espacios comunes y retiraré los escombros por mi cuenta. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
+};
+const ESTADO_TXT = { recibida: "Recibida, en revisión", autorizada: "AUTORIZADA", rechazada: "RECHAZADA", terminada: "Terminada" };
+const escH = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fechaHoraCl = iso => { try { return new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "long", timeStyle: "short" }); } catch (_) { return String(iso || ""); } };
+// El código cambia si cambia la solicitud, el estado, la fecha de resolución o la firma: así se detecta una copia alterada
+function codigoVerif(p) {
+  const r = p.resolucion || {};
+  const base = [p.id, p.solicitante && rutLimpio(p.solicitante.rut), p.tipo, p.direccion, p.depto, (p.acepta || {}).fecha, (p.acepta || {}).firmaSha || "", r.estado || p.estado, r.fecha || ""].join("|");
+  return nodeCrypto.createHmac("sha256", sha("permiso-verif|" + PRIVATE_KEY)).update(base).digest("hex").slice(0, 12).toUpperCase().replace(/(.{4})(?=.)/g, "$1-");
+}
+const urlVerif = p => SITE_URL + "/api/permisos?verificar=" + encodeURIComponent(p.id) + "." + codigoVerif(p).replace(/-/g, "");
+async function firmaDe(token, p) {
+  const a = (p.archivos || []).filter(x => x.clase === "firma").pop();
+  if (!a) return null;
+  const d = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(a.id));
+  return d ? { mime: d.mime, b64: d.b64 } : null;
+}
+function documentoHTML(p, firma) {
+  const d = p.datos || {}, s = p.solicitante || {}, r = p.resolucion || {};
+  const texto = (p.acepta && p.acepta.textoDecl) || DECL_TXT[p.tipo] || "";
+  const filas = [["Código", p.codigo], ["Trámite", TIPOS[p.tipo]], ["Unidad", p.direccion + " depto " + p.depto], ["Solicitante", s.nombre], ["RUT", s.rut], ["Correo", s.email], ["Teléfono", s.telefono], ["Relación con la unidad", s.rol]];
+  if (p.tipo === "mudanza") filas.push(["Movimiento", d.movimiento], ["Fecha", fechaCl(d.fecha) + " · " + (d.horaDesde || "") + "–" + (d.horaHasta || "")], ["Empresa / vehículo", [d.empresa, d.vehiculo, d.patente].filter(Boolean).join(" · ")]);
+  else filas.push(["Fechas", fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino)], ["Ejecutor", d.ejecutor], ["Descripción", d.descripcion]);
+  const conf = p.confirmacionDueno || {};
+  if (conf.requerida) filas.push(["Confirmación del propietario", conf.estado === "confirmada" ? "Confirmada el " + fechaHoraCl(conf.fecha) : "Pendiente"]);
+  const est = r.estado || p.estado;
+  const color = est === "autorizada" ? "#067647" : est === "rechazada" ? "#B42318" : "#475467";
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Declaración ${escH(p.codigo)}</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;color:#101828;max-width:760px;margin:24px auto;padding:0 18px;font-size:14px;line-height:1.5}h1{font-size:20px;margin:0}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #D0D5DD;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #EAECF0;vertical-align:top}td:first-child{color:#475467;width:38%}.sello{border:2px solid ${color};color:${color};border-radius:10px;padding:10px 14px;font-weight:700;margin-top:14px}.ver{background:#F2F4F7;border-radius:10px;padding:10px 14px;font-size:12px;margin-top:18px;word-break:break-all}.firma{border:1px solid #D0D5DD;border-radius:8px;max-width:320px;max-height:160px;background:#fff}.imp{margin:14px 0}@media print{.imp{display:none}body{margin:0}}</style></head><body>
+<div class="imp"><button onclick="window.print()" style="padding:10px 16px;font-size:14px;border-radius:8px;border:1px solid #1E3A5F;background:#1E3A5F;color:#fff;cursor:pointer">Imprimir o guardar PDF</button></div>
+<div style="color:#475467;font-size:12px;text-transform:uppercase;letter-spacing:.06em">Comunidad Edificio 12 Norte · Viña del Mar</div>
+<h1>Declaración de responsabilidad · ${escH(TIPOS[p.tipo])}</h1>
+<h2>Datos de la solicitud</h2><table>${filas.filter(f => f[1]).map(f => `<tr><td>${escH(f[0])}</td><td>${escH(f[1])}</td></tr>`).join("")}</table>
+<h2>Declaración aceptada</h2><p>${escH(texto)}</p>
+${p.acepta && p.acepta.textoDecl ? "" : `<p style="font-size:12px;color:#667085">Texto de la declaración vigente en CondoAdmin (la solicitud se firmó antes de que se guardara el texto exacto).</p>`}
+<p><b>Horarios:</b> ${escH(p.tipo === "mudanza" ? HORARIO_MUDANZA : HORARIO_OBRA)}</p>
+<p style="white-space:pre-line"><b>Multas:</b> ${escH(MULTAS_TXT[p.tipo])}\n${escH(AVISO_MULTA)}</p>
+<h2>Firma</h2>
+${firma ? `<img class="firma" alt="Firma de ${escH(s.nombre)}" src="data:${escH(firma.mime)};base64,${firma.b64}">` : "<p>(sin firma registrada)</p>"}
+<p>${escH(s.nombre)} · RUT ${escH(s.rut)}<br>Aceptada y firmada el ${escH(fechaHoraCl(p.acepta && p.acepta.fecha))}</p>
+<div class="sello">Estado: ${escH(ESTADO_TXT[est] || est)}${r.fecha ? " · " + escH(fechaHoraCl(r.fecha)) + " · por la Administración" : ""}${p.motivo ? "<br><span style=\"font-weight:400\">Comentario: " + escH(p.motivo) + "</span>" : ""}</div>
+<div class="ver"><b>Código de verificación: ${codigoVerif(p)}</b><br>Para comprobar que este documento es auténtico y está vigente, abre:<br>${escH(urlVerif(p))}</div>
+<p style="font-size:11px;color:#98A2B3;margin-top:16px">Documento generado por CondoAdmin el ${escH(fechaHoraCl(new Date().toISOString()))}.</p>
+</body></html>`;
+}
+// Guarda una copia del documento (firmado o con su resolución) junto a los archivos de la solicitud
+async function guardarDeclaracion(token, p, etapa) {
+  const html = documentoHTML(p, await firmaDe(token, p));
+  const fid = p.id + "-decl-" + Date.now().toString(36);
+  const nombre = "Declaracion_" + p.codigo + "_" + etapa + ".html";
+  await fsSet(token, "permisos_archivos/" + fid, { permisoId: p.id, nombre, mime: "text/html", clase: "declaracion", etapa, codigo: codigoVerif(p), b64: Buffer.from(html, "utf8").toString("base64") });
+  return { id: fid, nombre, clase: "declaracion", mime: "text/html", etapa };
+}
+async function declaracionDe(token, p) {
+  const a = (p.archivos || []).filter(x => x.clase === "declaracion").pop();
+  if (a) { const d = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(a.id)); if (d) return Buffer.from(d.b64, "base64").toString("utf8"); }
+  return documentoHTML(p, await firmaDe(token, p));
+}
 const firmaConf = id => nodeCrypto.createHmac("sha256", sha("permiso-dueno|" + PRIVATE_KEY)).update(String(id)).digest("base64url").slice(0, 32);
 const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
 const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
@@ -305,6 +367,20 @@ export default async function handler(req, res) {
   try {
     if (!PROJECT_ID || !CLIENT_EMAIL || !PRIVATE_KEY) throw new Error("Faltan variables FIREBASE_*");
 
+    // ── Verificación pública de una declaración (enlace o código impreso en el documento) ──
+    if (req.method === "GET" && req.query && req.query.verificar) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      const [vid, vcod] = String(req.query.verificar).split(".");
+      const token = await getAccessToken();
+      const p = vid ? await fsGetDoc(token, "permisos/" + vid) : null;
+      const ok = p && String(vcod || "").toUpperCase().replace(/[^0-9A-F]/g, "") === codigoVerif(p).replace(/-/g, "");
+      const est = p ? ((p.resolucion || {}).estado || p.estado) : "";
+      const col = !ok ? "#B42318" : est === "autorizada" ? "#067647" : est === "rechazada" ? "#B42318" : "#B54708";
+      const cuerpo = !p ? "No existe una solicitud con ese código." : !ok ? "El código no coincide. El documento fue modificado o ya no está vigente (por ejemplo, porque la solicitud cambió de estado). Pide a la administración una copia actualizada." :
+        `<table style="width:100%;border-collapse:collapse;font-size:15px">${[["Solicitud", p.codigo], ["Trámite", TIPOS[p.tipo]], ["Unidad", p.direccion + " depto " + p.depto], [p.tipo === "mudanza" ? "Fecha" : "Fechas", p.tipo === "mudanza" ? fechaCl(p.datos.fecha) + " · " + p.datos.horaDesde + "–" + p.datos.horaHasta : fechaCl(p.datos.fechaInicio) + " al " + fechaCl(p.datos.fechaTermino)], ["Declaración firmada", fechaHoraCl(p.acepta && p.acepta.fecha)], ["Estado", ESTADO_TXT[est] || est], ["Resuelta", p.resolucion ? fechaHoraCl(p.resolucion.fecha) : "—"]].map(f => `<tr><td style="padding:6px;color:#475467;border-bottom:1px solid #EAECF0">${escH(f[0])}</td><td style="padding:6px;border-bottom:1px solid #EAECF0"><b>${escH(f[1])}</b></td></tr>`).join("")}</table>`;
+      return res.status(ok ? 200 : 404).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verificación de permiso</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#101828"><div style="font-size:12px;color:#475467;text-transform:uppercase;letter-spacing:.06em">Comunidad Edificio 12 Norte · Verificación</div><h2 style="color:${col}">${!p ? "Código no encontrado" : !ok ? "✗ Documento no válido" : est === "autorizada" ? "✓ Permiso AUTORIZADO" : est === "rechazada" ? "Permiso RECHAZADO" : "Solicitud " + escH(ESTADO_TXT[est] || est)}</h2>${cuerpo}<p style="color:#98A2B3;font-size:12px;margin-top:20px">Esta página no muestra datos personales. Ante dudas: com12norte@gmail.com</p></body>`);
+    }
+
     // ── Confirmación del propietario (enlace del correo) ──
     if (req.method === "GET") {
       const [id, f] = String((req.query && req.query.confirmar) || "").split(".");
@@ -367,6 +443,11 @@ export default async function handler(req, res) {
         if (!a) return res.status(404).json({ ok: false, error: "Archivo no encontrado" });
         return res.status(200).json({ ok: true, nombre: a.nombre, mime: a.mime, b64: a.b64 });
       }
+      if (accion === "declaracion") {
+        const p = await fsGetDoc(token, "permisos/" + txt(body.id, 60));
+        if (!p) return res.status(404).json({ ok: false, error: "Solicitud no encontrada" });
+        return res.status(200).json({ ok: true, html: await declaracionDe(token, p), codigo: codigoVerif(p) });
+      }
 
       // actualizar: estado y/o inspección
       const id = txt(body.id, 60);
@@ -394,6 +475,12 @@ export default async function handler(req, res) {
         if (est === "rechazada" && !txt(body.motivo)) return res.status(400).json({ ok: false, error: "Indica el motivo del rechazo." });
         if (est === "autorizada" && p.tipo === "mudanza") { const otra = mudanzaEseDia(await listarTodo(token, "permisos"), p.datos.fecha, p.id); if (otra) return res.status(400).json({ ok: false, error: "Ya hay una mudanza autorizada ese día (" + otra.codigo + ", " + otra.direccion + " " + otra.depto + "). El reglamento permite una por día." }); }
         cambios.estado = est; cambios.motivo = txt(body.motivo, 800); cambios.actualizado = ahora; campos.push("estado", "motivo", "actualizado");
+        if (est === "autorizada" || est === "rechazada") {
+          cambios.resolucion = { estado: est, fecha: ahora, por: email }; campos.push("resolucion");
+          const copia = await guardarDeclaracion(token, { ...p, ...cambios }, est);
+          cambios.archivos = (cambios.archivos || p.archivos || []).concat([copia]); if (!campos.includes("archivos")) campos.push("archivos");
+          hist.push({ fecha: ahora, accion: "Copia de la declaración guardada (" + est + "), código " + codigoVerif({ ...p, ...cambios }), por: email });
+        }
         hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
         if (est === "autorizada" && p.tipo === "obra" && body.avisarTorres !== false && !p.avisoTorres) {
           const a = await avisarTorres(token, p);
@@ -427,6 +514,12 @@ export default async function handler(req, res) {
         .sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
       return res.status(200).json({ ok: true, permisos: mias });
     }
+    if (accion === "declaracion") {
+      const p = (await listarTodo(token, "permisos")).find(x => x.codigo === txt(body.codigo, 60) && x.solicitante && x.solicitante.email === email);
+      if (!p) return res.status(404).json({ ok: false, error: "No encontramos esa solicitud a tu nombre." });
+      delete p._docId;
+      return res.status(200).json({ ok: true, html: await declaracionDe(token, p), codigo: codigoVerif(p) });
+    }
     if (accion === "crear") {
       const tipo = TIPOS[body.tipo] ? body.tipo : "";
       if (!tipo) return res.status(400).json({ ok: false, error: "Elige el tipo de trámite." });
@@ -457,11 +550,12 @@ export default async function handler(req, res) {
       const p = {
         id, codigo: id, tipo, direccion, depto, unidad: cruce.unidad, estado: "recibida", motivo: "", creado: ahora,
         solicitante: { nombre, rut, email, telefono, rol: cruce.rol || "no registrado" },
-        datos, acepta: { fecha: ahora, texto: tipo === "mudanza" ? "declaracion_mudanza_v1" : "declaracion_obra_v1" },
+        datos, acepta: { fecha: ahora, texto: tipo === "mudanza" ? "declaracion_mudanza_v1" : "declaracion_obra_v1", textoDecl: DECL_TXT[tipo], firmaSha: sha(String((arch.find(a => a && a.clase === "firma") || {}).b64 || "").replace(/^data:[^,]*,/, "")) },
         cruce: { correo: cruce.correo, rol: cruce.rol, rut: cruce.rut, cedula: cruce.cedula, alDia: cruce.alDia, faltan: cruce.faltan, enRegistro: cruce.enRegistro, identidad: cruce.identidad },
         confirmacionDueno: { requerida: requiere, estado: requiere ? (cruce.duenoMail ? "pendiente" : "sin_correo") : "no_aplica", correo: requiere ? cruce.duenoMail : "" },
         archivos: g.lista, historial: [{ fecha: ahora, accion: "Solicitud ingresada", por: email }],
       };
+      p.archivos = p.archivos.concat([await guardarDeclaracion(token, p, "firmada")]);
       await fsSet(token, "permisos/" + id, p);
 
       const linea = resumen(p);

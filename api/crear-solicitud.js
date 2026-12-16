@@ -99,6 +99,20 @@ function toFs(v) {
 const txt = (v, max) => String(v == null ? "" : v).slice(0, max);
 const PRIORIDADES = ["Emergencia", "Alta", "Media", "Baja"];
 
+const URL_REGISTRO = "https://com12norte.github.io/administracion-edificio/copropietario.html";
+// ¿El correo figura en alguna unidad del Registro de Copropietarios? (propietario, residente, ocupante o contacto)
+async function correoEnRegistro(token, email) {
+  let page = "";
+  do {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/copropietarios?pageSize=300` + (page ? "&pageToken=" + encodeURIComponent(page) : ""), { headers: { Authorization: "Bearer " + token } });
+    if (!r.ok) return true; // si no se puede consultar, no se bloquea a nadie
+    const j = await r.json();
+    const esc = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp("(^|[^a-z0-9._%+-])" + esc + "($|[^a-z0-9._%+-])");
+    for (const d of j.documents || []) if (re.test(JSON.stringify(fsObj(d.fields || {})).toLowerCase())) return true;
+    page = j.nextPageToken || "";
+  } while (page);
+  return false;
+}
 async function siguienteNumero(token) {
   let max = 0, pageToken = "";
   do {
@@ -199,6 +213,9 @@ export default async function handler(req, res) {
     }));
 
     const token = await getAccessToken();
+    // Solo pueden reportar quienes están en el Registro de Copropietarios; las emergencias se reciben siempre
+    const registrado = await correoEnRegistro(token, email);
+    if (!registrado && prioridad !== "Emergencia") return res.status(403).json({ ok: false, noRegistro: true, error: "Tu correo (" + email + ") no está en el Registro de Copropietarios. Para reportar incidencias primero completa o actualiza el registro de tu unidad: " + URL_REGISTRO + " — Si es una emergencia, márcala como emergencia o llama a conserjería." });
     let n = await siguienteNumero(token);
 
     for (let intento = 0; intento < 6; intento++, n++) {
@@ -212,7 +229,7 @@ export default async function handler(req, res) {
         prioAuto: s.prioAuto === true, avisoAdmins: now,
         accessPermission: s.accessPermission === true, confirm: true,
         affectedTowers: s.affectedTowers == null ? null : txt(s.affectedTowers, 200),
-        status: "Ingresada", assignedTo: "Sin asignar", dueDate: null,
+        status: "Ingresada", assignedTo: "Sin asignar", dueDate: null, ...(registrado ? {} : { noRegistro: true }),
         comments: [],
         history: [{ date: now, user: nombre, action: "Solicitud creada", from: null, to: "Ingresada", note: txt(s.historyNote, 300) }],
         attachmentsInitial: fotos.map(f => ({ ...f, requestId: code })),

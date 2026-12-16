@@ -628,6 +628,8 @@ export default async function handler(req, res) {
 
       const cruce = cruzar(await listarTodo(token, "copropietarios"), email, direccion, depto, rut);
       cruce.identidad = cruce.correo && cruce.rut === "coincide" && cruce.cedula ? "verificada" : "por_verificar";
+      // Solo pueden pedir permisos quienes están en el Registro de Copropietarios de esa unidad
+      if (!cruce.correo) return res.status(403).json({ ok: false, noRegistro: true, error: "Tu correo no está en el Registro de Copropietarios de " + direccion + " " + depto + ". Completa o actualiza el registro y vuelve a intentarlo." });
       const arch = Array.isArray(body.archivos) ? body.archivos : [];
       if (cruce.identidad !== "verificada" && !arch.some(a => a && a.clase === "carnet")) {
         return res.status(400).json({ ok: false, pideCarnet: true, error: "No pudimos verificar tu identidad con el Registro de Copropietarios. Adjunta una foto de tu carnet por ambos lados." });

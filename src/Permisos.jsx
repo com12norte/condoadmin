@@ -6,6 +6,8 @@ import { useState, useEffect, useRef } from "react";
 
 const API = "/api/permisos";
 const API_CODIGO = "/api/residente-codigo";
+// Backend de Apps Script (Drive de com12norte): convierte documentos a PDF y los guarda en "CondoAdmin – Archivo"
+const GAS_ARCHIVO = "https://script.google.com/macros/s/AKfycbxKRCFQItt75ZYhqNVhY4y691BYD62uV8wSOxfC3RFN8KJvdNJS_1TbvP-72GXpIAUV/exec";
 // Abre un documento HTML en una pestaña nueva (la pestaña se abre antes de esperar, para que el navegador no la bloquee)
 const abrirDoc = async (pedir, onError) => {
   const w = window.open("", "_blank");
@@ -306,12 +308,113 @@ const DOCS = [
 ];
 const URL_PUBLICA = "https://condoadmin-rouge.vercel.app/?permisos";
 
+// Sube a Drive (como PDF) las copias que aún no están archivadas
+async function sincronizarDrive(llamar, getIdToken, setDrive) {
+  const r = await llamar({ accion: "pendientes_drive" });
+  if (!r.ok || !r.pendientes || !r.pendientes.length) { setDrive(d => ({ ...d, pendientes: 0, corriendo: false })); return; }
+  setDrive({ pendientes: r.pendientes.length, hechos: 0, error: "", corriendo: true });
+  let hechos = 0;
+  for (const x of r.pendientes) {
+    try {
+      const a = await llamar({ accion: "archivo", fid: x.fid }); if (!a.ok) throw new Error(a.error);
+      const g = await (await fetch(GAS_ARCHIVO, { method: "POST", body: JSON.stringify({ accion: "archivo_pdf", clave: await getIdToken(), carpeta: x.carpeta, anio: x.anio, nombre: x.nombre, html: b64Texto(a.b64) }) })).json();
+      const res = g && g.resultado;
+      if (!g.ok || !res || !res.url) throw new Error((res && res.error) || g.error || "Apps Script no respondió");
+      await llamar({ accion: "marcar_drive", tipo: x.tipo, pid: x.pid, fid: x.fid, url: res.url });
+      hechos++; setDrive(d => ({ ...d, hechos }));
+    } catch (e) {
+      const m = String(e.message || e);
+      setDrive(d => ({ ...d, corriendo: false, error: /no reconocido|tipo no reconocido/.test(m) ? "Falta actualizar el código de Apps Script para guardar en Drive." : m }));
+      return;
+    }
+  }
+  setDrive(d => ({ ...d, corriendo: false, pendientes: 0 }));
+}
+
+const GRAV = { leve: "Leve · 1 UTM", grave: "Grave · 2 UTM", gravisima: "Gravísima · 3 UTM", reincidencia: "Reincidencia · 6 UTM" };
+const gravDe = txt => /gravísima/.test(txt) ? "gravisima" : /grave/.test(txt) ? "grave" : "leve";
+const EST_MULTA = { pendiente: ["Por cargar", C.warn, C.warnBg], cargada: ["Cargada al gasto común", C.ok, C.okBg], anulada: ["Anulada", C.sub, "#F2F4F7"] };
+const verDoc = (llamar, fid, showToast) => abrirDoc(async () => { const r = await llamar({ accion: "archivo", fid }); return r.ok ? { ok: true, html: b64Texto(r.b64) } : r; }, e => showToast(e, "error"));
+
+function ListaMultas({ llamar, showToast }) {
+  const [d, setD] = useState(null), [fil, setFil] = useState("pendiente");
+  const cargar = async () => { const r = await llamar({ accion: "multas_listar" }); setD(r.ok ? r : { multas: [], error: r.error }); };
+  useEffect(() => { cargar(); }, []);
+  if (!d) return <div style={card}>Cargando…</div>;
+  const cambiar = async (m, estado) => { let nota = ""; if (estado === "anulada") { nota = window.prompt("¿Por qué se anula la multa?") || ""; if (!nota.trim()) return; }
+    const r = await llamar({ accion: "multa_estado", id: m.id, estado, nota }); if (!r.ok) return showToast(r.error || "No se pudo", "error"); showToast("Multa actualizada", "success"); cargar(); };
+  const vis = d.multas.filter(m => fil === "todas" || m.estado === fil);
+  const total = d.multas.filter(m => m.estado === "pendiente").reduce((s, m) => s + (m.pesos || 0), 0);
+  return <div>
+    {d.error && <div style={{ ...card, background: C.errBg, color: C.err }}>{d.error}</div>}
+    <div style={card}><b>Multas por cargar al gasto común:</b> {d.multas.filter(m => m.estado === "pendiente").length} · ${total.toLocaleString("es-CL")}
+      <div style={{ fontSize: 12, color: C.sub }}>Montos según la UTM de {d.utmMes || "este mes"}. Las multas se registran desde la ficha de cada solicitud (⚠️ Registrar infracción).</div></div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+      {[["pendiente", "Por cargar"], ["cargada", "Cargadas"], ["anulada", "Anuladas"], ["todas", "Todas"]].map(([k, tt]) => <button key={k} aria-pressed={fil === k} onClick={() => setFil(k)} style={btn(fil === k, { minHeight: 36, borderRadius: 999, fontSize: 13 })}>{tt}</button>)}
+    </div>
+    {!vis.length ? <div style={{ ...card, color: C.sub, textAlign: "center" }}>No hay multas en esta vista.</div> : vis.map(m => { const acta = (m.archivos || []).find(a => a.clase === "acta"); return <div key={m.id} style={card}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ flex: "1 1 260px", minWidth: 0 }}><b>{m.direccion} · {m.depto}</b> — {m.falta}
+          <div style={{ fontSize: 12, color: C.sub }}>{m.id} · {fCl(m.fecha)} · {GRAV[m.gravedad]} · ${Number(m.pesos || 0).toLocaleString("es-CL")} · permiso {m.codigoPermiso}</div></div>
+        <span style={chip(EST_MULTA[m.estado][1], EST_MULTA[m.estado][2])}>{EST_MULTA[m.estado][0]}</span>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+        {acta && <button style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => verDoc(llamar, acta.id, showToast)}>📄 Ver acta</button>}
+        {acta && acta.drive && <a href={acta.drive} target="_blank" rel="noreferrer" style={{ ...btn(false, { minHeight: 36, fontSize: 13 }), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>☁️ En Drive</a>}
+        {m.estado === "pendiente" && <button style={btn(true, { minHeight: 36, fontSize: 13 })} onClick={() => cambiar(m, "cargada")}>✓ Marcar cargada al gasto común</button>}
+        {m.estado !== "anulada" && <button style={btn(false, { minHeight: 36, fontSize: 13, color: C.err })} onClick={() => cambiar(m, "anulada")}>Anular</button>}
+        {m.estado !== "pendiente" && <button style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => cambiar(m, "pendiente")}>Volver a por cargar</button>}
+      </div>
+    </div>; })}
+  </div>;
+}
+
+function RegistrarInfraccion({ p, llamar, showToast, alGuardar }) {
+  const [abierto, setAbierto] = useState(false), [falta, setFalta] = useState(""), [otra, setOtra] = useState(""), [grav, setGrav] = useState("leve"), [reinc, setReinc] = useState(false), [nota, setNota] = useState(""), [fotos, setFotos] = useState([]), [env, setEnv] = useState(false);
+  const opciones = MULTAS[p.tipo] || [];
+  const elegir = v => { setFalta(v); const o = opciones.find(x => x[0] === v); if (o) setGrav(gravDe(o[1])); };
+  const enviar = async () => {
+    const f = falta === "__otra" ? otra.trim() : falta;
+    if (!f) return showToast("Elige o escribe la infracción", "error");
+    if (!window.confirm("Se registrará la multa y se enviará el acta por correo al responsable" + (p.confirmacionDueno && p.confirmacionDueno.requerida ? " y al propietario" : "") + ". ¿Continuar?")) return;
+    setEnv(true);
+    const r = await llamar({ accion: "multa_crear", permisoId: p.id, falta: f, gravedad: reinc ? "reincidencia" : grav, nota, fotos });
+    setEnv(false);
+    if (!r.ok) return showToast(r.error || "No se pudo registrar", "error");
+    showToast("Infracción registrada y notificada (" + r.notificados + " correo" + (r.notificados === 1 ? "" : "s") + ")", "success");
+    setAbierto(false); setFalta(""); setOtra(""); setNota(""); setFotos([]); setReinc(false); alGuardar && alGuardar();
+  };
+  return <div style={card}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ fontWeight: 700, flex: 1 }}>⚠️ Infracciones{(p.multas || []).length ? " (" + p.multas.length + ")" : ""}</div>
+      {!abierto && <button style={btn(false, { color: C.err })} onClick={() => setAbierto(true)}>⚠️ Registrar infracción</button>}
+    </div>
+    {(p.multas || []).length > 0 && <div style={{ fontSize: 13, color: C.sub, marginTop: 4 }}>Multas registradas: {p.multas.join(", ")}. Revísalas en la pestaña Multas.</div>}
+    {abierto && <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
+      <label style={{ fontSize: 14 }}>Infracción<select value={falta} onChange={e => elegir(e.target.value)} style={{ display: "block", width: "100%", minHeight: 42, marginTop: 4, borderRadius: 10, border: "1px solid #D0D5DD", padding: "0 10px", fontSize: 14 }}>
+        <option value="">Elige…</option>{opciones.map(o => <option key={o[0]} value={o[0]}>{o[0]} ({o[1].split(":")[0]})</option>)}<option value="__otra">Otra infracción al Reglamento…</option></select></label>
+      {falta === "__otra" && <input value={otra} onChange={e => setOtra(e.target.value)} placeholder="Describe la infracción" style={{ minHeight: 42, borderRadius: 10, border: "1px solid #D0D5DD", padding: "0 10px", fontSize: 14 }} />}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{["leve", "grave", "gravisima"].map(k => <button key={k} type="button" aria-pressed={!reinc && grav === k} onClick={() => { setGrav(k); setReinc(false); }} style={btn(!reinc && grav === k, { minHeight: 36, fontSize: 13 })}>{GRAV[k]}</button>)}
+        <button type="button" aria-pressed={reinc} onClick={() => setReinc(!reinc)} style={btn(reinc, { minHeight: 36, fontSize: 13 })}>{GRAV.reincidencia}</button></div>
+      <textarea value={nota} onChange={e => setNota(e.target.value)} rows={3} placeholder="Qué pasó, cuándo y quién lo constató" style={{ borderRadius: 10, border: "1px solid #D0D5DD", padding: 10, fontSize: 14, fontFamily: "inherit" }} />
+      <label style={{ fontSize: 14 }}>Fotos de evidencia (hasta 4)<input type="file" accept="image/*" multiple onChange={async e => { try { const l = await Promise.all([...e.target.files].slice(0, 4).map(f => leerArchivo(f, "evidencia"))); setFotos(l); } catch (x) { showToast(x.message, "error"); } }} style={{ display: "block", marginTop: 4 }} /></label>
+      {fotos.length > 0 && <div style={{ fontSize: 12, color: C.sub }}>{fotos.length} foto(s) lista(s)</div>}
+      <div style={{ display: "flex", gap: 8 }}><button style={btn(true, { background: C.err })} disabled={env} onClick={enviar}>{env ? "Registrando…" : "Registrar y notificar"}</button><button style={btn(false)} onClick={() => setAbierto(false)}>Cancelar</button></div>
+      <div style={{ fontSize: 12, color: C.sub }}>Se genera un acta con la infracción, la multa, las fotos y el enlace a la declaración firmada. Se envía por correo y queda en Multas por cargar al gasto común.</div>
+    </div>}
+  </div>;
+}
+
 export function PermisosAdmin({ showToast, getIdToken, mob }) {
   const [lista, setLista] = useState(null), [rol, setRol] = useState(""), [err, setErr] = useState("");
+  const [drive, setDrive] = useState({ pendientes: 0, hechos: 0, error: "", corriendo: false }), [generando, setGenerando] = useState(false);
   const [fil, setFil] = useState("recibida"), [abierto, setAbierto] = useState(null), [tab, setTab] = useState("solicitudes");
   const llamar = async b => post(API, { ...b, idToken: await getIdToken() });
   const cargar = async () => { setErr(""); const r = await llamar({ accion: "listar" }); if (!r.ok) { setErr(r.error || "Error"); setLista([]); return; } setLista(r.permisos); setRol(r.rol); };
   useEffect(() => { cargar(); }, []);
+  useEffect(() => { if (rol === "admin") sincronizarDrive(llamar, getIdToken, setDrive); }, [rol]);
+  const generarCopias = async () => { setGenerando(true); const r = await llamar({ accion: "generar_copias" }); setGenerando(false);
+    if (!r.ok) return showToast(r.error || "No se pudo", "error"); showToast(r.generadas ? r.generadas + " copia(s) generada(s)" : "No faltaban copias", "success"); await cargar(); sincronizarDrive(llamar, getIdToken, setDrive); };
   if (!lista) return <div style={card}>Cargando…</div>;
   const n = k => lista.filter(p => p.estado === k).length;
   const pendDueno = p => p.confirmacionDueno && p.confirmacionDueno.requerida && p.confirmacionDueno.estado !== "confirmada";
@@ -328,11 +431,14 @@ export function PermisosAdmin({ showToast, getIdToken, mob }) {
   return <div>
     {err && <div style={{ ...card, background: C.errBg, color: C.err }}>{err}</div>}
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-      {[["solicitudes", "Solicitudes"], ["documentos", "Documentos"]].map(([k, t]) => <button key={k} style={btn(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
+      {[["solicitudes", "Solicitudes"], ["multas", "Multas"], ["documentos", "Documentos"]].map(([k, t]) => <button key={k} style={btn(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
+      <button style={btn(false)} disabled={generando} onClick={generarCopias}>{generando ? "Generando…" : "🗂️ Generar copias faltantes"}</button>
       <button style={btn(false, { marginLeft: "auto" })} onClick={() => { navigator.clipboard && navigator.clipboard.writeText(URL_PUBLICA); showToast("Link para residentes copiado", "success"); }}>🔗 Copiar link para residentes</button>
       <button style={btn(false)} onClick={cargar}>↻</button>
     </div>
-    {tab === "documentos" ? <div style={card}>
+    {(drive.corriendo || drive.error) && <div style={{ ...card, background: drive.error ? C.warnBg : "#EEF4FF", color: drive.error ? C.warn : "#1E3A5F", fontSize: 13 }}>
+      {drive.error ? "☁️ No se pudo guardar en Drive: " + drive.error : "☁️ Guardando copias en Drive (CondoAdmin – Archivo)… " + drive.hechos + " de " + drive.pendientes}</div>}
+    {tab === "multas" ? <ListaMultas llamar={llamar} showToast={showToast} /> : tab === "documentos" ? <div style={card}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Formatos (Drive de com12norte)</div>
       {DOCS.map(([t, id]) => <div key={id} style={{ borderTop: "1px solid " + C.line, padding: "10px 0" }}><a href={"https://drive.google.com/file/d/" + id + "/view?authuser=com12norte@gmail.com"} target="_blank" rel="noreferrer" style={{ color: C.pri, fontWeight: 600 }}>{t}</a></div>)}
       <div style={{ fontSize: 12, color: C.sub, marginTop: 8 }}>Se abren con la cuenta com12norte@gmail.com. Los residentes ya no necesitan los Word: llenan el formulario en el link para residentes.</div>
@@ -403,9 +509,11 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
       </div>
       {!!(p.archivos || []).length && <div style={card}>
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Archivos</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "declaracion" ? "📄 Declaración " + ({ firmada: "firmada", autorizada: "autorizada", rechazada: "rechazada" }[a.etapa] || "") : a.clase === "firma" ? "✍️ Firma" : a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}</button>)}</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{p.archivos.map(a => <button key={a.id} style={btn(false, { minHeight: 36, fontSize: 13 })} onClick={() => ver(a)}>{a.clase === "declaracion" ? "📄 Declaración " + ({ firmada: "firmada", autorizada: "autorizada", rechazada: "rechazada" }[a.etapa] || "") : a.clase === "firma" ? "✍️ Firma" : a.clase === "carnet" ? "🪪 Carnet" : a.clase === "inspeccion_pre" ? "🔍 Insp. previa" : a.clase === "inspeccion_post" ? "🔍 Insp. posterior" : "📷 Foto"} · {a.nombre}{a.drive ? " ☁️" : ""}</button>)}</div>
+        {p.archivos.some(a => a.drive) && <div style={{ fontSize: 12, color: C.sub, marginTop: 6 }}>☁️ = copia guardada en Drive: {p.archivos.filter(a => a.drive).map(a => <a key={a.id} href={a.drive} target="_blank" rel="noreferrer" style={{ color: C.pri, marginRight: 8 }}>{a.nombre.replace(/\.html$/, ".pdf")}</a>)}</div>}
         {vista && <div style={{ marginTop: 10 }}>{vista.cargando ? "Abriendo…" : vista.mime === "application/pdf" ? <a href={"data:application/pdf;base64," + vista.b64} download={vista.nombre} style={{ color: C.pri }}>Descargar {vista.nombre}</a> : <img alt={vista.nombre} src={"data:" + vista.mime + ";base64," + vista.b64} style={{ maxWidth: "100%", borderRadius: 10 }} />}</div>}
       </div>}
+      {p.estado !== "recibida" && p.estado !== "rechazada" && <RegistrarInfraccion p={p} llamar={llamar} showToast={showToast} alGuardar={alGuardar} />}
       {p.tipo === "mudanza" && p.estado !== "recibida" && p.estado !== "rechazada" && <div style={card}>
         <div style={{ fontWeight: 700, marginBottom: 6 }}>Inspección de espacios comunes</div>
         {["pre", "post"].map(m => p.inspeccion && p.inspeccion[m] && <div key={m} style={{ fontSize: 14, padding: "3px 0" }}>{m === "pre" ? "Antes" : "Después"}: <b>{p.inspeccion[m].resultado === "danos" ? "daños detectados" : "sin novedades"}</b> · {fCl(p.inspeccion[m].fecha)}{p.inspeccion[m].nota ? " · " + p.inspeccion[m].nota : ""}</div>)}

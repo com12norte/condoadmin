@@ -438,7 +438,7 @@ export default async function handler(req, res) {
     }
 
     // ── Administración ──
-    if (["listar", "archivo", "actualizar"].includes(accion)) {
+    if (["listar", "archivo", "actualizar", "generar_copias", "pendientes_drive", "marcar_drive", "multas_listar", "multa_estado", "multa_crear"].includes(accion) || (accion === "declaracion" && body.idToken)) {
       const email = await verificarIdToken(body.idToken);
       if (!email) return res.status(401).json({ ok: false, error: "Tu sesión venció. Vuelve a iniciar sesión." });
       const rol = await rolDe(token, email);

@@ -90,7 +90,7 @@ export function PermisosPublico() {
   // Usa el acceso de permisos o, si el residente ya confirmó su correo en CondoAdmin, ese mismo acceso
   const guardada = (() => { for (const k of ["permisos_acceso", "ca_acceso"]) { try { const a = JSON.parse(localStorage.getItem(k) || "null"); if (a && a.email && a.sesion && a.hasta > Date.now()) return a; } catch (e) {} } return null; })();
   const [acc, setAcc] = useState(guardada && guardada.hasta > Date.now() ? guardada : null);
-  const [paso, setPaso] = useState(acc ? "inicio" : "correo");
+  const [paso, setPaso] = useState(acc ? "inicio" : "correo"), [avisoReg, setAvisoReg] = useState("");
   const [email, setEmail] = useState(acc ? acc.email : ""), [codigo, setCodigo] = useState("");
   const [msg, setMsg] = useState(null), [ocup, setOcup] = useState(false);
   const [unidades, setUnidades] = useState([]), [mis, setMis] = useState([]);
@@ -169,11 +169,16 @@ export function PermisosPublico() {
         <div style={{ marginTop: 10 }}><a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{ ...btn(true), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>📇 Ir al Registro de Copropietarios</a></div>
         <div style={{ marginTop: 8, fontSize: 12, color: C.sub }}>Si ya te registraste con otro correo, entra con ese correo. Dudas: com12norte@gmail.com</div></div>}
     </div>
-    {unidades.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
       {[["mudanza", "🚚", "Mudanza", "Entrada o salida de muebles. Indica fecha, horario y empresa."], ["obra", "🛠️", "Arreglo, modificación u obra", "Trabajos en tu unidad: eléctricos, agua, ventanas, piso u otros."]].map(([k, ic, t, d]) =>
-        <button key={k} onClick={() => setPaso(k)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+        <button key={k} onClick={() => unidades.length ? setPaso(k) : setAvisoReg(t)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
           <div style={{ fontSize: 26 }}>{ic}</div><div style={{ fontWeight: 700, fontSize: 16, margin: "6px 0 4px" }}>{t}</div><div style={{ fontSize: 13, color: C.sub }}>{d}</div>
         </button>)}
+    </div>
+    {avisoReg && <div role="alert" style={{ ...card, background: C.errBg, borderColor: "#FDA29B", color: C.err }}>
+      <b>Para solicitar «{avisoReg}» primero debes estar en el Registro de Copropietarios.</b>
+      <div style={{ fontSize: 14, marginTop: 6, color: "#344054" }}>Tu correo <b>{acc.email}</b> no figura en el registro de ninguna unidad. Completa o actualiza el registro de tu unidad con este correo y luego vuelve a pedir el permiso. Si ya te registraste con otro correo, entra con ese.</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{ ...btn(true), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>📇 Ir al Registro de Copropietarios</a><button style={btn(false)} onClick={() => setAvisoReg("")}>Cerrar</button></div>
     </div>}
     <div style={card}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Mis solicitudes</div>

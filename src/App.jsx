@@ -618,6 +618,10 @@ export default function App(){
   const [navOpen,setNavOpen]=useState(false);
 
   const er=session?(viewAs||session.rol):"Residente";
+  // Permisos: lista para el aviso del Inicio y el número del menú (admin ve todo; conserjería solo lo autorizado hoy)
+  const [permisosLista,setPermisosLista]=useState(null);
+  const cargarPermisos=async()=>{ try{ const t=fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""; if(!t) return; const j=await (await fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"listar",idToken:t})})).json(); if(j.ok) setPermisosLista(j.permisos||j.lista||j.data||[]); }catch(_){} };
+  useEffect(()=>{ if(session&&["Administrador","Administrador Edificio","Conserjeria"].includes(session.rol)) cargarPermisos(); },[session,view]);
   const toastT=useRef(null);
   const showToast=(msg,type)=>{clearTimeout(toastT.current);setToast({msg,type:type||"success"});toastT.current=setTimeout(()=>setToast(null),type==="error"?6000:3200);};
   const [dataLoading,setDataLoading]=useState(false);
@@ -783,7 +787,7 @@ export default function App(){
     {id:"tasks",grupo:"Operación",label:"Órdenes de trabajo",icon:"🛠️",badge:nOrdVenc,badgeRed:true,badgeTitle:"Órdenes vencidas sin informe"},
     {id:"misolicitudes",grupo:"Operación",label:"Mis Órdenes",icon:"✅"},{id:"inspections",grupo:"Operación",label:"Novedades",icon:"📝"},{id:"inventory",grupo:"Edificio",label:"Inventario",icon:"📦"},
     {id:"mantencion",grupo:"Edificio",label:"Mantención",icon:"🔧",badge:nMantVenc,badgeRed:true,badgeTitle:"Mantenciones vencidas"},
-    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"permisos",grupo:"Administración",label:"Permisos y formularios",icon:"📝"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
+    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"permisos",badge:(permisosLista||[]).filter(p=>p.estado==="recibida").length,badgeRed:true,badgeTitle:"Solicitudes de permiso por revisar",grupo:"Administración",label:"Permisos y formularios",icon:"📝"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
   ].filter(n=>{
     if(n.id==="config"&&!can(er,"manageConfig")) return false;
     if(n.id==="emails"&&!can(er,"viewEmails")) return false;
@@ -855,7 +859,8 @@ export default function App(){
           <div style={{flex:1,overflowY:"auto",padding:mob?"14px":"24px 28px",paddingBottom:mob&&!usaServidor(session)?80:undefined}}>
             {dataLoading&&<div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",marginBottom:12,background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:8,fontSize:13,color:"#1d4ed8"}}><div style={{width:16,height:16,border:"3px solid #bfdbfe",borderTop:"3px solid #3b82f6",borderRadius:"50%",animation:"spin 1s linear infinite"}}/>Cargando información...<style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></div>}
             {view==="dashboard"&&er==="Residente"&&<ResidenteReqs reqs={reqs} tasks={tasks} session={session} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob}/>}
-            {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&<AccesosRapidos nAbiertas={nAbiertas} nOrdVenc={nOrdVenc} setView={setView} mob={mob}/>}
+            {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&<AccesosRapidos nAbiertas={nAbiertas} nOrdVenc={nOrdVenc} setView={setView} mob={mob} permisos={permisosLista}/>}
+            {view==="dashboard"&&er==="Conserjeria"&&<HoyConserjeria permisos={permisosLista} setView={setView}/>}
             {view==="dashboard"&&er!=="Residente"&&<Dashboard reqs={reqs} tasks={tasks} mant={mant} role={er} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob} deleteTask={deleteTask} deleteReq={deleteReq} setReqs={setReqsDB} showToast={showToast} goList={goList} addEmail={addEmail} session={session}/>}
             {view==="requests"&&<ReqList reqs={reqs} role={er} onOpen={openReq} setReqs={setReqsDB} deleteReq={deleteReq} showToast={showToast} addEmail={addEmail} mob={mob} towers={towers} respList={respList} session={session} tab={listTab} setTab={setListTab}/>}
             {view==="detail"&&selReq&&<ReqDetail req={selReq} reqs={reqs} tasks={tasks} atts={atts} emails={emails} role={er} setReqs={setReqsDB} setTasks={setTasksDB} deleteTask={deleteTask} setAtts={setAtts} addEmail={addEmail} showToast={showToast} onBack={()=>setView(er==="Residente"?"mis_reqs":"requests")} setSelReq={setSelReq} mob={mob} respList={respList} respAssign={respAssign} usuarios={usuarios} session={session}/>}
@@ -3416,9 +3421,22 @@ function ListaRecibos({showToast}){
 }
 
 // Inicio: lo pendiente de las tres áreas, con acceso directo
-function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob}){
-  const [pk,setPk]=useState(null), [ct,setCt]=useState(null);
+const hoyCl=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const esHoyPermiso=p=>{ const h=hoyCl(), d=p.datos||{}; return p.estado==="autorizada"&&(p.tipo==="mudanza"?d.fecha===h:(d.fechaInicio||"")<=h&&h<=(d.fechaTermino||d.fechaInicio||"")); };
+function HoyConserjeria({permisos,setView}){
+  const hoy=(permisos||[]).filter(esHoyPermiso);
+  return(<button onClick={()=>setView("permisos")} style={{width:"100%",textAlign:"left",background:"#fff",border:"1px solid #e2e8f0",borderLeft:"4px solid #7c3aed",borderRadius:10,padding:"12px 14px",cursor:"pointer",marginBottom:14,display:"flex",gap:12,alignItems:"center"}}>
+    <span style={{fontSize:22}}>📅</span><span style={{flex:1}}><span style={{display:"block",fontSize:12,color:"#64748b",fontWeight:600}}>Mudanzas y obras autorizadas hoy</span>
+    <span style={{display:"block",fontSize:22,fontWeight:800,color:"#0f172a"}}>{permisos===null?"…":hoy.length}</span>
+    <span style={{display:"block",fontSize:12,color:"#94a3b8"}}>{hoy.slice(0,4).map(p=>(p.tipo==="mudanza"?"Mudanza ":"Obra ")+p.direccion+" "+p.depto).join(" · ")||"Nada programado"}</span></span><span style={{color:"#94a3b8"}}>›</span></button>);
+}
+function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
+  const [pk,setPk]=useState(null), [ct,setCt]=useState(null), [cp,setCp]=useState(null), [pv,setPv]=useState(null);
+  const nPerm=permisos?permisos.filter(p=>p.estado==="recibida").length:null, nHoy=permisos?permisos.filter(esHoyPermiso).length:null;
   useEffect(()=>{
+    (async()=>{ try{ const r=await cpPost("coprop_listar"); setCp(r.ok?(r.data||[]).filter(x=>x.anio===r.anio&&x.estado==="pendiente_revision").length:"—"); }catch(_){ setCp("—"); } })();
+    (async()=>{ try{ const sn=await getDocs(query(collection(fbDb,"parking_registros"),where("estadoPrestamo","==","activo"))); const lim=new Date(Date.now()+15*864e5).toISOString().slice(0,10);
+      setPv(sn.docs.map(d=>d.data()).filter(x=>x.caduca6m&&x.fechaVencP&&String(x.fechaVencP).slice(0,10)<=lim).length); }catch(_){ setPv("—"); } })();
     (async()=>{ try{ const sn=await getDocs(query(collection(fbDb,"parking_registros"),where("estadoRegistro","==","pendiente"))); setPk(sn.size); }catch(_){ setPk("—"); } })();
     (async()=>{ try{ const t=await fbAuth.currentUser?.getIdToken(); const j=await (await fetch(GAS_EDIFICIO+"?accion=listar&hoja=Controles&clave="+encodeURIComponent(t||""))).json();
       setCt(j.ok?(j.data||[]).filter(x=>x.tipo==="solicitud_ctrl"&&["pendiente","pago_pendiente"].includes(x.estado)).length:"—"); }catch(_){ setCt("—"); } })();
@@ -3431,12 +3449,20 @@ function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob}){
         <span style={{display:"block",fontSize:11,color:"#94a3b8"}}>{sub}</span></span>
       <span style={{color:"#94a3b8"}}>›</span>
     </button>);
-  return(
+  return(<>
+    {nPerm>0&&<div role="alert" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",background:"#FEF3F2",border:"1.5px solid #FDA29B",borderRadius:12,padding:"12px 14px",marginBottom:12}}>
+      <div style={{flex:"1 1 240px",fontWeight:700,color:"#B42318"}}>🔔 {nPerm} solicitud{nPerm===1?"":"es"} de permiso por revisar</div>
+      <button onClick={()=>setView("permisos")} style={{background:"#B42318",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,cursor:"pointer"}}>Revisar</button></div>}
     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:14}}>
       <T ico="📋" tit="Solicitudes abiertas" n={nAbiertas} sub={nOrdVenc?nOrdVenc+" órdenes vencidas":"Ver solicitudes"} color="#3b82f6" ir="requests"/>
       <T ico="🅿️" tit="Parking por visar" n={pk} sub="Registros pendientes" color="#16a34a" ir="parking"/>
       <T ico="📡" tit="Controles por revisar" n={ct} sub="Solicitudes de control" color="#d97706" ir="comprobantes"/>
-    </div>);
+      <T ico="📝" tit="Permisos por revisar" n={nPerm} sub="Mudanzas y obras recibidas" color="#7c3aed" ir="permisos"/>
+      <T ico="📅" tit="Autorizados hoy" n={nHoy} sub="Mudanzas u obras en curso" color="#0891b2" ir="permisos"/>
+      <T ico="👥" tit="Registro por revisar" n={cp} sub="Copropietarios recibidos" color="#1e3a5f" ir="copropietarios"/>
+      <T ico="⌛" tit="Préstamos por vencer" n={pv} sub="Parking, próximos 15 días" color="#b45309" ir="parking"/>
+    </div>
+    </>);
 }
 let volverAlMenu=null; // usuario que vuelve al menú de módulos sin cerrar sesión
 function SitioIntegrado({titulo,url}){

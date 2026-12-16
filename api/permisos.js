@@ -1,4 +1,5 @@
 import nodeCrypto from "node:crypto";
+import { clavesVapid, guardarSuscripcion, enviarPush, ROLES_ADMIN as ROLES_PUSH_ADMIN } from "./_push.js";
 
 const SITE_URL = "https://condoadmin-rouge.vercel.app";
 // Clave para que api/send-email acepte el envío (se deriva de la clave privada; igual en todos los api/)
@@ -326,7 +327,19 @@ export default async function handler(req, res) {
     let body = req.body || {};
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
     const accion = String(body.accion || "");
+    if (accion === "push_clave") return res.status(200).json({ ok: true, clave: clavesVapid().publica });
     const token = await getAccessToken();
+
+    // ── Avisos al celular (administración, comité y conserjería) ──
+    if (accion === "push_suscribir") {
+      const email = await verificarIdToken(body.idToken);
+      if (!email) return res.status(401).json({ ok: false, error: "Tu sesión venció. Vuelve a iniciar sesión." });
+      const rol = await rolDe(token, email);
+      if (![...ROLES_PUSH_ADMIN, "Conserjeria"].includes(rol)) return res.status(403).json({ ok: false, error: "Los avisos al celular están disponibles para administración y conserjería." });
+      if (!(await guardarSuscripcion(token, email, rol, body.sub))) return res.status(400).json({ ok: false, error: "No se pudo activar los avisos en este equipo." });
+      if (body.prueba) await enviarPush(token, [rol], { title: "CondoAdmin", body: "✅ Avisos activados en este equipo." });
+      return res.status(200).json({ ok: true });
+    }
 
     // ── Administración ──
     if (["listar", "archivo", "actualizar"].includes(accion)) {
@@ -462,6 +475,7 @@ export default async function handler(req, res) {
           "\n\nComo propietario, eres responsable de los daños que se puedan causar a los espacios comunes. Si estás de acuerdo, confírmala aquí:\n" +
           SITE_URL + "/api/permisos?confirmar=" + id + "." + firmaConf(id) + "\n\nSi no la reconoces, ignora este correo y avisa a la administración.\n\n— Comunidad Edificio 12 Norte");
       }
+      await enviarPush(token, ROLES_PUSH_ADMIN, { title: "📝 Nueva solicitud de " + (tipo === "mudanza" ? "mudanza" : "obra"), body: direccion + " depto " + depto + " · revísala en Permisos", url: "/?ir=permisos" });
       await enviarCorreo(ADMIN_MAIL, "[Permisos] Nueva solicitud " + id + " · " + direccion + " " + depto, linea + "\n\nCruce: " + ETQ_CRUCE(cruce) + "\n\nRevísala en CondoAdmin → Permisos y formularios.");
       return res.status(200).json({ ok: true, codigo: id, confirmacionDueno: p.confirmacionDueno.estado });
     }

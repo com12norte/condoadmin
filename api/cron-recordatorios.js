@@ -1,4 +1,5 @@
 import nodeCrypto from "node:crypto";
+import { enviarPush } from "./_push.js";
 // api/cron-recordatorios.js
 // ---------------------------------------------------------------------------
 // Envía UN solo correo resumen diario por persona con todas sus órdenes
@@ -187,6 +188,14 @@ export default async function handler(req, res) {
     // Va antes del filtro de hora para que corra cada vez que se ejecuta el cron; es idempotente (marca lo ya avisado).
     let parking = { avisados: 0, vencidos: 0 };
     try { parking = await revisarPrestamosParking(chileDateKey); } catch (e) { console.error("parking:", e); }
+
+    // Aviso diario al celular de conserjería: mudanzas y obras autorizadas para hoy
+    let pushHoy = 0;
+    try {
+      const tk = await getAccessToken();
+      const hoyP = (await fsGet(tk, "permisos")).filter(p => p.estado === "autorizada" && p.datos && (p.tipo === "mudanza" ? p.datos.fecha === chileDateKey : (p.datos.fechaInicio || "") <= chileDateKey && chileDateKey <= (p.datos.fechaTermino || p.datos.fechaInicio || "")));
+      if (hoyP.length) pushHoy = await enviarPush(tk, ["Conserjeria", "Administrador", "Administrador Edificio"], { title: "📅 Hoy: " + hoyP.length + (hoyP.length === 1 ? " trabajo autorizado" : " trabajos autorizados"), body: hoyP.slice(0, 4).map(p => (p.tipo === "mudanza" ? "Mudanza " : "Obra ") + p.direccion + " " + p.depto).join(" · "), url: "/?ir=permisos" });
+    } catch (e) { console.error("push hoy:", e); }
 
     if (chileHour !== 8) {
       return res.status(200).json({ ok: true, skipped: "no son las 8am en Chile", chileHour, parking });

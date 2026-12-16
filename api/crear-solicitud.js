@@ -1,4 +1,5 @@
 import nodeCrypto from "node:crypto";
+import { enviarPush, ROLES_ADMIN as ROLES_PUSH_ADMIN } from "./_push.js";
 
 const SITE_URL = "https://condoadmin-rouge.vercel.app";
 // Clave para que api/send-email acepte el envío (se deriva de la clave privada; igual en todos los api/)
@@ -228,6 +229,7 @@ export default async function handler(req, res) {
       });
       if (r.ok) {
         await avisarAdmins(token, code, doc).catch(e => console.warn("aviso admins", e));
+        await enviarPush(token, [...ROLES_PUSH_ADMIN, "Conserjeria"], { title: (prioridad === "Emergencia" ? "🚨 Emergencia " : "⚠️ Nueva incidencia ") + code, body: doc.unit + " · " + (doc.category || "") + (doc.subcategory ? " / " + doc.subcategory : ""), url: "/?ir=requests" });
         // Confirmación al residente (desde el servidor: el residente no puede usar api/send-email)
         await fetch(`${SITE_URL}/api/send-email`, {
           method: "POST", headers: { "x-clave-interna": CLAVE_INTERNA, "Content-Type": "application/json" },

@@ -290,7 +290,7 @@ ${fotos && fotos.length ? "<h2>Evidencia</h2>" + fotos.map(f => `<img class="fot
 }
 const firmaConf = id => nodeCrypto.createHmac("sha256", sha("permiso-dueno|" + PRIVATE_KEY)).update(String(id)).digest("base64url").slice(0, 32);
 const fechaCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
-const hoyCl = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+const hoyCl = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Santiago" }); // AAAA-MM-DD en hora de Chile (con horario de verano)
 // Reglamento Interno: mudanzas solo sábado 08:30–18:00, una por día, avisadas con 7 días; obras ruidosas L–V 09–13 y 14–18, sáb 10–13
 const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs, y los sábados de 10:00 a 13:00 hrs. Los domingos y festivos no están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.";
 const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones; se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
@@ -303,7 +303,7 @@ function errorMudanza(d) {
   const f = String(d.fecha || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return "Indica la fecha de la mudanza.";
   if (new Date(f + "T12:00:00Z").getUTCDay() !== 6) return "Las mudanzas solo se pueden realizar los sábados.";
-  const min = new Date(Date.now() - 3 * 3600000 + 7 * 86400000).toISOString().slice(0, 10);
+  const min = new Date(Date.parse(hoyCl() + "T12:00:00Z") + 7 * 86400000).toISOString().slice(0, 10);
   if (f < min) return "La mudanza debe solicitarse con al menos 7 días de anticipación.";
   if (!(d.horaDesde >= "08:30" && d.horaHasta <= "18:00" && d.horaDesde < d.horaHasta)) return "El horario permitido para mudanzas es de 08:30 a 18:00 hrs.";
   return "";
@@ -524,7 +524,7 @@ export default async function handler(req, res) {
           falta, gravedad: grav, utm, pesos: utm * UTM_VALOR, utmValor: UTM_VALOR, nota: txt(body.nota, 1500), fecha: ahora, por: email, estado: "pendiente",
           declaracionTxt: "En la declaración de responsabilidad firmada el " + fechaHoraCl(p.acepta && p.acepta.fecha) + " (" + p.codigo + "), el responsable aceptó: " + ((p.acepta && p.acepta.textoDecl) || DECL_TXT[p.tipo] || ""),
           urlDeclaracion: urlVerif(p), notificados: [p.solicitante.email, dueno].filter(Boolean), archivos: g.lista, historial: [{ fecha: ahora, accion: "Infracción registrada", por: email }] };
-        let fotosActa = fotos.reduce((s, f) => s + f.b64.length, 0) < 600000 ? fotos : [];
+        let fotosActa = fotos.reduce((s, f) => s + f.b64.length, 0) < 450000 ? fotos : [];
         const html = actaHTML(m, fotosActa), afid = id + "-acta";
         await fsSet(token, "permisos_archivos/" + afid, { permisoId: p.id, multaId: id, nombre: "Acta_" + id + ".html", mime: "text/html", clase: "acta", b64: Buffer.from(html, "utf8").toString("base64") });
         m.archivos = m.archivos.concat([{ id: afid, nombre: "Acta_" + id + ".html", clase: "acta", mime: "text/html" }]);

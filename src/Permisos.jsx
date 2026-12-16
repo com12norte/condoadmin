@@ -164,14 +164,17 @@ export function PermisosPublico() {
   return marco(<>
     <div style={card}>
       <div style={{ fontSize: 13, color: C.sub }}>Ingresaste como <b>{acc.email}</b></div>
-      {!unidades.length && <div style={{ marginTop: 8, fontSize: 13, color: C.warn }}>Tu correo no figura en el Registro de Copropietarios. Igual puedes solicitar el permiso, pero tendrás que adjuntar la foto de tu carnet y la administración verificará tus datos.</div>}
+      {!unidades.length && <div style={{ marginTop: 10, padding: 12, borderRadius: 10, background: C.errBg, color: C.err, fontSize: 14 }}>
+        <b>Tu correo no está en el Registro de Copropietarios.</b> Para pedir permisos primero debes completar o actualizar el registro de tu unidad con este correo.
+        <div style={{ marginTop: 10 }}><a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{ ...btn(true), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>📇 Ir al Registro de Copropietarios</a></div>
+        <div style={{ marginTop: 8, fontSize: 12, color: C.sub }}>Si ya te registraste con otro correo, entra con ese correo. Dudas: com12norte@gmail.com</div></div>}
     </div>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
+    {unidades.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
       {[["mudanza", "🚚", "Mudanza", "Entrada o salida de muebles. Indica fecha, horario y empresa."], ["obra", "🛠️", "Arreglo, modificación u obra", "Trabajos en tu unidad: eléctricos, agua, ventanas, piso u otros."]].map(([k, ic, t, d]) =>
         <button key={k} onClick={() => setPaso(k)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
           <div style={{ fontSize: 26 }}>{ic}</div><div style={{ fontWeight: 700, fontSize: 16, margin: "6px 0 4px" }}>{t}</div><div style={{ fontSize: 13, color: C.sub }}>{d}</div>
         </button>)}
-    </div>
+    </div>}
     <div style={card}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Mis solicitudes</div>
       {!mis.length ? <div style={{ fontSize: 14, color: C.sub }}>Aún no tienes solicitudes.</div> :
@@ -219,6 +222,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     const r = await post(API, { accion: "crear", email: acc.email, sesion: acc.sesion, tipo, direccion: unidad.direccion, depto: unidad.depto, nombre: nombre.trim(), rut, telefono: tel.trim(), datos: d, acepta: true, archivos: [...fotos, ...carnet, { nombre: "firma.png", mime: "image/png", clase: "firma", b64: firma }] });
     setEnv(false);
     if (r.pideCarnet) { setPideCarnet(true); return setErr(r.error); }
+    if (r.noRegistro) return setErr(r.error + " Registro: https://com12norte.github.io/administracion-edificio/copropietario.html");
     if (!r.ok) return setErr(r.error || "No se pudo enviar.");
     onListo(r);
   };

@@ -34,7 +34,11 @@ const Campo = ({ t, children, ayuda }) => <div style={{ marginBottom: 12 }}><lab
 const fmtRut = v => { const s = String(v || "").toUpperCase().replace(/[^0-9K]/g, "").slice(0, 9); if (s.length < 2) return s; const c = s.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, "."); return c + "-" + s.slice(-1); };
 const fCl = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
 const hoyIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const TIPOS = { mudanza: "Mudanza", obra: "Arreglo, modificación u obra" };
+const TIPOS = { mudanza: "Mudanza", obra: "Arreglo, modificación u obra", servicio: "Instalación de servicios" };
+const ICONO = { mudanza: "🚚", obra: "🛠️", servicio: "📡" };
+const SERVICIOS = [["telecom", "📶 Telecomunicaciones (internet, TV, telefonía)"], ["electricidad", "⚡ Electricidad (medidor, empalme, potencia, cargador)"], ["agua", "💧 Agua (medidor o remarcador)"], ["gas", "🔥 Gas"], ["otro", "Otro"]];
+const ESPACIOS = [["medidores", "Sala de medidores"], ["shaft", "Shaft o ductos"], ["techo", "Techo o azotea"], ["fachada", "Fachada o muros exteriores"], ["estacionamiento", "Estacionamiento"], ["pasillos", "Pasillos y escaleras"]];
+const etq = (arr, lista) => (arr || []).map(k => (lista.find(x => x[0] === k) || [k, k])[1]).join(", ");
 const EST = { recibida: ["Recibida", "#175CD3", "#EFF8FF"], autorizada: ["Autorizada", C.ok, C.okBg], rechazada: ["Rechazada", C.err, C.errBg], terminada: ["Terminada", "#344054", "#F2F4F7"] };
 
 // Foto liviana (máx. ~1400 px, JPEG) en base64; PDF tal cual si es chico
@@ -56,12 +60,21 @@ const leerArchivo = (file, clase) => new Promise((resolve, reject) => {
 });
 
 const HORARIO = {
+  servicio: "Instalaciones: lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs; sábados de 10:00 a 13:00 hrs. Domingos y festivos NO están permitidos. El personal debe identificarse en conserjería al entrar y al salir, usar los ductos existentes y no dejar cables sueltos ni materiales en los espacios comunes.",
   mudanza: "Las mudanzas solo se realizan los SÁBADOS de 08:30 a 18:00 hrs, una por día, y se solicitan con al menos 7 días de anticipación.",
   obra: "Trabajos ruidosos: lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs; sábados de 10:00 a 13:00 hrs. Domingos y festivos NO están permitidos. No se pueden dejar materiales ni escombros, ni trabajar, en los espacios comunes: escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común.",
 };
 // Multas por caso según el Reglamento de Copropiedad (RC 280125) y el Reglamento Interno. UTM de diciembre de 2026: $72.802
 const L = "leve: 1 UTM ($72.802)", G = "grave: 2 UTM ($145.604)", GG = "gravísima: 3 UTM ($218.406)";
 const MULTAS = {
+  servicio: [
+    ["Trabajar fuera del horario permitido o sin identificarse en conserjería", L],
+    ["Dejar cables sueltos, sin fijar o sin rotular en espacios comunes", L],
+    ["No retirar el cable o equipo antiguo reemplazado", L],
+    ["Perforar la fachada, muros o losas comunes sin autorización", G],
+    ["Intervenir medidores, empalmes o cables de otra unidad o de servicios comunes", G],
+    ["Cortar un servicio a otras unidades sin aviso autorizado", G],
+  ],
   obra: [
     ["Trabajos ruidosos fuera del horario permitido", L],
     ["Trabajos ruidosos en domingo o festivo", G],
@@ -81,6 +94,7 @@ const MULTA_NOTA = "La multa se carga al gasto común y se cobra según la UTM d
 const esSabado = f => /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + "T12:00:00Z").getUTCDay() === 6;
 const minMudanza = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 7 * 86400000); return d.toISOString().slice(0, 10); };
 const DECL = {
+  servicio: "Declaro que la instalación se realizará solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que el personal de la empresa se identificará en conserjería al ingresar y retirarse; que se usarán los ductos y canalizaciones existentes y no se perforarán la fachada, los muros ni las losas comunes sin autorización escrita de la administración; que no se intervendrán medidores, empalmes, cajas ni cables de otras unidades ni de los servicios comunes; que el cable nuevo quedará ordenado, fijado y rotulado con el número de la unidad, y que se retirará el cable o equipo antiguo que se reemplace; que no se cortará la luz, el agua ni otro servicio a otras unidades sin aviso previo autorizado; que se dejarán limpios los espacios comunes usados; y que asumo la responsabilidad por cualquier daño que el personal cause a los bienes comunes o a otras unidades. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
   mudanza: "Me comprometo a realizar la mudanza un sábado entre las 08:30 y las 18:00 hrs, a que el camión no ingrese a los estacionamientos, a dejar una garantía de 3 UF para cubrir eventuales daños y, si es una salida, a presentar el salvoconducto. Declaro que asumo la responsabilidad total y económica por cualquier daño, rotura o deterioro que se cause a los bienes comunes (escaleras, descansos, pasillos, paredes, luminarias, puertas, portones, jardines, etc.) durante la mudanza, sea causado por mí, por los residentes o por el personal de la empresa de transporte; que respetaré el horario autorizado y las normas del Reglamento de Copropiedad; y que la administración podrá revisar los espacios comunes antes y después de la mudanza. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
   obra: "Declaro que los trabajos ruidosos se realizarán solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que se ejecutarán conforme a la normativa vigente y al Reglamento de Copropiedad; que no se intervendrán elementos estructurales ni bienes comunes sin autorización; que el ingreso y retiro de materiales, herramientas y escombros se hará protegiendo escaleras, descansos, pasillos, puertas y accesos, y que cualquier daño que se cause a los espacios comunes durante ese traslado será de mi cargo; que no dejaré materiales ni escombros, ni se trabajará, en los espacios comunes (escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común); que asumo la responsabilidad por los daños que se causen a los bienes comunes o a otras unidades; y que mantendré limpios los espacios comunes y retiraré los escombros por mi cuenta. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
 };
@@ -159,7 +173,7 @@ export function PermisosPublico() {
       <button style={btn(true)} onClick={() => { setHecho(null); setPaso("inicio"); cargar(acc); }}>Volver</button>
     </div>);
 
-  if (paso === "mudanza" || paso === "obra") return marco(<FormPermiso tipo={paso} acc={acc} unidades={unidades} onVolver={() => setPaso("inicio")} onListo={r => { setHecho(r); }} />);
+  if (paso === "mudanza" || paso === "obra" || paso === "servicio") return marco(<FormPermiso tipo={paso} acc={acc} unidades={unidades} onVolver={() => setPaso("inicio")} onListo={r => { setHecho(r); }} />);
 
   return marco(<>
     <div style={card}>
@@ -170,7 +184,7 @@ export function PermisosPublico() {
         <div style={{ marginTop: 8, fontSize: 12, color: C.sub }}>Si ya te registraste con otro correo, entra con ese correo. Dudas: com12norte@gmail.com</div></div>}
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
-      {[["mudanza", "🚚", "Mudanza", "Entrada o salida de muebles. Indica fecha, horario y empresa."], ["obra", "🛠️", "Arreglo, modificación u obra", "Trabajos en tu unidad: eléctricos, agua, ventanas, piso u otros."]].map(([k, ic, t, d]) =>
+      {[["mudanza", "🚚", "Mudanza", "Entrada o salida de muebles. Indica fecha, horario y empresa."], ["obra", "🛠️", "Arreglo, modificación u obra", "Trabajos en tu unidad: eléctricos, agua, ventanas, piso u otros."], ["servicio", "📡", "Instalación de servicios", "Internet, TV, telefonía, luz, agua o gas: empresa, técnicos y horario."]].map(([k, ic, t, d]) =>
         <button key={k} onClick={() => unidades.length ? setPaso(k) : setAvisoReg(t)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
           <div style={{ fontSize: 26 }}>{ic}</div><div style={{ fontWeight: 700, fontSize: 16, margin: "6px 0 4px" }}>{t}</div><div style={{ fontSize: 13, color: C.sub }}>{d}</div>
         </button>)}
@@ -197,7 +211,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
   const [u, setU] = useState(unidades.length === 1 ? 0 : -1);
   const [dir, setDir] = useState(""), [dep, setDep] = useState("");
   const [nombre, setNombre] = useState(""), [rut, setRut] = useState(""), [tel, setTel] = useState("");
-  const [d, setD] = useState(tipo === "mudanza" ? { movimiento: "entrada", fecha: "", horaDesde: "08:30", horaHasta: "13:00", empresa: "", residenteNombre: "", relacion: "", bodega: "", estacionamiento: "", notas: "" }
+  const [d, setD] = useState(tipo === "servicio" ? { servicios: [], detalle: "", empresa: "", orden: "", tecnicos: "", patente: "", fechaInicio: "", fechaTermino: "", horaDesde: "09:00", horaHasta: "13:00", espacios: [], perforaciones: "", cableComun: "", retiro: "", corte: "", descripcion: "" } : tipo === "mudanza" ? { movimiento: "entrada", fecha: "", horaDesde: "08:30", horaHasta: "13:00", empresa: "", residenteNombre: "", relacion: "", bodega: "", estacionamiento: "", notas: "" }
     : { calidad: "", afectaComun: "", afectaVecinos: "", descripcion: "", fechaInicio: "", fechaTermino: "", ejecutor: "", especialidades: { electrica: "", agua: "", ventanas: "", piso: "", otros: "" } });
   const [detalle, setDetalle] = useState(false);
   const [fotos, setFotos] = useState([]), [carnet, setCarnet] = useState([]);
@@ -220,6 +234,13 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     if (!unidad.direccion || !unidad.depto) return setErr("Indica la unidad.");
     if (!nombre.trim() || rut.replace(/[^0-9K]/gi, "").length < 7) return setErr("Completa tu nombre y RUT.");
     if (tipo === "mudanza" && (!d.fecha || errFecha)) return setErr(errFecha || "Indica la fecha de la mudanza.");
+    if (tipo === "servicio") {
+      if (!d.servicios.length) return setErr("Marca qué servicio se instalará.");
+      if (!d.empresa.trim() || !d.tecnicos.trim()) return setErr("Indica la empresa y el personal que ingresará.");
+      if (!d.fechaInicio || !d.fechaTermino || d.fechaTermino < d.fechaInicio) return setErr("Revisa las fechas de la instalación.");
+      if (!(d.horaDesde < d.horaHasta)) return setErr("Revisa el horario de la instalación.");
+      if (!d.perforaciones || !d.cableComun || !d.retiro || !d.corte) return setErr("Responde las preguntas sí/no.");
+    }
     if (!acepta) return setErr("Debes aceptar la declaración de responsabilidad.");
     if (!firma) return setErr("Firma la declaración en el recuadro.");
     if (pideCarnet && carnet.length < 1) return setErr("Adjunta la foto de tu carnet por ambos lados.");
@@ -238,7 +259,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
   return <>
     <button style={btn(false, { marginBottom: 12 })} onClick={onVolver}>← Volver</button>
     <div style={card}>
-      <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>{tipo === "mudanza" ? "🚚 Solicitud de mudanza" : "🛠️ Arreglo, modificación u obra"}</h2>
+      <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>{ICONO[tipo] + " " + (tipo === "mudanza" ? "Solicitud de mudanza" : TIPOS[tipo])}</h2>
       <Campo t="Unidad">
         {unidades.length ? <select style={inp} value={u} onChange={e => setU(+e.target.value)}><option value={-1}>— Elige tu unidad —</option>{unidades.map((x, i) => <option key={i} value={i}>{x.direccion} · {x.depto} ({x.rol})</option>)}</select>
           : <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}><input style={inp} placeholder="Dirección (ej. 12 Norte 1052)" value={dir} onChange={e => setDir(e.target.value)} /><input style={inp} placeholder="Depto (ej. A1)" value={dep} onChange={e => setDep(e.target.value.toUpperCase())} /></div>}
@@ -258,7 +279,31 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
       <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13, color: "#1D2939" }}>{MULTAS[tipo].map(([t, m]) => <li key={t} style={{ marginBottom: 3 }}>{t}: <b style={{ color: C.err }}>{m}</b></li>)}</ul>
       <div style={{ fontSize: 12, color: C.sub, marginTop: 4 }}>{MULTA_NOTA}</div>
     </div>
-    {tipo === "mudanza" ? <div style={card}>
+    {tipo === "servicio" ? <div style={card}>
+      <Campo t="¿Qué servicio se instalará? (puedes marcar más de uno)"><div style={{ display: "grid", gap: 6 }}>{SERVICIOS.map(([k, tt]) => <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}><input type="checkbox" checked={d.servicios.includes(k)} onChange={e => s("servicios", e.target.checked ? [...d.servicios, k] : d.servicios.filter(x => x !== k))} /> {tt}</label>)}</div></Campo>
+      <Campo t="Detalle (ej. fibra óptica 600 Mb, aumento de potencia, remarcador)"><input style={inp} value={d.detalle} onChange={e => s("detalle", e.target.value)} /></Campo>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: "0 12px" }}>
+        <Campo t="Empresa"><input style={inp} value={d.empresa} onChange={e => s("empresa", e.target.value)} placeholder="Movistar, Entel, Chilquinta, Esval…" /></Campo>
+        <Campo t="N° de orden o visita (si lo tienes)"><input style={inp} value={d.orden} onChange={e => s("orden", e.target.value)} /></Campo>
+      </div>
+      <Campo t="Personal que ingresará a la torre" ayuda="Nombre de cada técnico (y RUT si lo tienes). Se informa a conserjería y a los vecinos de tu torre."><textarea style={{ ...inp, minHeight: 60 }} value={d.tecnicos} onChange={e => s("tecnicos", e.target.value)} placeholder="Ej.: Juan Soto, técnico Movistar" /></Campo>
+      <Campo t="Patente del vehículo (opcional)"><input style={inp} value={d.patente} onChange={e => s("patente", e.target.value.toUpperCase())} /></Campo>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: "0 12px" }}>
+        <Campo t="Desde el día"><input style={inp} type="date" value={d.fechaInicio} onChange={e => s("fechaInicio", e.target.value)} /></Campo>
+        <Campo t="Hasta el día"><input style={inp} type="date" min={d.fechaInicio} value={d.fechaTermino} onChange={e => s("fechaTermino", e.target.value)} /></Campo>
+        <Campo t="Hora de ingreso"><input style={inp} type="time" min="09:00" max="18:00" value={d.horaDesde} onChange={e => s("horaDesde", e.target.value)} /></Campo>
+        <Campo t="Hora de salida"><input style={inp} type="time" min="09:00" max="18:00" value={d.horaHasta} onChange={e => s("horaHasta", e.target.value)} /></Campo>
+      </div>
+      <Campo t="Espacios comunes que necesitará usar"><div style={{ display: "grid", gap: 6 }}>{ESPACIOS.map(([k, tt]) => <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}><input type="checkbox" checked={d.espacios.includes(k)} onChange={e => s("espacios", e.target.checked ? [...d.espacios, k] : d.espacios.filter(x => x !== k))} /> {tt}</label>)}</div></Campo>
+      <Campo t="¿Habrá perforaciones?">{sino("perforaciones")}</Campo>
+      <Campo t="¿Se pasará cable nuevo por espacios comunes?">{sino("cableComun")}</Campo>
+      <Campo t="¿Se retira una instalación antigua?">{sino("retiro")}</Campo>
+      <Campo t="¿Será necesario cortar la luz, el agua u otro servicio a otras unidades?">{sino("corte")}</Campo>
+      <Campo t="Comentarios (opcional)"><textarea style={{ ...inp, minHeight: 70 }} value={d.descripcion} onChange={e => s("descripcion", e.target.value)} placeholder="Dónde irá la instalación, por dónde pasará el cable, etc." /></Campo>
+      <Campo t="Fotos (orden de trabajo o lugar de la instalación, hasta 4)" ayuda="Se achican automáticamente.">
+        <input type="file" accept="image/*" multiple onChange={e => { agregar(e.target.files, "foto", setFotos, 4); e.target.value = ""; }} />{thumbs(fotos, setFotos)}
+      </Campo>
+    </div> : tipo === "mudanza" ? <div style={card}>
       <Campo t="Tipo de movimiento"><div style={{ display: "flex", gap: 8 }}>{[["entrada", "Entrada (llega)"], ["salida", "Salida (se va)"]].map(([k, t]) => <button type="button" key={k} aria-pressed={d.movimiento === k} onClick={() => s("movimiento", k)} style={btn(d.movimiento === k)}>{t}</button>)}</div></Campo>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "0 12px" }}>
         <Campo t="Fecha (sábado)"><input style={inp} type="date" min={minMudanza()} value={d.fecha} onChange={e => s("fecha", e.target.value)} /></Campo>
@@ -431,8 +476,9 @@ export function PermisosAdmin({ showToast, getIdToken, mob }) {
   if (rol === "conserje") return <div>
     <div style={card}><div style={{ fontWeight: 700, fontSize: 16 }}>Autorizadas para hoy ({fCl(hoyIso())})</div><div style={{ fontSize: 13, color: C.sub }}>Mudanzas y trabajos que la administración autorizó para hoy.</div></div>
     {!lista.length ? <div style={card}>No hay mudanzas ni trabajos autorizados para hoy.</div> : lista.map(p => <div key={p.id} style={card}>
-      <b>{p.tipo === "mudanza" ? "🚚 Mudanza " + (p.datos.movimiento === "salida" ? "(salida)" : "(entrada)") : "🛠️ Trabajo"}</b> · {p.direccion} {p.depto}
-      <div style={{ fontSize: 14, marginTop: 4 }}>{p.solicitante.nombre}{p.tipo === "mudanza" ? " · " + p.datos.horaDesde + "–" + p.datos.horaHasta + " hrs" + (p.datos.empresa ? " · " + p.datos.empresa : "") : " · " + (p.datos.ejecutor || "") + " · hasta " + fCl(p.datos.fechaTermino)}</div>
+      <b>{p.tipo === "mudanza" ? "🚚 Mudanza " + (p.datos.movimiento === "salida" ? "(salida)" : "(entrada)") : p.tipo === "servicio" ? "📡 Instalación de servicios" : "🛠️ Trabajo"}</b> · {p.direccion} {p.depto}
+      {p.tipo === "servicio" ? <div style={{ fontSize: 14, marginTop: 4 }}><b>{p.datos.empresa}</b> · {p.datos.horaDesde}–{p.datos.horaHasta} hrs{p.datos.patente ? " · vehículo " + p.datos.patente : ""}<div>Personal: {p.datos.tecnicos}</div>{(p.datos.espacios || []).length > 0 && <div style={{ color: C.sub }}>Usará: {etq(p.datos.espacios, ESPACIOS)}</div>}</div> :
+      <div style={{ fontSize: 14, marginTop: 4 }}>{p.solicitante.nombre}{p.tipo === "mudanza" ? " · " + p.datos.horaDesde + "–" + p.datos.horaHasta + " hrs" + (p.datos.empresa ? " · " + p.datos.empresa : "") : " · " + (p.datos.ejecutor || "") + " · hasta " + fCl(p.datos.fechaTermino)}</div>}
     </div>)}
   </div>;
 
@@ -459,7 +505,7 @@ export function PermisosAdmin({ showToast, getIdToken, mob }) {
       {!vis.length ? <div style={{ ...card, color: C.sub, textAlign: "center" }}>No hay solicitudes en esta vista.</div> :
         <div style={{ ...card, padding: 0, overflow: "hidden" }}>{vis.map((p, i) => <div key={p.id} onClick={() => setAbierto(p.id)} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "12px 14px", borderTop: i ? "1px solid " + C.line : 0, cursor: "pointer" }}>
           <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-            <div style={{ fontWeight: 600 }}>{p.tipo === "mudanza" ? "🚚" : "🛠️"} {p.direccion} · {p.depto} <span style={{ fontWeight: 400, color: C.sub }}>· {p.solicitante.nombre}</span></div>
+            <div style={{ fontWeight: 600 }}>{ICONO[p.tipo] || "🛠️"} {p.direccion} · {p.depto} <span style={{ fontWeight: 400, color: C.sub }}>· {p.solicitante.nombre}</span></div>
             <div style={{ fontSize: 12, color: C.sub }}>{p.codigo} · {p.tipo === "mudanza" ? fCl(p.datos.fecha) + " " + p.datos.horaDesde + "–" + p.datos.horaHasta : fCl(p.datos.fechaInicio) + " al " + fCl(p.datos.fechaTermino)}</div>
           </div>
           {p.cruce && p.cruce.identidad === "verificada" ? <span style={chip(C.ok, C.okBg)}>✅ Identidad</span> : <span style={chip(C.warn, C.warnBg)}>⚠️ Identidad por verificar</span>}
@@ -508,6 +554,13 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
           {fila("Fecha y horario", fCl(d.fecha) + " · " + d.horaDesde + " a " + d.horaHasta + " hrs")}
           {fila("Empresa", d.empresa)}{fila("Residente que se muda", d.residenteNombre)}{fila("Relación", d.relacion)}
           {fila("Bodega / estac.", [d.bodega, d.estacionamiento].filter(Boolean).join(" / "))}{fila("Comentarios", d.notas)}
+        </> : p.tipo === "servicio" ? <>
+          {fila("Servicio", etq(d.servicios, SERVICIOS) + (d.detalle ? " · " + d.detalle : ""))}{fila("Empresa", d.empresa + (d.orden ? " · orden " + d.orden : ""))}
+          {fila("Personal que ingresa", d.tecnicos)}{fila("Vehículo", d.patente)}
+          {fila("Fechas y horario", fCl(d.fechaInicio) + " al " + fCl(d.fechaTermino) + " · " + d.horaDesde + " a " + d.horaHasta + " hrs")}
+          {fila("Espacios comunes", etq(d.espacios, ESPACIOS) || "Ninguno")}
+          {fila("Perforaciones", d.perforaciones === "si" ? "Sí" : "No")}{fila("Cable por espacios comunes", d.cableComun === "si" ? "Sí" : "No")}
+          {fila("Retira instalación antigua", d.retiro === "si" ? "Sí" : "No")}{fila("Corta servicio a otras unidades", d.corte === "si" ? "⚠️ Sí" : "No")}{fila("Comentarios", d.descripcion)}
         </> : <>
           {fila("Calidad", d.calidad)}{fila("Afecta espacio común", d.afectaComun === "si" ? "Sí" : "No")}{fila("Afecta a vecinos", d.afectaVecinos === "si" ? "Sí" : "No")}
           {fila("Fechas", fCl(d.fechaInicio) + " al " + fCl(d.fechaTermino))}{fila("Ejecutor", d.ejecutor)}{fila("Descripción", d.descripcion)}
@@ -545,7 +598,7 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
           {p.estado !== "recibida" && <button style={btn(false)} disabled={ocup} onClick={() => guardar({ estado: "recibida", motivo })}>Volver a revisión</button>}
         </div>
         {p.acuse && <div style={{ fontSize: 13, color: C.ok, marginTop: 8 }}>✓ Recibo acusado el {fCl(p.acuse.fecha)}</div>}
-        {p.tipo === "obra" && p.estado === "recibida" && !p.avisoTorres && <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, marginTop: 8 }}><input type="checkbox" checked={avisar} onChange={e => setAvisar(e.target.checked)} /> Al autorizar, avisar por correo a la torre de la unidad y a su torre vecina</label>}
+        {(p.tipo === "obra" || p.tipo === "servicio") && p.estado === "recibida" && !p.avisoTorres && <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, marginTop: 8 }}><input type="checkbox" checked={avisar} onChange={e => setAvisar(e.target.checked)} /> {p.tipo === "servicio" ? "Al autorizar, avisar a la torre de la unidad qué personal ingresará y en qué horario" + (d.corte === "si" || (d.espacios || []).some(x => x === "fachada" || x === "techo") ? " (también a la torre vecina, por corte de servicio o trabajos en fachada o techo)" : "") : "Al autorizar, avisar por correo a la torre de la unidad y a su torre vecina"}</label>}
         {p.avisoTorres && <div style={{ fontSize: 13, color: C.ok, marginTop: 8 }}>✓ Aviso enviado a torres {(p.avisoTorres.torres || []).join(" y ")} ({p.avisoTorres.enviados} correos)</div>}
         <div style={{ fontSize: 12, color: C.sub, marginTop: 8 }}>Al cambiar el estado, el residente recibe un correo con el comentario.</div>
       </div>

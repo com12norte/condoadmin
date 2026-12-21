@@ -4,6 +4,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, dele
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { ParkingAdmin } from "./Parking.jsx";
 import { PermisosAdmin } from "./Permisos.jsx";
+import { CobranzaAdmin, CobranzaHoy } from "./Cobranza.jsx";
 import QRCode from "qrcode";
 import readXlsxFile from "read-excel-file";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -787,7 +788,7 @@ export default function App(){
     {id:"tasks",grupo:"Operación",label:"Órdenes de trabajo",icon:"🛠️",badge:nOrdVenc,badgeRed:true,badgeTitle:"Órdenes vencidas sin informe"},
     {id:"misolicitudes",grupo:"Operación",label:"Mis Órdenes",icon:"✅"},{id:"inspections",grupo:"Operación",label:"Novedades",icon:"📝"},{id:"inventory",grupo:"Edificio",label:"Inventario",icon:"📦"},
     {id:"mantencion",grupo:"Edificio",label:"Mantención",icon:"🔧",badge:nMantVenc,badgeRed:true,badgeTitle:"Mantenciones vencidas"},
-    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"permisos",badge:(permisosLista||[]).filter(p=>p.estado==="recibida").length,badgeRed:true,badgeTitle:"Solicitudes de permiso por revisar",grupo:"Administración",label:"Permisos y formularios",icon:"📝"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
+    {id:"emails",grupo:"Sistema",label:"Correos enviados",icon:"✉️"},{id:"emergencia",grupo:"Edificio",label:"Plan de emergencia",icon:"🆘"},{id:"comprobantes",grupo:"Administración",label:"Comprobantes y controles",icon:"🧾"},{id:"parking",grupo:"Administración",label:"Parking",icon:"🅿️"},{id:"copropietarios",grupo:"Administración",label:"Registro de copropietarios",icon:"👥"},{id:"permisos",badge:(permisosLista||[]).filter(p=>p.estado==="recibida").length,badgeRed:true,badgeTitle:"Solicitudes de permiso por revisar",grupo:"Administración",label:"Permisos y formularios",icon:"📝"},{id:"cobranza",grupo:"Administración",label:"Cobranza",icon:"💰"},{id:"reports",grupo:"Sistema",label:"Reportes",icon:"📊"},{id:"config",grupo:"Sistema",label:"Configuración",icon:"⚙️"},
   ].filter(n=>{
     if(n.id==="config"&&!can(er,"manageConfig")) return false;
     if(n.id==="emails"&&!can(er,"viewEmails")) return false;
@@ -804,6 +805,7 @@ export default function App(){
     if(n.id==="emergencia"&&!["Administrador","Administrador Edificio","Comite","Conserjeria"].includes(er)) return false;
     if((n.id==="comprobantes"||n.id==="parking"||n.id==="copropietarios")&&!["Administrador","Administrador Edificio"].includes(er)) return false;
     if(n.id==="permisos"&&!["Administrador","Administrador Edificio","Conserjeria"].includes(er)) return false;
+    if(n.id==="cobranza"&&!["Administrador","Administrador Edificio","Conserjeria","Comite"].includes(er)) return false;
     return true;
   });
 
@@ -861,6 +863,7 @@ export default function App(){
             {view==="dashboard"&&er==="Residente"&&<ResidenteReqs reqs={reqs} tasks={tasks} session={session} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob}/>}
             {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&<AccesosRapidos nAbiertas={nAbiertas} nOrdVenc={nOrdVenc} setView={setView} mob={mob} permisos={permisosLista}/>}
             {view==="dashboard"&&er==="Conserjeria"&&<HoyConserjeria permisos={permisosLista} setView={setView}/>}
+            {view==="dashboard"&&["Administrador","Administrador Edificio","Conserjeria","Comite"].includes(er)&&!viewAs&&<CobranzaHoy setView={setView} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="dashboard"&&er!=="Residente"&&<Dashboard reqs={reqs} tasks={tasks} mant={mant} role={er} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob} deleteTask={deleteTask} deleteReq={deleteReq} setReqs={setReqsDB} showToast={showToast} goList={goList} addEmail={addEmail} session={session}/>}
             {view==="requests"&&<ReqList reqs={reqs} role={er} onOpen={openReq} setReqs={setReqsDB} deleteReq={deleteReq} showToast={showToast} addEmail={addEmail} mob={mob} towers={towers} respList={respList} session={session} tab={listTab} setTab={setListTab}/>}
             {view==="detail"&&selReq&&<ReqDetail req={selReq} reqs={reqs} tasks={tasks} atts={atts} emails={emails} role={er} setReqs={setReqsDB} setTasks={setTasksDB} deleteTask={deleteTask} setAtts={setAtts} addEmail={addEmail} showToast={showToast} onBack={()=>setView(er==="Residente"?"mis_reqs":"requests")} setSelReq={setSelReq} mob={mob} respList={respList} respAssign={respAssign} usuarios={usuarios} session={session}/>}
@@ -875,6 +878,7 @@ export default function App(){
             {view==="emergencia"&&<EmergenciaView role={er} showToast={showToast} mob={mob} towers={towers}/>}
             {view==="comprobantes"&&<ComprobantesView showToast={showToast} mob={mob}/>}
             {view==="copropietarios"&&<CopropietariosView showToast={showToast} mob={mob}/>}
+            {view==="cobranza"&&<CobranzaAdmin showToast={showToast} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="permisos"&&<PermisosAdmin showToast={showToast} mob={mob} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="parking"&&<ParkingAdmin obtenerToken={()=>fbAuth.currentUser?.getIdToken()} email={fbAuth.currentUser?.email||""}/>}
             {view==="reports"&&<Reports reqs={reqs} tasks={tasks} inventory={inventory} mob={mob}/>}
@@ -2396,7 +2400,7 @@ function EvidModal({type,requestId,role,atts,setAtts,showToast,onClose,taskId,se
 const MOTIVOS_SIN_ORDEN=["Consulta respondida","Duplicada","Corresponde a un tercero (Esval, Chilquinta, municipalidad…)","Resuelta en el momento (sin orden)","Otro"];
 // Comprobantes (sitio del edificio) y Parking, abiertos dentro de CondoAdmin con la misma sesión:
 // se les envía el token del usuario y lo validan contra su rol en CondoAdmin. No vuelven a pedir clave.
-let vistaInicial=(()=>{ try{ const v=new URLSearchParams(window.location.search).get("ir"); return ["permisos","requests","copropietarios","parking","tasks"].includes(v)?v:null; }catch(_){ return null; } })();
+let vistaInicial=(()=>{ try{ const v=new URLSearchParams(window.location.search).get("ir"); return ["permisos","requests","copropietarios","parking","tasks","cobranza"].includes(v)?v:null; }catch(_){ return null; } })();
 const GAS_EDIFICIO="https://script.google.com/macros/s/AKfycbxKRCFQItt75ZYhqNVhY4y691BYD62uV8wSOxfC3RFN8KJvdNJS_1TbvP-72GXpIAUV/exec";
 // ── Comprobantes (recibos, pagos, controles) ───────────────────────────────
 // Los datos y los PDF los maneja el código de Google del edificio; CondoAdmin le manda la sesión del usuario.

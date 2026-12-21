@@ -148,7 +148,11 @@ function expandir(v) {
 
 const ADMIN_MAIL = "com12norte@gmail.com";
 const ROLES_ADMIN = ["Administrador", "Administrador Edificio"];
-const TIPOS = { mudanza: "Mudanza", obra: "Arreglo, modificación u obra" };
+const TIPOS = { mudanza: "Mudanza", obra: "Arreglo, modificación u obra", servicio: "Instalación de servicios" };
+const SERVICIOS = { telecom: "Telecomunicaciones (internet, TV, telefonía)", electricidad: "Electricidad (medidor, empalme, potencia, cargador)", agua: "Agua (medidor o remarcador)", gas: "Gas", otro: "Otro" };
+const ESPACIOS = { medidores: "Sala de medidores", shaft: "Shaft o ductos", techo: "Techo o azotea", fachada: "Fachada o muros exteriores", estacionamiento: "Estacionamiento", pasillos: "Pasillos y escaleras" };
+const siNo = v => v === "si" ? "Sí" : v === "no" ? "No" : "—";
+const etiquetas = (arr, mapa) => (Array.isArray(arr) ? arr : []).map(k => mapa[k] || k).join(", ");
 const MAX_ARCH = 8, MAX_B64 = 950000, MAX_TOTAL = 3600000;
 
 const campo = (r, k) => (r && r[k] !== undefined ? r[k] : r && r.datos && r.datos[k] !== undefined ? r.datos[k] : undefined);
@@ -169,12 +173,18 @@ function correosTorres(lista, torres) {
   return [...s];
 }
 async function avisarTorres(token, p) {
-  const t = torreDe(p.direccion), torres = [t, TORRES_PAR[t]].filter(Boolean);
+  const d = p.datos || {}, t = torreDe(p.direccion), serv = p.tipo === "servicio";
+  const vecina = !serv || d.corte === "si" || (d.espacios || []).some(e => e === "fachada" || e === "techo");
+  const torres = [t, vecina ? TORRES_PAR[t] : ""].filter(Boolean);
   if (!torres.length) return { torres, enviados: 0 };
   const mails = correosTorres(await listarTodo(token, "copropietarios"), torres);
-  const d = p.datos || {};
-  const asunto = "[Edificio 12 Norte] Aviso de trabajos en " + p.direccion + " depto " + p.depto;
-  const cuerpo = "Estimados vecinos:\n\nLes informamos que la administración autorizó trabajos en la unidad " + p.direccion + " depto " + p.depto + ".\n\n" +
+  const asunto = serv ? "[Edificio 12 Norte] Ingreso de técnicos: instalación en " + p.direccion + " depto " + p.depto : "[Edificio 12 Norte] Aviso de trabajos en " + p.direccion + " depto " + p.depto;
+  const cuerpo = serv ? "Estimados vecinos:\n\nLes informamos que la administración autorizó una instalación de servicios en la unidad " + p.direccion + " depto " + p.depto + ". Ingresará a la torre el siguiente personal:\n\n" +
+    "Empresa: " + d.empresa + "\nServicio: " + etiquetas(d.servicios, SERVICIOS) + (d.detalle ? " (" + d.detalle + ")" : "") + "\nPersonal: " + d.tecnicos + (d.patente ? "\nVehículo: " + d.patente : "") +
+    "\nDías: " + fechaCl(d.fechaInicio) + (d.fechaTermino && d.fechaTermino !== d.fechaInicio ? " al " + fechaCl(d.fechaTermino) : "") + "\nHorario: de " + d.horaDesde + " a " + d.horaHasta + " hrs" +
+    (etiquetas(d.espacios, ESPACIOS) ? "\nEspacios comunes que usarán: " + etiquetas(d.espacios, ESPACIOS) : "") + (d.corte === "si" ? "\n\n⚠️ Puede haber un corte breve de servicio durante la instalación." : "") +
+    "\n\nEl personal debe identificarse en conserjería. Si ven a alguien de la empresa fuera de ese horario o algún problema, avísennos a " + ADMIN_MAIL + ".\n\n— Administración y Comité, Comunidad Edificio 12 Norte" :
+    "Estimados vecinos:\n\nLes informamos que la administración autorizó trabajos en la unidad " + p.direccion + " depto " + p.depto + ".\n\n" +
     "Trabajo: " + (txt(d.descripcion, 300) || TIPOS[p.tipo]) + "\nFechas: " + (d.fechaInicio ? fechaCl(d.fechaInicio) : "—") + " al " + (d.fechaTermino ? fechaCl(d.fechaTermino) : "—") +
     "\n\n" + HORARIO_OBRA + "\n\nSi notan ruidos fuera de horario o materiales en escaleras o pasillos, avísennos a " + ADMIN_MAIL + ".\n\nGracias por su comprensión.\n— Administración y Comité, Comunidad Edificio 12 Norte";
   let enviados = 0;
@@ -210,6 +220,7 @@ async function enviarCorreo(to, subject, body) {
 const DECL_TXT = {
   mudanza: "Me comprometo a realizar la mudanza un sábado entre las 08:30 y las 18:00 hrs, a que el camión no ingrese a los estacionamientos, a dejar una garantía de 3 UF para cubrir eventuales daños y, si es una salida, a presentar el salvoconducto. Declaro que asumo la responsabilidad total y económica por cualquier daño, rotura o deterioro que se cause a los bienes comunes (escaleras, descansos, pasillos, paredes, luminarias, puertas, portones, jardines, etc.) durante la mudanza, sea causado por mí, por los residentes o por el personal de la empresa de transporte; que respetaré el horario autorizado y las normas del Reglamento de Copropiedad; y que la administración podrá revisar los espacios comunes antes y después de la mudanza. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
   obra: "Declaro que los trabajos ruidosos se realizarán solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que se ejecutarán conforme a la normativa vigente y al Reglamento de Copropiedad; que no se intervendrán elementos estructurales ni bienes comunes sin autorización; que el ingreso y retiro de materiales, herramientas y escombros se hará protegiendo escaleras, descansos, pasillos, puertas y accesos, y que cualquier daño que se cause a los espacios comunes durante ese traslado será de mi cargo; que no dejaré materiales ni escombros, ni se trabajará, en los espacios comunes (escaleras, descansos, pasillos, salida de los departamentos, patios, estacionamientos ni ninguna otra zona común); que asumo la responsabilidad por los daños que se causen a los bienes comunes o a otras unidades; y que mantendré limpios los espacios comunes y retiraré los escombros por mi cuenta. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
+  servicio: "Declaro que la instalación se realizará solo de lunes a viernes de 09:00 a 13:00 y de 14:00 a 18:00 hrs y los sábados de 10:00 a 13:00 hrs, nunca domingos ni festivos; que el personal de la empresa se identificará en conserjería al ingresar y retirarse; que se usarán los ductos y canalizaciones existentes y no se perforarán la fachada, los muros ni las losas comunes sin autorización escrita de la administración; que no se intervendrán medidores, empalmes, cajas ni cables de otras unidades ni de los servicios comunes; que el cable nuevo quedará ordenado, fijado y rotulado con el número de la unidad, y que se retirará el cable o equipo antiguo que se reemplace; que no se cortará la luz, el agua ni otro servicio a otras unidades sin aviso previo autorizado; que se dejarán limpios los espacios comunes usados; y que asumo la responsabilidad por cualquier daño que el personal cause a los bienes comunes o a otras unidades. Declaro conocer las multas que el Reglamento de Copropiedad establece para cada infracción, indicadas en este formulario, y acepto que se carguen al gasto común de la unidad.",
 };
 const ESTADO_TXT = { recibida: "Recibida, en revisión", autorizada: "AUTORIZADA", rechazada: "RECHAZADA", terminada: "Terminada" };
 const escH = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -232,6 +243,7 @@ function documentoHTML(p, firma) {
   const texto = (p.acepta && p.acepta.textoDecl) || DECL_TXT[p.tipo] || "";
   const filas = [["Código", p.codigo], ["Trámite", TIPOS[p.tipo]], ["Unidad", p.direccion + " depto " + p.depto], ["Solicitante", s.nombre], ["RUT", s.rut], ["Correo", s.email], ["Teléfono", s.telefono], ["Relación con la unidad", s.rol]];
   if (p.tipo === "mudanza") filas.push(["Movimiento", d.movimiento], ["Fecha", fechaCl(d.fecha) + " · " + (d.horaDesde || "") + "–" + (d.horaHasta || "")], ["Empresa / vehículo", [d.empresa, d.vehiculo, d.patente].filter(Boolean).join(" · ")]);
+  else if (p.tipo === "servicio") filas.push(["Servicio", etiquetas(d.servicios, SERVICIOS) + (d.detalle ? " · " + d.detalle : "")], ["Empresa", d.empresa + (d.orden ? " · orden " + d.orden : "")], ["Personal que ingresa", d.tecnicos], ["Vehículo", d.patente], ["Fechas y horario", fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino) + " · " + d.horaDesde + "–" + d.horaHasta + " hrs"], ["Espacios comunes que usará", etiquetas(d.espacios, ESPACIOS) || "Ninguno"], ["Perforaciones", siNo(d.perforaciones)], ["Cable nuevo por espacios comunes", siNo(d.cableComun)], ["Retira instalación antigua", siNo(d.retiro)], ["Corte de servicio a otras unidades", siNo(d.corte)], ["Descripción", d.descripcion]);
   else filas.push(["Fechas", fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino)], ["Ejecutor", d.ejecutor], ["Descripción", d.descripcion]);
   const conf = p.confirmacionDueno || {};
   if (conf.requerida) filas.push(["Confirmación del propietario", conf.estado === "confirmada" ? "Confirmada el " + fechaHoraCl(conf.fecha) : "Pendiente"]);
@@ -296,6 +308,7 @@ const HORARIO_OBRA = "Los trabajos ruidosos solo se pueden realizar de lunes a v
 const HORARIO_MUDANZA = "Las mudanzas solo se realizan los sábados de 08:30 a 18:00 hrs (una por día). Camionetas y camiones no pueden entrar a los estacionamientos: deben quedar en la calle, sin bloquear accesos ni portones; se debe dejar una garantía de 3 UF y, en una salida, presentar el salvoconducto.";
 const MULTAS_TXT = {
   obra: "Multas si no se cumple (Reglamento de Copropiedad; UTM dic-2026 $72.802):\n - Trabajos ruidosos fuera de horario: leve, 1 UTM ($72.802)\n - Trabajos ruidosos en domingo o festivo: grave, 2 UTM ($145.604)\n - No informar a la administración los días y quién trabaja: leve, 1 UTM ($72.802)\n - Dejar materiales, escombros u objetos en pasillos, escaleras, descansos o accesos: grave, 2 UTM ($145.604)\n - Conectarse a la luz o el agua de los espacios comunes: grave, 2 UTM ($145.604)\n - Alteraciones que afecten espacios comunes: grave, 2 UTM ($145.604)\n - Modificación estructural sin autorización: gravísima, 3 UTM ($218.406)",
+  servicio: "Multas si no se cumple (Reglamento de Copropiedad; UTM dic-2026 $72.802):\n - Trabajar fuera del horario permitido o sin identificarse en conserjería: leve, 1 UTM ($72.802)\n - Dejar cables sueltos, sin fijar o sin rotular en espacios comunes: leve, 1 UTM ($72.802)\n - No retirar el cable o equipo antiguo reemplazado: leve, 1 UTM ($72.802)\n - Perforar la fachada, muros o losas comunes sin autorización: grave, 2 UTM ($145.604)\n - Intervenir medidores, empalmes o cables de otra unidad o de servicios comunes: grave, 2 UTM ($145.604)\n - Cortar un servicio a otras unidades sin aviso autorizado: grave, 2 UTM ($145.604)",
   mudanza: "Multas si no se cumple (Reglamento de Copropiedad; UTM dic-2026 $72.802):\n - No respetar día, horario u otra norma del Reglamento Interno (aviso, camión en estacionamientos, etc.): leve, 1 UTM ($72.802)\n - Dejar cajas, muebles u objetos en pasillos, escaleras, descansos o accesos: grave, 2 UTM ($145.604)\n - Mudanza de salida sin salvoconducto o con gastos comunes impagos: grave, 2 UTM ($145.604)",
 };
 const AVISO_MULTA = "La multa se carga al gasto común y se cobra según la UTM del mes; si hay reincidencia o no se paga puede llegar a 6 UTM ($436.812). Los daños a espacios comunes se cobran aparte.";
@@ -358,6 +371,14 @@ function limpiarDatos(tipo, x) {
     movimiento: x.movimiento === "salida" ? "salida" : "entrada", fecha: txt(x.fecha, 10), horaDesde: txt(x.horaDesde, 5), horaHasta: txt(x.horaHasta, 5),
     empresa: txt(x.empresa, 100), residenteNombre: txt(x.residenteNombre, 80), relacion: txt(x.relacion, 40), bodega: txt(x.bodega, 10), estacionamiento: txt(x.estacionamiento, 10), notas: txt(x.notas, 600),
   };
+  if (tipo === "servicio") {
+    const lista = (v, mapa) => (Array.isArray(v) ? v : []).filter(k => mapa[k]).slice(0, 10);
+    return {
+      servicios: lista(x.servicios, SERVICIOS), detalle: txt(x.detalle, 200), empresa: txt(x.empresa, 100), orden: txt(x.orden, 60), tecnicos: txt(x.tecnicos, 300), patente: txt(x.patente, 10).toUpperCase(),
+      fechaInicio: txt(x.fechaInicio, 10), fechaTermino: txt(x.fechaTermino, 10), horaDesde: txt(x.horaDesde, 5), horaHasta: txt(x.horaHasta, 5),
+      espacios: lista(x.espacios, ESPACIOS), perforaciones: si(x.perforaciones), cableComun: si(x.cableComun), retiro: si(x.retiro), corte: si(x.corte), descripcion: txt(x.descripcion, 1500),
+    };
+  }
   const esp = x.especialidades || {};
   return {
     calidad: txt(x.calidad, 20), afectaComun: si(x.afectaComun), afectaVecinos: si(x.afectaVecinos), descripcion: txt(x.descripcion, 2000),
@@ -378,6 +399,7 @@ function resumen(p) {
   const d = p.datos || {};
   const l = [TIPOS[p.tipo] + " · " + p.codigo, "Unidad: " + p.direccion + " depto " + p.depto, "Solicitante: " + p.solicitante.nombre + " (" + (p.cruce.rol || "sin rol") + ")"];
   if (p.tipo === "mudanza") l.push((d.movimiento === "salida" ? "Salida" : "Entrada") + " el " + fechaCl(d.fecha) + " de " + d.horaDesde + " a " + d.horaHasta + " hrs" + (d.empresa ? " · " + d.empresa : ""));
+  else if (p.tipo === "servicio") l.push("Servicio: " + etiquetas(d.servicios, SERVICIOS) + (d.detalle ? " · " + d.detalle : ""), "Empresa: " + d.empresa + (d.orden ? " · orden " + d.orden : ""), "Personal: " + d.tecnicos + (d.patente ? " · vehículo " + d.patente : ""), "Del " + fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino) + ", de " + d.horaDesde + " a " + d.horaHasta + " hrs", "Espacios comunes: " + (etiquetas(d.espacios, ESPACIOS) || "ninguno") + " · corte de servicio a otras unidades: " + siNo(d.corte));
   else l.push("Del " + fechaCl(d.fechaInicio) + " al " + fechaCl(d.fechaTermino), "Trabajo: " + d.descripcion);
   return l.join("\n");
 }
@@ -451,7 +473,7 @@ export default async function handler(req, res) {
         if (!admin) {
           const hoy = hoyCl();
           lista = lista.filter(p => p.estado === "autorizada" && (p.tipo === "mudanza" ? p.datos.fecha === hoy : p.datos.fechaInicio <= hoy && hoy <= (p.datos.fechaTermino || p.datos.fechaInicio)))
-            .map(p => ({ id: p.id, codigo: p.codigo, tipo: p.tipo, direccion: p.direccion, depto: p.depto, estado: p.estado, solicitante: { nombre: p.solicitante.nombre }, datos: p.tipo === "mudanza" ? { movimiento: p.datos.movimiento, fecha: p.datos.fecha, horaDesde: p.datos.horaDesde, horaHasta: p.datos.horaHasta, empresa: p.datos.empresa } : { fechaInicio: p.datos.fechaInicio, fechaTermino: p.datos.fechaTermino, ejecutor: p.datos.ejecutor, descripcion: p.datos.descripcion }, archivos: [], cruce: {} }));
+            .map(p => ({ id: p.id, codigo: p.codigo, tipo: p.tipo, direccion: p.direccion, depto: p.depto, estado: p.estado, solicitante: { nombre: p.solicitante.nombre }, datos: p.tipo === "mudanza" ? { movimiento: p.datos.movimiento, fecha: p.datos.fecha, horaDesde: p.datos.horaDesde, horaHasta: p.datos.horaHasta, empresa: p.datos.empresa } : p.tipo === "servicio" ? { fechaInicio: p.datos.fechaInicio, fechaTermino: p.datos.fechaTermino, horaDesde: p.datos.horaDesde, horaHasta: p.datos.horaHasta, empresa: p.datos.empresa, tecnicos: p.datos.tecnicos, patente: p.datos.patente, espacios: p.datos.espacios, servicios: p.datos.servicios } : { fechaInicio: p.datos.fechaInicio, fechaTermino: p.datos.fechaTermino, ejecutor: p.datos.ejecutor, descripcion: p.datos.descripcion }, archivos: [], cruce: {} }));
         }
         lista.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
         return res.status(200).json({ ok: true, permisos: lista, rol: admin ? "admin" : "conserje" });
@@ -574,7 +596,7 @@ export default async function handler(req, res) {
           hist.push({ fecha: ahora, accion: "Copia de la declaración guardada (" + est + "), código " + codigoVerif({ ...p, ...cambios }), por: email });
         }
         hist.push({ fecha: ahora, accion: "Estado: " + est, por: email, nota: cambios.motivo });
-        if (est === "autorizada" && p.tipo === "obra" && body.avisarTorres !== false && !p.avisoTorres) {
+        if (est === "autorizada" && (p.tipo === "obra" || p.tipo === "servicio") && body.avisarTorres !== false && !p.avisoTorres) {
           const a = await avisarTorres(token, p);
           cambios.avisoTorres = { fecha: ahora, torres: a.torres, enviados: a.enviados }; campos.push("avisoTorres");
           hist.push({ fecha: ahora, accion: "Aviso a torres " + a.torres.join(" y ") + ": " + a.enviados + " correos", por: email });
@@ -624,6 +646,13 @@ export default async function handler(req, res) {
         const e = errorMudanza(datos); if (e) return res.status(400).json({ ok: false, error: e });
         if (mudanzaEseDia(await listarTodo(token, "permisos"), datos.fecha)) return res.status(400).json({ ok: false, error: "Ese sábado ya tiene una mudanza autorizada (solo se permite una por día). Elige otra fecha." });
       }
+      if (tipo === "servicio") {
+        if (!datos.servicios.length) return res.status(400).json({ ok: false, error: "Indica qué servicio se instalará." });
+        if (!datos.empresa || !datos.tecnicos) return res.status(400).json({ ok: false, error: "Indica la empresa y el personal que ingresará." });
+        if (!datos.fechaInicio || !datos.fechaTermino || datos.fechaTermino < datos.fechaInicio) return res.status(400).json({ ok: false, error: "Revisa las fechas de la instalación." });
+        if (!(datos.horaDesde && datos.horaHasta && datos.horaDesde < datos.horaHasta)) return res.status(400).json({ ok: false, error: "Indica el horario de la instalación." });
+        if (!datos.perforaciones || !datos.cableComun || !datos.retiro || !datos.corte) return res.status(400).json({ ok: false, error: "Responde las preguntas sí/no." });
+      }
       if (tipo === "obra" && (!datos.descripcion || !datos.fechaInicio || !datos.fechaTermino || !datos.afectaComun || !datos.afectaVecinos)) return res.status(400).json({ ok: false, error: "Completa la descripción, las fechas y las preguntas sí/no." });
 
       const cruce = cruzar(await listarTodo(token, "copropietarios"), email, direccion, depto, rut);
@@ -644,7 +673,7 @@ export default async function handler(req, res) {
       const p = {
         id, codigo: id, tipo, direccion, depto, unidad: cruce.unidad, estado: "recibida", motivo: "", creado: ahora,
         solicitante: { nombre, rut, email, telefono, rol: cruce.rol || "no registrado" },
-        datos, acepta: { fecha: ahora, texto: tipo === "mudanza" ? "declaracion_mudanza_v1" : "declaracion_obra_v1", textoDecl: DECL_TXT[tipo], firmaSha: sha(String((arch.find(a => a && a.clase === "firma") || {}).b64 || "").replace(/^data:[^,]*,/, "")) },
+        datos, acepta: { fecha: ahora, texto: "declaracion_" + tipo + "_v1", textoDecl: DECL_TXT[tipo], firmaSha: sha(String((arch.find(a => a && a.clase === "firma") || {}).b64 || "").replace(/^data:[^,]*,/, "")) },
         cruce: { correo: cruce.correo, rol: cruce.rol, rut: cruce.rut, cedula: cruce.cedula, alDia: cruce.alDia, faltan: cruce.faltan, enRegistro: cruce.enRegistro, identidad: cruce.identidad },
         confirmacionDueno: { requerida: requiere, estado: requiere ? (cruce.duenoMail ? "pendiente" : "sin_correo") : "no_aplica", correo: requiere ? cruce.duenoMail : "" },
         archivos: g.lista, historial: [{ fecha: ahora, accion: "Solicitud ingresada", por: email }],
@@ -663,7 +692,7 @@ export default async function handler(req, res) {
           "\n\nComo propietario, eres responsable de los daños que se puedan causar a los espacios comunes. Si estás de acuerdo, confírmala aquí:\n" +
           SITE_URL + "/api/permisos?confirmar=" + id + "." + firmaConf(id) + "\n\nSi no la reconoces, ignora este correo y avisa a la administración.\n\n— Comunidad Edificio 12 Norte");
       }
-      await enviarPush(token, ROLES_PUSH_ADMIN, { title: "📝 Nueva solicitud de " + (tipo === "mudanza" ? "mudanza" : "obra"), body: direccion + " depto " + depto + " · revísala en Permisos", url: "/?ir=permisos" });
+      await enviarPush(token, ROLES_PUSH_ADMIN, { title: "📝 Nueva solicitud de " + ({ mudanza: "mudanza", obra: "obra", servicio: "instalación de servicios" }[tipo]), body: direccion + " depto " + depto + " · revísala en Permisos", url: "/?ir=permisos" });
       await enviarCorreo(ADMIN_MAIL, "[Permisos] Nueva solicitud " + id + " · " + direccion + " " + depto, linea + "\n\nCruce: " + ETQ_CRUCE(cruce) + "\n\nRevísala en CondoAdmin → Permisos y formularios.");
       return res.status(200).json({ ok: true, codigo: id, confirmacionDueno: p.confirmacionDueno.estado });
     }

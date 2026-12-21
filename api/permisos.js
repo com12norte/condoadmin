@@ -153,7 +153,8 @@ const SERVICIOS = { telecom: "Telecomunicaciones (internet, TV, telefonía)", el
 const ESPACIOS = { medidores: "Sala de medidores", shaft: "Shaft o ductos", techo: "Techo o azotea", fachada: "Fachada o muros exteriores", estacionamiento: "Estacionamiento", pasillos: "Pasillos y escaleras" };
 const siNo = v => v === "si" ? "Sí" : v === "no" ? "No" : "—";
 const etiquetas = (arr, mapa) => (Array.isArray(arr) ? arr : []).map(k => mapa[k] || k).join(", ");
-const MAX_ARCH = 8, MAX_B64 = 950000, MAX_TOTAL = 3600000;
+// Un archivo grande (PDF de hasta ~2,5 MB) se guarda en varias partes de 900 KB, porque cada documento de Firestore admite 1 MB
+const MAX_ARCH = 8, MAX_B64 = 3500000, MAX_TOTAL = 4200000, PARTE = 900000;
 
 const campo = (r, k) => (r && r[k] !== undefined ? r[k] : r && r.datos && r.datos[k] !== undefined ? r.datos[k] : undefined);
 const txt = (v, n = 200) => String(v == null ? "" : v).trim().slice(0, n);
@@ -483,7 +484,9 @@ export default async function handler(req, res) {
       if (accion === "archivo") {
         const a = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(txt(body.fid, 80)));
         if (!a) return res.status(404).json({ ok: false, error: "Archivo no encontrado" });
-        return res.status(200).json({ ok: true, nombre: a.nombre, mime: a.mime, b64: a.b64 });
+        let b64 = a.b64 || "";
+        for (let k = 1; k < (a.partes || 1); k++) { const p = await fsGetDoc(token, "permisos_archivos/" + encodeURIComponent(txt(body.fid, 80)) + "__" + k); b64 += (p && p.b64) || ""; }
+        return res.status(200).json({ ok: true, nombre: a.nombre, mime: a.mime, b64 });
       }
       if (accion === "generar_copias") {
         let n = 0;
@@ -711,12 +714,14 @@ async function guardarArchivos(token, pid, arch, clases) {
   if (arch.reduce((s, a) => s + String(a.b64).length, 0) > MAX_TOTAL) return { error: "Los archivos pesan demasiado. Sube menos fotos." };
   for (let i = 0; i < arch.length; i++) {
     const a = arch[i], b64 = String(a.b64).replace(/^data:[^,]*,/, "");
-    if (b64.length > MAX_B64) return { error: "Un archivo pesa demasiado (" + txt(a.nombre, 40) + ")." };
+    if (b64.length > MAX_B64) return { error: "Un archivo pesa más de 2,5 MB (" + txt(a.nombre, 40) + ")." };
     const mime = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(a.mime) ? a.mime : "";
     if (!mime) return { error: "Solo se aceptan fotos (JPG/PNG) o PDF." };
     const clase = clases.includes(a.clase) ? a.clase : clases[0];
     const fid = pid + "-" + Date.now().toString(36) + i;
-    await fsSet(token, "permisos_archivos/" + fid, { permisoId: pid, nombre: txt(a.nombre, 80), mime, clase, b64 });
+    const partes = Math.ceil(b64.length / PARTE) || 1;
+    for (let k = 1; k < partes; k++) await fsSet(token, "permisos_archivos/" + fid + "__" + k, { permisoId: pid, parteDe: fid, b64: b64.slice(k * PARTE, (k + 1) * PARTE) });
+    await fsSet(token, "permisos_archivos/" + fid, { permisoId: pid, nombre: txt(a.nombre, 80), mime, clase, partes, b64: b64.slice(0, PARTE) });
     lista.push({ id: fid, nombre: txt(a.nombre, 80), clase, mime });
   }
   return { lista };

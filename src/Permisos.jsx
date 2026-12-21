@@ -44,7 +44,7 @@ const EST = { recibida: ["Recibida", "#175CD3", "#EFF8FF"], autorizada: ["Autori
 // Foto liviana (máx. ~1400 px, JPEG) en base64; PDF tal cual si es chico
 const leerArchivo = (file, clase) => new Promise((resolve, reject) => {
   if (file.type === "application/pdf") {
-    if (file.size > 700 * 1024) return reject(new Error("El PDF " + file.name + " pesa más de 700 KB. Envía una foto."));
+    if (file.size > 2.5 * 1024 * 1024) return reject(new Error("El PDF " + file.name + " pesa más de 2,5 MB. Comprímelo o envía una foto."));
     const fr = new FileReader(); fr.onload = () => resolve({ nombre: file.name, mime: file.type, clase, b64: String(fr.result).split(",")[1] }); fr.onerror = reject; fr.readAsDataURL(file); return;
   }
   if (!/^image\//.test(file.type)) return reject(new Error("Solo fotos o PDF."));
@@ -244,6 +244,7 @@ function FormPermiso({ tipo, acc, unidades, onVolver, onListo }) {
     if (!acepta) return setErr("Debes aceptar la declaración de responsabilidad.");
     if (!firma) return setErr("Firma la declaración en el recuadro.");
     if (pideCarnet && carnet.length < 1) return setErr("Adjunta la foto de tu carnet por ambos lados.");
+    if ([...fotos, ...carnet].reduce((s, a) => s + String(a.b64).length, 0) > 4000000) return setErr("Los archivos adjuntos pesan más de 3 MB en total. Quita algún PDF o foto.");
     setEnv(true);
     const r = await post(API, { accion: "crear", email: acc.email, sesion: acc.sesion, tipo, direccion: unidad.direccion, depto: unidad.depto, nombre: nombre.trim(), rut, telefono: tel.trim(), datos: d, acepta: true, archivos: [...fotos, ...carnet, { nombre: "firma.png", mime: "image/png", clase: "firma", b64: firma }] });
     setEnv(false);

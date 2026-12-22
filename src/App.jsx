@@ -1696,6 +1696,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
   const myTasks=tasks.filter(t=>t.requestId===r.id);
   const myEmails=emails.filter(em=>em.requestId===r.id);
   const [comment,setComment]=useState("");
+  const [linkCtrl,setLinkCtrl]=useState(false);
   const [ns,setNs]=useState(r.status);
   const [asgn,setAsgn]=useState(r.assignedTo||"Sin asignar");
   const [showTF,setShowTF]=useState(false);
@@ -1852,6 +1853,16 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
           <div style={{fontSize:11,color:"#64748b",marginTop:2}}>{r.category} - Torre {r.tower}/{r.unit}</div>
         </div>
       </div>
+      {staff&&r.category==="Control remoto"&&(
+        <div style={{...card,background:"#eff6ff",borderColor:"#bfdbfe",padding:12,marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            <span style={{fontWeight:700,fontSize:13}}>🎛️ Solicitud de control remoto: {r.subcategory||"—"}</span>
+            <button style={{...BP(true),marginLeft:"auto"}} onClick={()=>setLinkCtrl(v=>!v)}>{linkCtrl?"Cerrar":"✉ Enviar link de reposición / 2° control"}</button>
+          </div>
+          <div style={{fontSize:12,color:"#475569",marginTop:4}}>Si solo necesita revisión (pila o programación), resuélvela aquí. Si hay que reponerlo o es un 2° control, envía el link: el residente firma la declaración, paga y la solicitud queda en Comprobantes y controles.</div>
+          {linkCtrl&&<div style={{marginTop:10}}><EnviarLinkCtrl sols={[]} showToast={showToast} init={{tipo:r.subcategory==="Segundo control"?"segundo":"perdida",email:r.requesterEmail||"",nombre:r.requesterName||""}} alEnviar={()=>setLinkCtrl(false)}/></div>}
+        </div>
+      )}
       {/* Datos de contacto rápidos */}
       {staff&&(
         <div style={{fontSize:12,color:"#475569",margin:"-4px 0 12px",display:"flex",gap:10,flexWrap:"wrap"}}>
@@ -2813,8 +2824,8 @@ function ListadoCtrl({listado,guardarListado,showToast,mob}){
   </div>);
 }
 
-function EnviarLinkCtrl({sols,showToast,alEnviar}){
-  const [tipo,setTipo]=useState(""), [email,setEmail]=useState(""), [nombre,setNombre]=useState(""), [env,setEnv]=useState(false);
+function EnviarLinkCtrl({sols,showToast,alEnviar,init}){
+  const [tipo,setTipo]=useState(init?.tipo||""), [email,setEmail]=useState(init?.email||""), [nombre,setNombre]=useState(init?.nombre||""), [env,setEnv]=useState(false);
   const enviar=async()=>{
     const e=email.trim().toLowerCase();
     if(!tipo){ showToast("Elige el tipo de solicitud","error"); return; }
@@ -3602,6 +3613,7 @@ const prioAuto=(cat,sub,desc)=>{
   return {p,motivo};
 };
 
+const CTRL_SUBS=[["Falla","No funciona o funciona mal"],["Pérdida o robo","Reposición $15.000"],["Segundo control","2° control $15.000"]];
 function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,towers,session,usuarios}){
   const mob=useMob();
   const actCats=cats.filter(c=>c.active);
@@ -3611,6 +3623,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
   const isAdmin=role==="Administrador"||role==="Administrador Edificio";
   const esResidente=role==="Residente";
   const [tipo,setTipo]=useState(isAdmin?"Administrativo":"Incidencia");
+  const [que,setQue]=useState("depto"); // depto | comun | control
   const adminCatList=Object.keys(ADMIN_CATS);
   const [adminCat,setAdminCat]=useState(adminCatList[0]);
   const [adminSub,setAdminSub]=useState(ADMIN_CATS[adminCatList[0]][0]);
@@ -3630,6 +3643,18 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
   const boxRef=useRef();
   // Al editar un campo se borra su error, para que el rojo desaparezca apenas se corrige
   const setFld=(k,v)=>{setF(p=>({...p,[k]:v}));setErrs(p=>{if(!p[k])return p;const n={...p};delete n[k];return n;});};
+  const elegirQue=k=>{
+    setQue(k); setErrs({});
+    const torre1=(actTowers.find(t=>t.name!=="Comun")||initTower).name, rec=getResLS();
+    setF(p=>{
+      const n={...p};
+      if(k==="comun"){ if(p.tower!=="Comun"){ n.tower="Comun"; n.unit=""; } }
+      else if(p.tower==="Comun"){ n.tower=rec.tower&&rec.tower!=="Comun"&&actTowers.some(t=>t.name===rec.tower)?rec.tower:torre1; n.unit=rec.unit&&UNIDADES.includes(rec.unit)?rec.unit:""; n.affectedTowers=[]; }
+      if(k==="control"){ n.category="Control remoto"; n.subcategory=CTRL_SUBS[0][0]; }
+      else if(p.category==="Control remoto"){ n.category=initCat.name; n.subcategory=initCat.subs[0]||""; }
+      return n;
+    });
+  };
   const inpM=mob?{...inp,fontSize:16,padding:"10px"}:inp;   // 16px evita el zoom automático en iPhone
   const selM=mob?{...sel,fontSize:16,padding:"10px"}:sel;
   const errTxt=k=>errs[k]?<div style={{color:"#ef4444",fontSize:11,marginTop:2}}>{errs[k]}</div>:null;
@@ -3703,7 +3728,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
     }catch(ex){
       console.error("Error creando solicitud",ex);
       // Si no está en el Registro de Copropietarios, se le ofrece ir a registrarse (el aviso no desaparece solo)
-      if(ex&&/Registro de Copropietarios/.test(ex.message||"")){ if(window.confirm("Tu correo no está en el Registro de Copropietarios.\n\nPara reportar incidencias primero debes completar o actualizar el registro de tu unidad. Si es una EMERGENCIA, márcala como emergencia o llama a conserjería.\n\n¿Quieres ir al Registro de Copropietarios ahora?")) window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank"); return; }
+      if(ex&&/Registro de Copropietarios/.test(ex.message||"")){ if(window.confirm(ex.message.replace(/\s*https?:\S+/g,"")+"\n\nSi es una EMERGENCIA, márcala como emergencia o llama a conserjería.\n\n¿Quieres ir al Registro de Copropietarios ahora?")) window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank"); return; }
       showToast((ex&&ex.message&&!/fetch/i.test(ex.message)?ex.message:"No se pudo enviar la solicitud. Revisa tu conexión e intenta de nuevo."),"error");
     }finally{
       setSaving(false);
@@ -3764,8 +3789,15 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
         <div style={{display:"grid",gridTemplateColumns:cols,columnGap:10}}>
           {tipo==="Incidencia"&&(
             <>
+              {secT("🧭 ¿Qué quieres reportar?")}
+              <div style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
+                {[["depto","🏠","Mi departamento"],["comun","🏊","Espacio común"],["control","🎛️","Control remoto"]].map(([k,ic,t])=>{ const on=que===k; return(
+                  <button key={k} type="button" onClick={()=>elegirQue(k)} style={{padding:"10px 6px",borderRadius:10,cursor:"pointer",textAlign:"center",fontFamily:"inherit",border:"2px solid "+(on?"#1e3a5f":"#e2e8f0"),background:on?"#eff6ff":"#f9fafb",color:"#1e293b"}}>
+                    <div style={{fontSize:22}}>{ic}</div><div style={{fontSize:12,fontWeight:on?700:500,marginTop:2}}>{t}</div></button>);})}
+              </div>
+              {que==="control"&&<div style={{gridColumn:"1/-1",fontSize:12,color:"#475569",background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:8,padding:"8px 10px",marginBottom:10}}>Para pedir un control debes tener el Registro de Copropietarios de tu unidad al día. La administración revisa la solicitud: si hay que reponerlo o es un 2° control (valor $15.000), te enviará por correo el link para la declaración y el pago.</div>}
               {secT("📍 ¿Dónde ocurre?")}
-              <div style={fg}><label style={lbl}>Torre / sector</label><select style={selM} value={f.tower} onChange={ev=>{const v=ev.target.value;setF(p=>({...p,tower:v,affectedTowers:[],unit:(v==="Comun")===(p.tower==="Comun")?p.unit:""}));}}>{actTowers.map(t=><option key={t.id} value={t.name}>{t.label}</option>)}</select></div>
+              <div style={fg}><label style={lbl}>Torre / sector</label><select style={selM} value={f.tower} onChange={ev=>{const v=ev.target.value;if(v==="Comun"&&que!=="comun")elegirQue("comun");else if(v!=="Comun"&&que==="comun")setQue("depto");setF(p=>({...p,tower:v,affectedTowers:[],unit:(v==="Comun")===(p.tower==="Comun")?p.unit:""}));}}>{actTowers.map(t=><option key={t.id} value={t.name}>{t.label}</option>)}</select></div>
               <div style={fg} data-err={errs.unit?"1":"0"}><label style={lbl}>{isAreaComun?"Lugar *":"Departamento / unidad *"}</label>{isAreaComun
                 ?<input style={{...inpM,...bErr("unit")}} value={f.unit} onChange={ev=>setFld("unit",ev.target.value)} placeholder="ej: piscina, hall de acceso, estacionamiento -1"/>
                 :<select style={{...selM,...bErr("unit"),color:f.unit?"#1e293b":"#94a3b8"}} value={UNIDADES.includes(f.unit)?f.unit:""} onChange={ev=>setFld("unit",ev.target.value)}><option value="">Selecciona…</option>{UNIDADES.map(u=><option key={u} value={u} style={{color:"#1e293b"}}>{u}</option>)}</select>}{errTxt("unit")}</div>
@@ -3796,8 +3828,14 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
               )}
 
               {secT("📝 ¿Qué ocurre?")}
+              {que==="control"?(
+                <div style={{...fg,gridColumn:"1/-1"}}><label style={lbl}>¿Qué pasa con el control?</label>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>{CTRL_SUBS.map(([s,d])=>{const on=f.subcategory===s;return <button key={s} type="button" onClick={()=>setFld("subcategory",s)} style={{padding:"8px 6px",borderRadius:8,cursor:"pointer",fontFamily:"inherit",border:"2px solid "+(on?"#1e3a5f":"#e2e8f0"),background:on?"#eff6ff":"#fff",textAlign:"center"}}><div style={{fontSize:13,fontWeight:700}}>{s}</div><div style={{fontSize:11,color:"#64748b"}}>{d}</div></button>;})}</div>
+                </div>
+              ):(<>
               <div style={fg}><label style={lbl}>Tipo de problema</label><select style={selM} value={f.category} onChange={ev=>{const v=ev.target.value;const c=actCats.find(x=>x.name===v);setF(p=>({...p,category:v,subcategory:c?.subs[0]||""}));}}>{actCats.map(c=><option key={c.id}>{c.name}</option>)}</select></div>
               <div style={fg}><label style={lbl}>Detalle</label><select style={selM} value={f.subcategory} onChange={ev=>setFld("subcategory",ev.target.value)}>{(curCat?.subs||[]).map(s=><option key={s}>{s}</option>)}</select></div>
+              </>)}
             </>
           )}
           {isAdmin&&tipo==="Administrativo"&&(

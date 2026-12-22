@@ -185,13 +185,13 @@ export function PermisosPublico() {
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12, marginBottom: 14 }}>
       {[["mudanza", "🚚", "Mudanza", "Entrada o salida de muebles. Indica fecha, horario y empresa."], ["obra", "🛠️", "Arreglo, modificación u obra", "Trabajos en tu unidad: eléctricos, agua, ventanas, piso u otros."], ["servicio", "📡", "Instalación de servicios", "Internet, TV, telefonía, luz, agua o gas: empresa, técnicos y horario."]].map(([k, ic, t, d]) =>
-        <button key={k} onClick={() => unidades.length ? setPaso(k) : setAvisoReg(t)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+        <button key={k} onClick={() => unidades.some(u => u.alDia !== false) ? setPaso(k) : setAvisoReg(t)} style={{ ...card, marginBottom: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
           <div style={{ fontSize: 26 }}>{ic}</div><div style={{ fontWeight: 700, fontSize: 16, margin: "6px 0 4px" }}>{t}</div><div style={{ fontSize: 13, color: C.sub }}>{d}</div>
         </button>)}
     </div>
     {avisoReg && <div role="alert" style={{ ...card, background: C.errBg, borderColor: "#FDA29B", color: C.err }}>
-      <b>Para solicitar «{avisoReg}» primero debes estar en el Registro de Copropietarios.</b>
-      <div style={{ fontSize: 14, marginTop: 6, color: "#344054" }}>Tu correo <b>{acc.email}</b> no figura en el registro de ninguna unidad. Completa o actualiza el registro de tu unidad con este correo y luego vuelve a pedir el permiso. Si ya te registraste con otro correo, entra con ese.</div>
+      <b>Para solicitar «{avisoReg}» primero debes tener al día el Registro de Copropietarios.</b>
+      {unidades.length ? <div style={{ fontSize: 14, marginTop: 6, color: "#344054" }}>El registro de tu unidad no está actualizado para este año. Actualízalo (toma unos minutos) y luego vuelve a pedir el permiso.</div> : <div style={{ fontSize: 14, marginTop: 6, color: "#344054" }}>Tu correo <b>{acc.email}</b> no figura en el registro de ninguna unidad. Completa o actualiza el registro de tu unidad con este correo y luego vuelve a pedir el permiso. Si ya te registraste con otro correo, entra con ese.</div>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{ ...btn(true), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>📇 Ir al Registro de Copropietarios</a><button style={btn(false)} onClick={() => setAvisoReg("")}>Cerrar</button></div>
     </div>}
     <div style={card}>

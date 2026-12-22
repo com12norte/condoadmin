@@ -102,16 +102,23 @@ const PRIORIDADES = ["Emergencia", "Alta", "Media", "Baja"];
 const URL_REGISTRO = "https://com12norte.github.io/administracion-edificio/copropietario.html";
 // ¿El correo figura en alguna unidad del Registro de Copropietarios? (propietario, residente, ocupante o contacto)
 async function correoEnRegistro(token, email) {
-  let page = "";
+  // Devuelve { reg: el correo figura en alguna unidad, alDia: esa unidad tiene el registro del año en curso }
+  const anio = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric" }).format(new Date()));
+  let page = "", hallado = false;
   do {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/copropietarios?pageSize=300` + (page ? "&pageToken=" + encodeURIComponent(page) : ""), { headers: { Authorization: "Bearer " + token } });
-    if (!r.ok) return true; // si no se puede consultar, no se bloquea a nadie
+    if (!r.ok) return { reg: true, alDia: true }; // si no se puede consultar, no se bloquea a nadie
     const j = await r.json();
     const esc = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp("(^|[^a-z0-9._%+-])" + esc + "($|[^a-z0-9._%+-])");
-    for (const d of j.documents || []) if (re.test(JSON.stringify(fsObj(d.fields || {})).toLowerCase())) return true;
+    for (const d of j.documents || []) {
+      const o = fsObj(d.fields || {});
+      if (!re.test(JSON.stringify(o).toLowerCase())) continue;
+      hallado = true;
+      if (Number(o.anio) === anio && ["aprobado", "pendiente_revision"].includes(o.estado)) return { reg: true, alDia: true };
+    }
     page = j.nextPageToken || "";
   } while (page);
-  return false;
+  return { reg: hallado, alDia: false, anio };
 }
 async function siguienteNumero(token) {
   let max = 0, pageToken = "";
@@ -214,8 +221,10 @@ export default async function handler(req, res) {
 
     const token = await getAccessToken();
     // Solo pueden reportar quienes están en el Registro de Copropietarios; las emergencias se reciben siempre
-    const registrado = await correoEnRegistro(token, email);
-    if (!registrado && prioridad !== "Emergencia") return res.status(403).json({ ok: false, noRegistro: true, error: "Tu correo (" + email + ") no está en el Registro de Copropietarios. Para reportar incidencias primero completa o actualiza el registro de tu unidad: " + URL_REGISTRO + " — Si es una emergencia, márcala como emergencia o llama a conserjería." });
+    const estReg = await correoEnRegistro(token, email), registrado = estReg.reg && estReg.alDia;
+    if (!registrado && prioridad !== "Emergencia") return res.status(403).json({ ok: false, noRegistro: true, error: estReg.reg
+      ? "El Registro de Copropietarios de tu unidad no está al día (" + (estReg.anio || "año en curso") + "). Para reportar incidencias o pedir un control primero actualiza el registro de tu unidad: " + URL_REGISTRO
+      : "Tu correo (" + email + ") no está en el Registro de Copropietarios. Para reportar incidencias o pedir un control primero completa o actualiza el registro de tu unidad con este correo: " + URL_REGISTRO });
     let n = await siguienteNumero(token);
 
     for (let intento = 0; intento < 6; intento++, n++) {

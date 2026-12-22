@@ -876,7 +876,7 @@ export default function App(){
             {view==="mantencion"&&<MantView mant={mant} setMant={setMantDB} role={er} showToast={showToast} mob={mob} respList={respList} towers={towers} equipos={equipos} setEquipos={setEquiposDB} certs={certs} setCerts={setCertsDB}/>}
             {view==="emails"&&<EmailsView logs={emails} setEmails={setEmails} role={er}/>}
             {view==="emergencia"&&<EmergenciaView role={er} showToast={showToast} mob={mob} towers={towers}/>}
-            {view==="comprobantes"&&<ComprobantesView showToast={showToast} mob={mob}/>}
+            {view==="comprobantes"&&<ComprobantesView showToast={showToast} mob={mob} reqs={reqs} setReqs={setReqsDB} session={session}/>}
             {view==="copropietarios"&&<CopropietariosView showToast={showToast} mob={mob}/>}
             {view==="cobranza"&&<CobranzaAdmin showToast={showToast} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="permisos"&&<PermisosAdmin showToast={showToast} mob={mob} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
@@ -2436,26 +2436,26 @@ const emailValido=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||"").trim());
 function Firma({onChange}){
   const ref=useRef(null), dib=useRef(false), hay=useRef(false);
   useEffect(()=>{ const c=ref.current; const w=c.parentElement.clientWidth; c.width=w*2; c.height=320; c.style.width=w+"px"; c.style.height="160px";
-    const x=c.getContext("2d"); x.scale(2,2); x.lineWidth=2.2; x.lineCap="round"; x.strokeStyle="#0f172a"; },[]);
+    const x=c.getContext("2d"); x.scale(2,2); x.lineWidth=2.2; x.lineCap="round"; x.strokeStyle="#101828"; },[]);
   const pos=e=>{ const r=ref.current.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
   const down=e=>{ e.preventDefault(); ref.current.setPointerCapture(e.pointerId); dib.current=true; const x=ref.current.getContext("2d"); const [a,b]=pos(e); x.beginPath(); x.moveTo(a,b); };
   const move=e=>{ if(!dib.current) return; const x=ref.current.getContext("2d"); const [a,b]=pos(e); x.lineTo(a,b); x.stroke(); hay.current=true; };
   const up=()=>{ if(!dib.current) return; dib.current=false; if(hay.current) onChange(ref.current.toDataURL("image/png")); };
   const borrar=()=>{ const c=ref.current; c.getContext("2d").clearRect(0,0,c.width,c.height); hay.current=false; onChange(""); };
   return(<div>
-    <div style={{border:"1.5px dashed #cbd5e1",borderRadius:8,background:"#f8fafc",touchAction:"none"}}>
+    <div style={{border:"1.5px dashed #D0D5DD",borderRadius:8,background:"#F8F9FB",touchAction:"none"}}>
       <canvas ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} style={{display:"block",cursor:"crosshair"}}/>
     </div>
-    <div style={{display:"flex",justifyContent:"space-between",marginTop:4,fontSize:11,color:"#94a3b8"}}><span>Firme aquí con el dedo o el mouse</span><button type="button" onClick={borrar} style={{background:"none",border:"none",color:"#64748b",cursor:"pointer",fontSize:12}}>Borrar firma</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",marginTop:4,fontSize:11,color:"#667085"}}><span>Firme aquí con el dedo o el mouse</span><button type="button" onClick={borrar} style={{background:"none",border:"none",color:"#475467",cursor:"pointer",fontSize:12}}>Borrar firma</button></div>
   </div>);
 }
 
-function ComprobantesView({showToast,mob}){
+function ComprobantesView({showToast,mob,reqs,setReqs,session}){
   const [tab,setTab]=useState("recibo");
   const tabs=[{id:"recibo",label:"＋ Recibo"},{id:"recibos",label:"Recibos"},{id:"pago",label:"＋ Pago proveedor"},{id:"pagos",label:"Pagos"},{id:"controles",label:"Controles"}];
   return(<div>
     <Tabs tabs={tabs} active={tab} onChange={setTab}/>
-    {tab==="recibo"&&<NuevoRecibo showToast={showToast} mob={mob} alGuardar={()=>setTab("recibos")}/>}
+    {tab==="recibo"&&<NuevoRecibo showToast={showToast} mob={mob} reqs={reqs} setReqs={setReqs} session={session} alGuardar={()=>setTab("recibos")}/>}
     {tab==="recibos"&&<ListaRecibos showToast={showToast}/>}
     {tab==="pago"&&<NuevoPago showToast={showToast} mob={mob} alGuardar={()=>setTab("pagos")}/>}
     {tab==="pagos"&&<ListaPagos showToast={showToast}/>}
@@ -2463,51 +2463,168 @@ function ComprobantesView({showToast,mob}){
   </div>);
 }
 
-function NuevoRecibo({showToast,mob,alGuardar}){
-  const hoy=new Date().toISOString().slice(0,10);
-  const vacio={tipo:"",nombre:"",rut:"",dir:"",depto:"",fecha:hoy,numControl:"un",tipoLlave:"",email:"",firma:""};
-  const [f,setF]=useState(vacio), [err,setErr]=useState({}), [env,setEnv]=useState(false), [k,setK]=useState(0);
+// Recibo conforme: datos desde el Registro de Copropietarios, N° de control del listado y cierre de la solicitud asociada
+const TK={txt:"#101828",sub:"#475467",mute:"#667085",line:"#E4E7EC",soft:"#F8F9FB",pri:"#1E3A5F",priBg:"#EEF4FF",ok:"#067647",okBg:"#ECFDF3",warn:"#B54708",warnBg:"#FFFAEB",err:"#B42318",errBg:"#FEF3F2"};
+const MOTIVOS_CTRL=[["nuevo","Nuevo"],["reposicion","Reposición"],["segundo","2° control"],["cambio","Cambio por falla"]];
+const TIPOS_LLAVE=["Bodega","Puerta acceso patio","Mampara","Puerta acceso calle","Estacionamiento","Otra"];
+const numDir=s=>(String(s||"").match(/\d{4}/)||[""])[0];
+const mismaUnidad=(d1,p1,d2,p2)=>!!numDir(d1)&&numDir(d1)===numDir(d2)&&String(p1||"").trim().toUpperCase()===String(p2||"").trim().toUpperCase();
+const PasoT=({n,t,d})=>(<div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+  <span style={{width:26,height:26,borderRadius:99,background:TK.pri,color:"#fff",fontSize:13,fontWeight:700,display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{n}</span>
+  <div><div style={{fontWeight:700,fontSize:15,color:TK.txt}}>{t}</div>{d&&<div style={{fontSize:12,color:TK.sub}}>{d}</div>}</div></div>);
+function personasDe(r){
+  if(!r) return [];
+  const d=r.datos||{}, o=r.ocupante||{}, out=[];
+  const add=(nombre,rut,email,rol)=>{ nombre=String(nombre||"").trim(); if(!nombre&&!email) return; if(out.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase()&&nombre)) return; out.push({nombre,rut:String(rut||"").trim(),email:String(email||"").trim(),rol}); };
+  add(d.res_nombre,d.res_rut,d.res_mail,/arrend/i.test(o.tipo||d.uso||"")?"Arrendatario":"Residente");
+  add(o.nombre,o.rut,o.correo,"Ocupante");
+  add(d.prop_nombre,d.prop_rut,d.prop_mail,"Propietario");
+  (Array.isArray(r.contactos)?r.contactos:[]).forEach(c=>c&&add(c.nombre,c.rut,c.correo,c.rol||"Contacto"));
+  return out;
+}
+function NuevoRecibo({showToast,mob,alGuardar,reqs,setReqs,session}){
+  const hoy=new Date().toLocaleDateString("en-CA",{timeZone:"America/Santiago"});
+  const vacio={tipo:"",nombre:"",rut:"",dir:"",depto:"",fecha:hoy,email:"",firma:"",motivo:"nuevo",ctrlN:"",devuelto:"",tipoLlave:"",cant:"1",sol:"",inc:""};
+  const [f,setF]=useState(vacio), [err,setErr]=useState({}), [env,setEnv]=useState(false), [k,setK]=useState(0), [hecho,setHecho]=useState(null);
+  const [reg,setReg]=useState(null), [listado,setListado]=useState(null), [sols,setSols]=useState([]), [anio,setAnio]=useState(new Date().getFullYear());
+  useEffect(()=>{
+    cpPost("coprop_listar").then(r=>{ if(r&&r.ok){ setReg(r.data||[]); if(r.anio) setAnio(Number(r.anio)); } else setReg([]); }).catch(()=>setReg([]));
+    gasListar("Listado").then(l=>setListado(l.map(x=>({n:parseInt(x.n)||0,dir:x.dir||"",depto:x.depto||"",estado:x.estado||"Vigente",entrega:x.entrega||"—",fecha:x.fecha||"",notas:x.notas||""})).filter(x=>x.n>0))).catch(()=>setListado([]));
+    gasListar("Controles").then(c=>setSols(c.filter(x=>x.id&&!["entregado","rechazado"].includes(x.estado)))).catch(()=>{});
+  },[]);
   const set=(c,v)=>{ setF(p=>({...p,[c]:v})); setErr(e=>({...e,[c]:false})); };
+  const ficha=reg&&f.dir&&f.depto?reg.find(r=>mismaUnidad(r.direccion,r.depto,f.dir,f.depto)):null;
+  const alDia=ficha&&Number(ficha.anio)===anio&&["aprobado","pendiente_revision"].includes(ficha.estado);
+  const personas=personasDe(ficha);
+  const solsU=f.dir&&f.depto?sols.filter(s=>mismaUnidad(s.dir,s.depto,f.dir,f.depto)):[];
+  const incsU=f.dir&&f.depto?(reqs||[]).filter(r=>r.category==="Control remoto"&&!["Cerrada","Rechazada"].includes(r.status)&&mismaUnidad(r.tower,r.unit,f.dir,f.depto)):[];
+  const libres=(listado||[]).filter(c=>c.estado!=="Vigente"||!c.dir).map(c=>c.n).sort((a,b)=>a-b);
+  const ocupado=f.ctrlN&&(listado||[]).find(c=>c.n==f.ctrlN&&c.estado==="Vigente"&&c.dir&&!mismaUnidad(c.dir,c.depto,f.dir,f.depto));
+  const delaUnidad=(listado||[]).filter(c=>c.estado==="Vigente"&&mismaUnidad(c.dir,c.depto,f.dir,f.depto));
+  const elegirUnidad=(c,v)=>setF(p=>({...p,[c]:v,sol:"",inc:"",nombre:"",rut:"",email:""}));
+  const usarPersona=p=>{ setF(x=>({...x,nombre:p.nombre,rut:p.rut?rutFormato(p.rut):"",email:p.email})); setErr({}); };
   const guardar=async()=>{
     const e={}; ["tipo","nombre","rut","dir","depto","email"].forEach(c=>{ if(!String(f[c]).trim()) e[c]=true; });
     if(f.tipo==="llaves"&&!f.tipoLlave) e.tipoLlave=true;
+    if(f.tipo==="control"&&!f.ctrlN) e.ctrlN=true;
+    if(f.tipo==="control"&&f.motivo==="cambio"&&!f.devuelto) e.devuelto=true;
     if(f.rut&&!rutValido(f.rut)) e.rut=true;
     if(f.email&&!emailValido(f.email)) e.email=true;
     if(!f.firma) e.firma=true;
     setErr(e); if(Object.keys(e).length){ showToast(e.firma&&Object.keys(e).length===1?"Falta la firma del residente":"Completa los campos marcados","error"); return; }
     setEnv(true);
+    const motivoTxt=(MOTIVOS_CTRL.find(m=>m[0]===f.motivo)||["",""])[1];
     try{
+      const cant=parseInt(f.cant)||1;
       const j=await gasPost({tipo:"recibo",tipoRecibo:f.tipo,nombre:f.nombre.trim(),rut:f.rut.trim(),dir:f.dir,depto:f.depto,email:f.email.trim(),fecha:fechaLarga(f.fecha),
-        numControl:f.tipo==="control"?f.numControl:null,tipoLlave:f.tipo==="llaves"?f.tipoLlave:null,firma:f.firma,creado:new Date().toLocaleString("es-CL")});
+        numControl:f.tipo==="control"?"un":null,ctrlN:f.tipo==="control"?parseInt(f.ctrlN):null,motivo:f.tipo==="control"?motivoTxt:null,devuelto:f.motivo==="cambio"?parseInt(f.devuelto):null,solicitud:f.sol||f.inc||null,
+        tipoLlave:f.tipo==="llaves"?f.tipoLlave+(cant>1?" ("+cant+" llaves)":""):null,firma:f.firma,creado:new Date().toLocaleString("es-CL"),registroAlDia:!!alDia});
       if(!j.ok) throw new Error(j.error||"Error");
-      showToast("Recibo guardado y enviado a "+f.email.trim()+" (copia a la administración)","success");
-      setF(vacio); setK(x=>x+1); alGuardar();
+      const res=j.resultado||{}, avisos=[];
+      if(f.tipo==="control"&&listado){
+        try{
+          const [y,m,d]=f.fecha.split("-"), fc=d+"/"+m+"/"+y, n=parseInt(f.ctrlN);
+          let nuevo=listado.some(c=>c.n===n)?listado.map(c=>c.n===n?{...c,dir:f.dir,depto:f.depto,estado:"Vigente",entrega:"Completada",fecha:fc,notas:motivoTxt+(f.sol?" · "+f.sol:"")}:c)
+            :[...listado,{n,dir:f.dir,depto:f.depto,estado:"Vigente",entrega:"Completada",fecha:fc,notas:motivoTxt+(f.sol?" · "+f.sol:"")}];
+          if(f.motivo==="cambio"&&f.devuelto) nuevo=nuevo.map(c=>c.n==f.devuelto?{...c,estado:"Bloqueado",notas:"Devuelto por falla "+fc+" (reemplazado por N° "+n+")"}:c);
+          const g=await gasPost({accion:"guardar_listado",listado:nuevo}); if(!g.ok) throw new Error(g.error);
+        }catch(ex){ avisos.push("No se pudo actualizar el listado de controles: "+ex.message); }
+      }
+      if(f.sol){ const s=sols.find(x=>x.id===f.sol);
+        if(s) try{ const g=await gasPost({...s,tipo:"solicitud_ctrl",estado:"entregado",numCtrlNuevo:parseInt(f.ctrlN)||null,fechaEntrega:f.fecha,reciboUrl:res.pdfUrl||""}); if(!g.ok) throw new Error(g.error); }catch(ex){ avisos.push("No se pudo marcar "+f.sol+" como entregada: "+ex.message); } }
+      if(f.inc&&setReqs){ const nota="Entregado con recibo conforme"+(f.ctrlN?" (control N° "+f.ctrlN+")":"")+(res.pdfUrl?": "+res.pdfUrl:"");
+        setReqs(p=>p.map(x=>x.id===f.inc?cerrarReq(x,nota,session?.nombre||"Administración"):x)); }
+      setHecho({pdfUrl:res.pdfUrl,email:f.email.trim(),nombre:f.nombre.trim(),depto:f.depto,dir:f.dir,fecha:f.fecha,tipo:f.tipo,avisos});
+      showToast("Recibo guardado y enviado a "+f.email.trim(),"success");
+      setF(vacio); setK(x=>x+1);
     }catch(ex){ showToast("No se pudo guardar: "+ex.message,"error"); }
     setEnv(false);
   };
-  const st=c=>({...inp,...(err[c]?{borderColor:"#ef4444",background:"#fef2f2"}:{})});
-  const ss=c=>({...sel,...(err[c]?{borderColor:"#ef4444",background:"#fef2f2"}:{})});
-  const g2={display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:10};
-  const Opc=({v,ico,t,d})=>(<button type="button" onClick={()=>set("tipo",v)} style={{flex:1,padding:"14px 10px",borderRadius:10,cursor:"pointer",textAlign:"center",border:"1.5px solid "+(f.tipo===v?"#1e3a5f":err.tipo?"#ef4444":"#e2e8f0"),background:f.tipo===v?"#eff6ff":"#fff"}}>
-    <div style={{fontSize:24}}>{ico}</div><div style={{fontWeight:700,fontSize:13,color:"#0f172a",marginTop:4}}>{t}</div><div style={{fontSize:11,color:"#64748b"}}>{d}</div></button>);
-  return(<div style={{...card,maxWidth:760,padding:16}}>
-    <div style={{fontWeight:700,fontSize:15,marginBottom:2}}>Nuevo recibo conforme</div>
-    <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>Entrega de llaves o de control remoto. Al guardar se genera el PDF en Drive y se le envía una copia al residente por correo.</div>
-    <div style={{display:"flex",gap:10,marginBottom:14}}><Opc v="llaves" ico="🔑" t="Entrega de llaves" d="Llave de acceso"/><Opc v="control" ico="📡" t="Control remoto" d="Acceso vehicular"/></div>
-    <div style={g2}>
-      <div><label style={lbl}>Nombre completo *</label><input style={st("nombre")} value={f.nombre} onChange={e=>set("nombre",e.target.value)} placeholder="Ej: Juan Pérez González"/></div>
-      <div><label style={lbl}>RUT / Cédula *</label><input style={st("rut")} value={f.rut} onChange={e=>set("rut",rutFormato(e.target.value))} placeholder="Ej: 12.345.678-9" inputMode="text"/>{err.rut&&f.rut&&<div style={{fontSize:11,color:"#dc2626",marginTop:2}}>RUT no válido</div>}</div>
-      <div><label style={lbl}>Dirección *</label><select style={ss("dir")} value={f.dir} onChange={e=>set("dir",e.target.value)}><option value="">Seleccione…</option>{DIRECCIONES_ED.map(d=><option key={d}>{d}</option>)}</select></div>
-      <div><label style={lbl}>Departamento *</label><select style={ss("depto")} value={f.depto} onChange={e=>set("depto",e.target.value)}><option value="">Seleccione…</option>{DEPTOS_ED.map(d=><option key={d}>{d}</option>)}</select></div>
-      <div><label style={lbl}>Fecha</label><input type="date" style={inp} value={f.fecha} onChange={e=>set("fecha",e.target.value)}/></div>
-      {f.tipo==="control"&&<div><label style={lbl}>Cantidad de controles</label><select style={sel} value={f.numControl} onChange={e=>set("numControl",e.target.value)}><option value="un">Uno (1)</option><option value="dos">Dos (2)</option><option value="tres">Tres (3)</option></select></div>}
-      {f.tipo==="llaves"&&<div><label style={lbl}>Tipo de llave *</label><select style={ss("tipoLlave")} value={f.tipoLlave} onChange={e=>set("tipoLlave",e.target.value)}><option value="">Seleccione…</option>{["Bodega","Puerta acceso patio","Mampara","Puerta acceso calle"].map(t=><option key={t}>{t}</option>)}</select></div>}
-      <div style={{gridColumn:"1/-1"}}><label style={lbl}>Correo del residente * <span style={{fontWeight:400,color:"#94a3b8"}}>(se le envía su copia en PDF)</span></label><input type="email" style={st("email")} value={f.email} onChange={e=>set("email",e.target.value)} placeholder="residente@correo.com"/></div>
+  const reenviar=async()=>{ const h=hecho;
+    try{ const j=await gasPost({tipo:"email_link",para:h.email,asunto:"Comunidad Edificio 12 Norte - Recibo Conforme Depto. "+h.depto+" (reenvío)",cuerpo:"Estimado/a "+h.nombre+",\n\nLe reenviamos su recibo conforme del departamento N° "+h.depto+", "+h.dir+".\n\nDescargue el PDF aquí:\n"+h.pdfUrl+"\n\nSaludos,\nComunidad Edificio 12 Norte de Viña del Mar"});
+      if(!j.ok) throw new Error(j.error); showToast("Recibo reenviado a "+h.email,"success"); }catch(e){ showToast("No se pudo reenviar: "+e.message,"error"); } };
+  const box={...card,maxWidth:760,padding:mob?14:20};
+  if(hecho) return(<div style={box}>
+    <div style={{textAlign:"center",padding:"8px 0 4px"}}><div style={{fontSize:40}}>✅</div>
+      <div style={{fontWeight:700,fontSize:17,color:TK.txt,marginTop:4}}>Recibo guardado</div>
+      <div style={{fontSize:13,color:TK.sub,marginTop:4}}>{hecho.tipo==="llaves"?"Entrega de llaves":"Entrega de control"} · {hecho.dir} depto {hecho.depto} · {hecho.nombre}</div>
+      <div style={{...bdg(TK.ok,TK.okBg),marginTop:10}}>✉ Copia enviada a {hecho.email} (y a la administración)</div></div>
+    {hecho.avisos.map((a,i)=><div key={i} style={{...alrt("warning"),marginTop:10}}>{a}</div>)}
+    <div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:16}}>
+      {hecho.pdfUrl&&<a href={hecho.pdfUrl} target="_blank" rel="noreferrer" style={{...BP(),textDecoration:"none"}}>📄 Ver recibo</a>}
+      {hecho.pdfUrl&&<button style={BS()} onClick={reenviar}>✉ Reenviar correo</button>}
+      <button style={BS()} onClick={()=>setHecho(null)}>＋ Nuevo recibo</button>
+      <button style={BS()} onClick={alGuardar}>Ver todos los recibos</button>
     </div>
-    <div style={{marginTop:12}}><label style={{...lbl,color:err.firma?"#ef4444":lbl.color}}>Firma del residente *</label><Firma key={k} onChange={v=>set("firma",v)}/></div>
-    <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:14}}>
-      <button style={BS(true)} onClick={()=>{setF(vacio);setErr({});setK(x=>x+1);}}>Limpiar</button>
-      <button style={BP(true)} disabled={env} onClick={guardar}>{env?"Guardando…":"Guardar recibo"}</button>
+  </div>);
+  const st=c=>({...inp,...(err[c]?{borderColor:TK.err,background:TK.errBg}:{})});
+  const ss=c=>({...sel,...(err[c]?{borderColor:TK.err,background:TK.errBg}:{})});
+  const g2={display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:12};
+  const sep=<div style={{borderTop:"1px solid "+TK.line,margin:"18px 0"}}/>;
+  const Opc=({v,ico,t,d})=>{ const on=f.tipo===v; return(<button type="button" onClick={()=>set("tipo",v)} style={{flex:1,padding:"14px 10px",borderRadius:12,cursor:"pointer",textAlign:"center",fontFamily:"inherit",border:"2px solid "+(on?TK.pri:err.tipo?TK.err:TK.line),background:on?TK.priBg:"#fff"}}>
+    <div style={{fontSize:24}}>{ico}</div><div style={{fontWeight:700,fontSize:14,color:TK.txt,marginTop:4}}>{t}</div><div style={{fontSize:12,color:TK.sub}}>{d}</div></button>); };
+  const chip=(on,txt,onClick,key)=><button key={key} type="button" onClick={onClick} style={{padding:"7px 12px",borderRadius:99,cursor:"pointer",fontFamily:"inherit",fontSize:13,border:"1.5px solid "+(on?TK.pri:TK.line),background:on?TK.priBg:"#fff",color:TK.txt,fontWeight:on?600:500}}>{txt}</button>;
+  const resumen=f.tipo&&f.nombre&&f.dir&&f.depto?(f.tipo==="control"
+    ?"Entregas "+(f.ctrlN?"el control N° "+f.ctrlN:"un control remoto")+" ("+((MOTIVOS_CTRL.find(m=>m[0]===f.motivo)||["",""])[1]).toLowerCase()+(f.motivo==="cambio"&&f.devuelto?", se devuelve el N° "+f.devuelto:"")+") a "+f.nombre+", "+f.dir+" depto "+f.depto+"."
+    :"Entregas "+(parseInt(f.cant)>1?f.cant+" llaves":"1 llave")+(f.tipoLlave?" de "+f.tipoLlave.toLowerCase():"")+" a "+f.nombre+", "+f.dir+" depto "+f.depto+"."):"";
+  return(<div style={box}>
+    <div style={{fontWeight:700,fontSize:18,color:TK.txt}}>Nuevo recibo conforme</div>
+    <div style={{fontSize:13,color:TK.sub,marginBottom:18}}>Al guardar se genera el PDF en Drive y se le envía una copia al residente por correo.</div>
+    <PasoT n={1} t="¿Qué se entrega?"/>
+    <div style={{display:"flex",gap:10}}><Opc v="control" ico="📡" t="Control remoto" d="Acceso vehicular"/><Opc v="llaves" ico="🔑" t="Llaves" d="Bodega, accesos, etc."/></div>
+    {sep}
+    <PasoT n={2} t="Unidad y persona que recibe" d="Elige la unidad: los datos se completan desde el Registro de Copropietarios."/>
+    <div style={g2}>
+      <div><label style={lbl}>Dirección *</label><select style={ss("dir")} value={f.dir} onChange={e=>elegirUnidad("dir",e.target.value)}><option value="">Seleccione…</option>{DIRECCIONES_ED.map(d=><option key={d}>{d}</option>)}</select></div>
+      <div><label style={lbl}>Departamento *</label><select style={ss("depto")} value={f.depto} onChange={e=>elegirUnidad("depto",e.target.value)}><option value="">Seleccione…</option>{DEPTOS_ED.map(d=><option key={d}>{d}</option>)}</select></div>
+    </div>
+    {f.dir&&f.depto&&reg&&(<div style={{marginTop:12}}>
+      {!ficha?<div style={alrt("warning")}>Esta unidad no tiene ficha en el Registro de Copropietarios. Puedes hacer la entrega igual; escribe los datos a mano.</div>
+        :!alDia?<div style={alrt("warning")}>El registro de esta unidad no está al día ({anio}). Puedes hacer la entrega igual; quedará anotado en el recibo.</div>
+        :<div style={{...bdg(TK.ok,TK.okBg),marginBottom:10}}>✓ Registro {anio} al día</div>}
+      {personas.length>0&&<div><div style={{fontSize:12,color:TK.sub,marginBottom:6}}>¿Quién recibe?</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        {personas.map((p,i)=>chip(f.nombre===p.nombre,p.nombre+" · "+p.rol,()=>usarPersona(p),i))}</div></div>}
+    </div>)}
+    {f.dir&&f.depto&&!reg&&<div style={{fontSize:12,color:TK.mute,marginTop:8}}>Buscando en el Registro…</div>}
+    <div style={{...g2,marginTop:12}}>
+      <div><label style={lbl}>Nombre completo *</label><input style={st("nombre")} value={f.nombre} onChange={e=>set("nombre",e.target.value)} placeholder="Ej: Juan Pérez González"/></div>
+      <div><label style={lbl}>RUT / Cédula *</label><input style={st("rut")} value={f.rut} onChange={e=>set("rut",rutFormato(e.target.value))} placeholder="Ej: 12.345.678-9"/>{err.rut&&f.rut&&<div style={{fontSize:11,color:TK.err,marginTop:2}}>RUT no válido</div>}</div>
+      <div style={{gridColumn:"1/-1"}}><label style={lbl}>Correo * <span style={{fontWeight:400,color:TK.mute}}>(recibe su copia en PDF)</span></label><input type="email" style={st("email")} value={f.email} onChange={e=>set("email",e.target.value)} placeholder="residente@correo.com"/></div>
+    </div>
+    {f.tipo&&<>{sep}
+    <PasoT n={3} t={f.tipo==="control"?"Detalle del control":"Detalle de las llaves"}/>
+    {f.tipo==="control"?(<>
+      <label style={lbl}>Motivo</label>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>{MOTIVOS_CTRL.map(([v,t])=>chip(f.motivo===v,t,()=>set("motivo",v),v))}</div>
+      <div style={g2}>
+        <div><label style={lbl}>N° de control entregado *</label><input type="number" inputMode="numeric" list="ctrl-libres" style={st("ctrlN")} value={f.ctrlN} onChange={e=>set("ctrlN",e.target.value)} placeholder={libres.length?"Libres: "+libres.slice(0,6).join(", ")+(libres.length>6?"…":""):"Ej: 125"}/>
+          <datalist id="ctrl-libres">{libres.map(n=><option key={n} value={n}/>)}</datalist></div>
+        {f.motivo==="cambio"&&<div><label style={lbl}>N° de control devuelto *</label><select style={ss("devuelto")} value={f.devuelto} onChange={e=>set("devuelto",e.target.value)}><option value="">{delaUnidad.length?"Seleccione…":"La unidad no tiene controles vigentes"}</option>{delaUnidad.map(c=><option key={c.n} value={c.n}>N° {c.n}</option>)}</select></div>}
+        <div><label style={lbl}>Fecha</label><input type="date" style={inp} value={f.fecha} onChange={e=>set("fecha",e.target.value)}/></div>
+      </div>
+      {ocupado&&<div style={{...alrt("warning"),marginTop:10}}>El N° {f.ctrlN} figura vigente para {ocupado.dir} {ocupado.depto}. Si continúas, se reasigna a esta unidad.</div>}
+      {delaUnidad.length>0&&<div style={{fontSize:12,color:TK.sub,marginTop:8}}>Controles vigentes de la unidad: {delaUnidad.map(c=>"N° "+c.n).join(", ")}</div>}
+      {(solsU.length>0||incsU.length>0)&&<div style={{marginTop:12,padding:12,borderRadius:10,background:TK.soft,border:"1px solid "+TK.line}}>
+        <div style={{fontSize:13,fontWeight:600,color:TK.txt,marginBottom:6}}>Solicitudes abiertas de esta unidad</div>
+        <div style={{fontSize:12,color:TK.sub,marginBottom:8}}>Marca la que corresponde: al guardar quedará como entregada, con el recibo adjunto.</div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+          {solsU.map(s=>chip(f.sol===s.id,s.id+" · "+tipoSolTxt(s)+" · "+((ESTADOS_SOL[s.estado]||["",s.estado])[1]),()=>set("sol",f.sol===s.id?"":s.id),s.id))}
+          {incsU.map(r=>chip(f.inc===r.id,"Incidencia "+r.code+" · "+(r.subcategory||"Control"),()=>set("inc",f.inc===r.id?"":r.id),r.id))}
+        </div></div>}
+    </>):(
+      <div style={g2}>
+        <div><label style={lbl}>Tipo de llave *</label><select style={ss("tipoLlave")} value={f.tipoLlave} onChange={e=>set("tipoLlave",e.target.value)}><option value="">Seleccione…</option>{TIPOS_LLAVE.map(t=><option key={t}>{t}</option>)}</select></div>
+        <div><label style={lbl}>Cantidad</label><select style={sel} value={f.cant} onChange={e=>set("cant",e.target.value)}>{["1","2","3","4","5"].map(n=><option key={n}>{n}</option>)}</select></div>
+        <div><label style={lbl}>Fecha</label><input type="date" style={inp} value={f.fecha} onChange={e=>set("fecha",e.target.value)}/></div>
+      </div>)}
+    </>}
+    {sep}
+    <PasoT n={f.tipo?4:3} t="Firma del residente" d="Que el residente revise el resumen antes de firmar."/>
+    {resumen&&<div style={{padding:"12px 14px",borderRadius:10,background:TK.priBg,border:"1px solid #C7D7FE",color:TK.txt,fontSize:14,marginBottom:12}}>📋 {resumen}</div>}
+    <div style={err.firma?{outline:"2px solid "+TK.err,borderRadius:10}:null}><Firma key={k} onChange={v=>set("firma",v)}/></div>
+    <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:16,flexWrap:"wrap"}}>
+      <button style={BS()} onClick={()=>{setF(vacio);setErr({});setK(x=>x+1);}}>Limpiar</button>
+      <button style={BP()} disabled={env} onClick={guardar}>{env?"Guardando…":"Guardar recibo"}</button>
     </div>
   </div>);
 }
@@ -2551,13 +2668,13 @@ function NuevoPago({showToast,mob,alGuardar}){
   const st=c=>({...inp,...(err[c]?{borderColor:"#ef4444",background:"#fef2f2"}:{})});
   const g2={display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:10};
   const full={gridColumn:"1/-1"};
-  const sec=t=><div style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:".05em",margin:"16px 0 8px",borderBottom:"1px solid #e2e8f0",paddingBottom:4}}>{t}</div>;
+  const sec=t=><div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:".05em",margin:"16px 0 8px",borderBottom:"1px solid #E4E7EC",paddingBottom:4}}>{t}</div>;
   return(<div style={{...card,maxWidth:760,padding:16}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8}}>
       <div style={{fontWeight:700,fontSize:15}}>Comprobante de pago a proveedor</div>
-      <div style={{fontSize:12,color:"#1e3a5f",fontWeight:700}}>{siguiente()}</div>
+      <div style={{fontSize:12,color:"#1E3A5F",fontWeight:700}}>{siguiente()}</div>
     </div>
-    <div style={{fontSize:12,color:"#64748b"}}>Al guardar se genera el PDF en Drive y, si pones el correo, se le envía al proveedor.</div>
+    <div style={{fontSize:12,color:"#475467"}}>Al guardar se genera el PDF en Drive y, si pones el correo, se le envía al proveedor.</div>
     {sec("Proveedor")}
     <div style={g2}>
       <div style={full}><label style={lbl}>Razón social / nombre *</label><input list="provs-pago" style={st("nombre")} value={f.nombre} onChange={e=>elegirNombre(e.target.value)} placeholder="Ej: Servicios Técnicos Ltda."/>
@@ -2583,7 +2700,7 @@ function NuevoPago({showToast,mob,alGuardar}){
     </div>
     <div style={{display:"flex",gap:16,flexWrap:"wrap",background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:8,padding:"10px 14px",marginTop:10,fontSize:13}}>
       <span>Neto <b>{fmtPesos(neto)}</b></span><span>IVA 19% <b>{fmtPesos(iva)}</b></span>{desc?<span>Descuento <b>-{fmtPesos(desc)}</b></span>:null}
-      <span style={{marginLeft:"auto",color:"#1e3a5f",fontWeight:800,fontSize:15}}>Total {fmtPesos(total)}</span>
+      <span style={{marginLeft:"auto",color:"#1E3A5F",fontWeight:800,fontSize:15}}>Total {fmtPesos(total)}</span>
     </div>
     {sec("Forma de pago")}
     <div style={g2}>
@@ -2612,7 +2729,7 @@ function ListaPagos({showToast}){
   useEffect(()=>{ cargar(); },[]);
   const borrar=async p=>{ if(!window.confirm("¿Eliminar el comprobante "+(p.numero||"")+" de "+p.nombre+"?")) return;
     try{ const j=await gasPost({accion:"borrar",hoja:"Pagos",id:p.id}); if(!j.ok) throw new Error(j.error); showToast("Comprobante eliminado","success"); cargar(); }catch(e){ showToast("No se pudo eliminar: "+e.message,"error"); } };
-  if(lista===null) return <div style={{...card,color:"#64748b"}}>Cargando pagos…</div>;
+  if(lista===null) return <div style={{...card,color:"#475467"}}>Cargando pagos…</div>;
   const t=q.trim().toLowerCase();
   const vis=lista.filter(p=>!t||[p.numero,p.nombre,p.rut,p.concepto,p.periodo].join(" ").toLowerCase().includes(t));
   const suma=vis.reduce((a,p)=>a+(Number(p.total)||0),0);
@@ -2620,14 +2737,14 @@ function ListaPagos({showToast}){
     {err&&<div style={alrt("error")}>{err}</div>}
     <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
       <input style={{...inp,maxWidth:320}} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar proveedor, N°, concepto o período…"/>
-      <span style={{fontSize:12,color:"#64748b"}}>{vis.length} de {lista.length} · total {fmtPesos(suma)}</span>
+      <span style={{fontSize:12,color:"#475467"}}>{vis.length} de {lista.length} · total {fmtPesos(suma)}</span>
     </div>
-    {!vis.length?<div style={{...card,color:"#64748b",textAlign:"center"}}>No hay comprobantes de pago.</div>:
+    {!vis.length?<div style={{...card,color:"#475467",textAlign:"center"}}>No hay comprobantes de pago.</div>:
     <div style={{...card,padding:0,overflow:"hidden"}}>
-      {vis.map((p,i)=>(<div key={p.id} onClick={e=>{ if(!e.target.closest("button,a")) setVer(p); }} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderTop:i?"1px solid #f1f5f9":"none",cursor:"pointer"}}>
-        <span style={{fontSize:11,fontWeight:700,color:"#1e3a5f",minWidth:58}}>{p.numero||"—"}</span>
+      {vis.map((p,i)=>(<div key={p.id} onClick={e=>{ if(!e.target.closest("button,a")) setVer(p); }} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderTop:i?"1px solid #EEF0F3":"none",cursor:"pointer"}}>
+        <span style={{fontSize:11,fontWeight:700,color:"#1E3A5F",minWidth:58}}>{p.numero||"—"}</span>
         <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{p.nombre}</div>
-          <div style={{fontSize:12,color:"#64748b"}}>{p.concepto} · {fmtPesos(p.total)} · {p.fecha}{p.forma?" · "+p.forma:""}</div></div>
+          <div style={{fontSize:12,color:"#475467"}}>{p.concepto} · {fmtPesos(p.total)} · {p.fecha}{p.forma?" · "+p.forma:""}</div></div>
         {p.pdfUrl&&p.pdfUrl!=="—"&&<a href={p.pdfUrl} target="_blank" rel="noreferrer" style={{...BS(true),textDecoration:"none"}}>PDF</a>}
         <button style={BD(true)} onClick={()=>borrar(p)}>Eliminar</button>
       </div>))}
@@ -2637,22 +2754,22 @@ function ListaPagos({showToast}){
       {ver.pdfUrl&&ver.pdfUrl!=="—"&&<button style={BP(true)} onClick={()=>{setReenv({r:ver,para:ver.email&&ver.email!=="—"?ver.email:""});setVer(null);}}>✉ Reenviar</button>}</>}/>}
     {reenv&&<Ventana titulo={"Reenviar comprobante — "+reenv.r.nombre} onClose={()=>setReenv(null)} pie={<><button style={BS(true)} onClick={()=>setReenv(null)}>Cancelar</button><button style={BP(true)} disabled={reenv.env} onClick={reenviar}>{reenv.env?"Enviando…":"Reenviar"}</button></>}>
       <label style={lbl}>Enviar a</label><input type="email" style={inp} value={reenv.para} onChange={e=>setReenv(x=>({...x,para:e.target.value}))} placeholder="proveedor@correo.com" autoFocus/>
-      <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>Va con copia a la administración.</div>
+      <div style={{fontSize:11,color:"#667085",marginTop:6}}>Va con copia a la administración.</div>
     </Ventana>}
   </div>);
 }
 
 // ── Controles remotos: listado, solicitudes de residentes y envío de link ──
-const ESTADOS_SOL={link_enviado:["📨","Link enviado","#64748b"],datos_enviados:["📋","Datos recibidos","#64748b"],declaracion:["📝","Declaración firmada","#64748b"],pago_pendiente:["💳","Esperando pago","#b45309"],
-  pendiente:["⏳","Comprobante por revisar","#dc2626"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#94a3b8"]};
+const ESTADOS_SOL={link_enviado:["📨","Link enviado","#475467"],datos_enviados:["📋","Datos recibidos","#475467"],declaracion:["📝","Declaración firmada","#475467"],pago_pendiente:["💳","Esperando pago","#b45309"],
+  pendiente:["⏳","Comprobante por revisar","#dc2626"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
 const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pérdida / falla";
 function Ventana({titulo,onClose,children,pie}){
   useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
     <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:560,maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
-      <div style={{padding:"12px 16px",borderBottom:"1px solid #e2e8f0",display:"flex",justifyContent:"space-between",alignItems:"center"}}><b style={{fontSize:14}}>{titulo}</b><button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#64748b"}}>✕</button></div>
+      <div style={{padding:"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center"}}><b style={{fontSize:14}}>{titulo}</b><button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#475467"}}>✕</button></div>
       <div style={{padding:16,overflowY:"auto"}}>{children}</div>
-      {pie&&<div style={{padding:"10px 16px",borderTop:"1px solid #e2e8f0",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap"}}>{pie}</div>}
+      {pie&&<div style={{padding:"10px 16px",borderTop:"1px solid #E4E7EC",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap"}}>{pie}</div>}
     </div>
   </div>);
 }
@@ -2671,16 +2788,16 @@ function ControlesView({showToast,mob}){
   const cambiarEstado=async(s,estado,extra={})=>{ const nuevo={...s,...extra,tipo:"solicitud_ctrl",estado}; const j=await gasPost(nuevo); if(!j.ok) throw new Error(j.error); setSols(l=>l.map(x=>x.id===s.id?nuevo:x)); return nuevo; };
   const porRevisar=(sols||[]).filter(s=>s.estado==="pendiente").length;
   const subs=[{id:"solicitudes",label:"Solicitudes"+(porRevisar?" ("+porRevisar+")":"")},{id:"listado",label:"Listado de controles"},{id:"enviar",label:"Enviar link"}];
-  if(listado===null||sols===null) return <div style={{...card,color:"#64748b"}}>Cargando controles…</div>;
+  if(listado===null||sols===null) return <div style={{...card,color:"#475467"}}>Cargando controles…</div>;
   const ext=listado.filter(c=>c.dir!=="Administración");
-  const stat=(v,t,c)=><div style={{...card,padding:"10px 12px",textAlign:"center",margin:0}}><div style={{fontSize:22,fontWeight:800,color:c}}>{v}</div><div style={{fontSize:11,color:"#64748b"}}>{t}</div></div>;
+  const stat=(v,t,c)=><div style={{...card,padding:"10px 12px",textAlign:"center",margin:0}}><div style={{fontSize:22,fontWeight:800,color:c}}>{v}</div><div style={{fontSize:11,color:"#475467"}}>{t}</div></div>;
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
     <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(4,1fr)",gap:8,marginBottom:12}}>
-      {stat(ext.length,"Controles","#1e3a5f")}{stat(ext.filter(c=>c.estado==="Vigente").length,"Vigentes","#059669")}{stat(listado.filter(c=>c.estado==="Bloqueado").length,"Bloqueados","#dc2626")}{stat(porRevisar,"Pagos por revisar","#b45309")}
+      {stat(ext.length,"Controles","#1E3A5F")}{stat(ext.filter(c=>c.estado==="Vigente").length,"Vigentes","#059669")}{stat(listado.filter(c=>c.estado==="Bloqueado").length,"Bloqueados","#dc2626")}{stat(porRevisar,"Pagos por revisar","#b45309")}
     </div>
     <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
-      {subs.map(t=><button key={t.id} onClick={()=>setSub(t.id)} style={{padding:"6px 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",border:"1px solid "+(sub===t.id?"#1e3a5f":"#e2e8f0"),background:sub===t.id?"#1e3a5f":"#fff",color:sub===t.id?"#fff":"#334155"}}>{t.label}</button>)}
+      {subs.map(t=><button key={t.id} onClick={()=>setSub(t.id)} style={{padding:"6px 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",border:"1px solid "+(sub===t.id?"#1E3A5F":"#E4E7EC"),background:sub===t.id?"#1E3A5F":"#fff",color:sub===t.id?"#fff":"#344054"}}>{t.label}</button>)}
       <button onClick={cargar} style={{...BS(true),marginLeft:"auto"}}>↻ Actualizar</button>
     </div>
     {sub==="solicitudes"&&<SolicitudesCtrl sols={sols} setSols={setSols} listado={listado} guardarListado={guardarListado} cambiarEstado={cambiarEstado} showToast={showToast} mob={mob}/>}
@@ -2701,16 +2818,16 @@ function SolicitudesCtrl({sols,setSols,listado,guardarListado,cambiarEstado,show
   const listo=s=>accion(()=>cambiarEstado(s,"listo"),"Marcada lista — se avisó al residente para retirar");
   const borrar=s=>{ if(window.confirm("¿Eliminar la solicitud "+s.id+"? No se puede deshacer.")) accion(async()=>{ const j=await gasPost({accion:"borrar",hoja:"Controles",id:s.id}); if(!j.ok) throw new Error(j.error); setSols(l=>l.filter(x=>x.id!==s.id)); },"Solicitud eliminada"); };
   const filtros=[["activas","En curso"],["revisar","Por revisar"],["aprobado","Aprobadas"],["listo","Listas"],["entregado","Entregadas"],["todas","Todas"]];
-  const fila=(k,v)=>v?<div style={{display:"flex",gap:8,fontSize:13,padding:"5px 0",borderBottom:"1px solid #f1f5f9"}}><span style={{color:"#64748b",minWidth:120}}>{k}</span><span style={{fontWeight:500}}>{v}</span></div>:null;
+  const fila=(k,v)=>v?<div style={{display:"flex",gap:8,fontSize:13,padding:"5px 0",borderBottom:"1px solid #EEF0F3"}}><span style={{color:"#475467",minWidth:120}}>{k}</span><span style={{fontWeight:500}}>{v}</span></div>:null;
   return(<div>
-    <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>{filtros.map(([k,t])=><button key={k} onClick={()=>setFil(k)} style={{...BS(true),...(fil===k?{background:"#eff6ff",borderColor:"#93c5fd",color:"#1e3a5f"}:{})}}>{t}</button>)}</div>
-    {!vis.length?<div style={{...card,color:"#64748b",textAlign:"center"}}>No hay solicitudes en esta vista.</div>:
+    <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>{filtros.map(([k,t])=><button key={k} onClick={()=>setFil(k)} style={{...BS(true),...(fil===k?{background:"#eff6ff",borderColor:"#93c5fd",color:"#1E3A5F"}:{})}}>{t}</button>)}</div>
+    {!vis.length?<div style={{...card,color:"#475467",textAlign:"center"}}>No hay solicitudes en esta vista.</div>:
     <div style={{...card,padding:0,overflow:"hidden"}}>
-      {vis.map((s,i)=>{ const [ic,tx,co]=ESTADOS_SOL[s.estado]||["❓",s.estado||"—","#64748b"];
-        return(<div key={s.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderTop:i?"1px solid #f1f5f9":"none",flexWrap:mob?"wrap":"nowrap"}}>
-          <span style={{fontSize:11,fontWeight:700,color:"#1e3a5f",background:"#eff6ff",borderRadius:6,padding:"4px 8px"}}>{s.id}</span>
+      {vis.map((s,i)=>{ const [ic,tx,co]=ESTADOS_SOL[s.estado]||["❓",s.estado||"—","#475467"];
+        return(<div key={s.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderTop:i?"1px solid #EEF0F3":"none",flexWrap:mob?"wrap":"nowrap"}}>
+          <span style={{fontSize:11,fontWeight:700,color:"#1E3A5F",background:"#eff6ff",borderRadius:6,padding:"4px 8px"}}>{s.id}</span>
           <div style={{flex:1,minWidth:160}}><div style={{fontWeight:600,fontSize:13}}>{s.nombre||s.email}{s.depto?" — depto "+s.depto:""}</div>
-            <div style={{fontSize:12,color:"#64748b"}}>{s.dir||"—"} · {tipoSolTxt(s)}{s.ctrlN?" · N° "+s.ctrlN:""} · <span style={{color:co,fontWeight:600}}>{ic} {tx}</span></div></div>
+            <div style={{fontSize:12,color:"#475467"}}>{s.dir||"—"} · {tipoSolTxt(s)}{s.ctrlN?" · N° "+s.ctrlN:""} · <span style={{color:co,fontWeight:600}}>{ic} {tx}</span></div></div>
           <div style={{display:"flex",gap:6}}>
             <button style={BS(true)} onClick={()=>setVer(s)}>Ver</button>
             {s.estado==="pendiente"&&<button style={BP(true)} disabled={ocup} onClick={()=>aprobar(s)}>Aprobar</button>}
@@ -2728,10 +2845,10 @@ function SolicitudesCtrl({sols,setSols,listado,guardarListado,cambiarEstado,show
       <div style={{...alrt("info"),marginBottom:10}}>{tipoSolTxt(ver)} · {(ESTADOS_SOL[ver.estado]||[])[1]||ver.estado}</div>
       {fila("Nombre",ver.nombre)}{fila("RUT",ver.rut)}{fila("Dirección",ver.dir)}{fila("Departamento",ver.depto)}{fila("Correo",ver.email)}{fila("Teléfono",ver.tel)}
       {fila("Control afectado",ver.ctrlN&&"N° "+ver.ctrlN)}{fila("Motivo",ver.motivo)}{fila("Creada",ver.creado)}{fila("Control entregado",ver.numCtrlNuevo&&"N° "+ver.numCtrlNuevo)}
-      {ver.firma&&<div style={{marginTop:10}}><div style={{fontSize:11,color:"#64748b",fontWeight:700,textTransform:"uppercase"}}>Declaración firmada</div>
-        <div style={{fontSize:12,color:"#334155",margin:"4px 0 6px",lineHeight:1.6}}>Declara bajo juramento que el control {ver.ctrlN?"N° "+ver.ctrlN+" ":""}{(ver.tipoSol||ver.tipo)==="perdida"?"fue "+(ver.motivo||"extraviado/dañado")+" y no está en su poder.":"se solicita como segundo dispositivo de acceso."}</div>
-        <img src={ver.firma} alt="Firma" style={{maxHeight:80,maxWidth:"100%",background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:6}}/></div>}
-      {(ver.comprobanteLink||String(ver.comprobante||"").startsWith("data:image"))&&<div style={{marginTop:10}}><div style={{fontSize:11,color:"#64748b",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Comprobante de pago</div>
+      {ver.firma&&<div style={{marginTop:10}}><div style={{fontSize:11,color:"#475467",fontWeight:700,textTransform:"uppercase"}}>Declaración firmada</div>
+        <div style={{fontSize:12,color:"#344054",margin:"4px 0 6px",lineHeight:1.6}}>Declara bajo juramento que el control {ver.ctrlN?"N° "+ver.ctrlN+" ":""}{(ver.tipoSol||ver.tipo)==="perdida"?"fue "+(ver.motivo||"extraviado/dañado")+" y no está en su poder.":"se solicita como segundo dispositivo de acceso."}</div>
+        <img src={ver.firma} alt="Firma" style={{maxHeight:80,maxWidth:"100%",background:"#F8F9FB",border:"1px solid #E4E7EC",borderRadius:6}}/></div>}
+      {(ver.comprobanteLink||String(ver.comprobante||"").startsWith("data:image"))&&<div style={{marginTop:10}}><div style={{fontSize:11,color:"#475467",fontWeight:700,textTransform:"uppercase",marginBottom:4}}>Comprobante de pago</div>
         {ver.comprobanteLink?<a href={ver.comprobanteLink} target="_blank" rel="noreferrer" style={{...BS(true),textDecoration:"none",display:"inline-block"}}>📎 Ver comprobante</a>:<img src={ver.comprobante} alt="Comprobante" style={{maxWidth:"100%",borderRadius:6}}/>}</div>}
     </Ventana>}
     {ent&&<EntregaCtrl sol={ent} listado={listado} guardarListado={guardarListado} cambiarEstado={cambiarEstado} showToast={showToast} onClose={()=>setEnt(null)}/>}
@@ -2768,7 +2885,7 @@ function EntregaCtrl({sol,listado,guardarListado,cambiarEstado,showToast,onClose
     </div>
     {ocupado&&<div style={{...alrt("warning"),marginTop:8}}>El N° {n} figura vigente para {ocupado.dir} {ocupado.depto}. Si continúas, se reasigna a este departamento.</div>}
     <div style={{marginTop:12}}><label style={lbl}>Firma del residente (recibe conforme) *</label><Firma onChange={setFirma}/></div>
-    <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>Se genera el recibo conforme en PDF{sol.email?" y se le envía por correo":""}, y el control queda asignado en el listado.</div>
+    <div style={{fontSize:11,color:"#667085",marginTop:6}}>Se genera el recibo conforme en PDF{sol.email?" y se le envía por correo":""}, y el control queda asignado en el listado.</div>
   </Ventana>);
 }
 
@@ -2791,22 +2908,22 @@ function ListadoCtrl({listado,guardarListado,showToast,mob}){
   return(<div>
     <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap",alignItems:"center"}}>
       <input style={{...inp,maxWidth:260}} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar N°, dirección, depto…"/>
-      {[["todos","Todos"],["Vigente","Vigentes"],["Bloqueado","Bloqueados"],["2","Deptos con 2"]].map(([k,x])=><button key={k} onClick={()=>setFil(k)} style={{...BS(true),...(fil===k?{background:"#eff6ff",borderColor:"#93c5fd",color:"#1e3a5f"}:{})}}>{x}</button>)}
+      {[["todos","Todos"],["Vigente","Vigentes"],["Bloqueado","Bloqueados"],["2","Deptos con 2"]].map(([k,x])=><button key={k} onClick={()=>setFil(k)} style={{...BS(true),...(fil===k?{background:"#eff6ff",borderColor:"#93c5fd",color:"#1E3A5F"}:{})}}>{x}</button>)}
       <button style={{...BP(true),marginLeft:"auto"}} onClick={nuevo}>＋ Agregar</button>
     </div>
     {!listado.length&&<div style={alrt("warning")}>El listado de controles en Drive está vacío.</div>}
     <div style={{...card,padding:0,overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
-        <thead><tr>{["N°","Dirección","Depto","Estado","Del depto","Entrega","Fecha","Notas"].map(h=><th key={h} style={{textAlign:"left",padding:"8px 10px",background:"#f8fafc",color:"#64748b",fontSize:11,textTransform:"uppercase",borderBottom:"1px solid #e2e8f0",whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
+        <thead><tr>{["N°","Dirección","Depto","Estado","Del depto","Entrega","Fecha","Notas"].map(h=><th key={h} style={{textAlign:"left",padding:"8px 10px",background:"#F8F9FB",color:"#475467",fontSize:11,textTransform:"uppercase",borderBottom:"1px solid #E4E7EC",whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
         <tbody>{vis.map(c=>{ const i=listado.indexOf(c), k=cuenta(c.dir,c.depto);
-          return(<tr key={c.n} onClick={()=>setEd({i,c:{...c}})} style={{cursor:"pointer",borderBottom:"1px solid #f1f5f9"}}>
+          return(<tr key={c.n} onClick={()=>setEd({i,c:{...c}})} style={{cursor:"pointer",borderBottom:"1px solid #EEF0F3"}}>
             <td style={{padding:"7px 10px",fontWeight:700}}>{c.n}</td><td style={{padding:"7px 10px",whiteSpace:"nowrap"}}>{c.dir}</td><td style={{padding:"7px 10px",fontWeight:600}}>{c.depto}</td>
-            <td style={{padding:"7px 10px"}}>{chip(c.estado)}</td><td style={{padding:"7px 10px",color:k>=2?"#1d4ed8":"#64748b",fontWeight:k>=2?700:400}}>{c.dir==="Administración"?"—":k}</td>
-            <td style={{padding:"7px 10px",color:"#64748b"}}>{c.entrega||"—"}</td><td style={{padding:"7px 10px",color:"#64748b",whiteSpace:"nowrap"}}>{c.fecha||"—"}</td><td style={{padding:"7px 10px",color:"#64748b"}}>{c.notas||"—"}</td>
+            <td style={{padding:"7px 10px"}}>{chip(c.estado)}</td><td style={{padding:"7px 10px",color:k>=2?"#1d4ed8":"#475467",fontWeight:k>=2?700:400}}>{c.dir==="Administración"?"—":k}</td>
+            <td style={{padding:"7px 10px",color:"#475467"}}>{c.entrega||"—"}</td><td style={{padding:"7px 10px",color:"#475467",whiteSpace:"nowrap"}}>{c.fecha||"—"}</td><td style={{padding:"7px 10px",color:"#475467"}}>{c.notas||"—"}</td>
           </tr>); })}</tbody>
       </table>
     </div>
-    <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>Toca una fila para editarla. Máximo 2 controles vigentes por departamento.</div>
+    <div style={{fontSize:11,color:"#667085",marginTop:6}}>Toca una fila para editarla. Máximo 2 controles vigentes por departamento.</div>
     {ed&&<Ventana titulo={ed.i<0?"Agregar control":"Control N° "+listado[ed.i].n} onClose={()=>setEd(null)} pie={<>
         {ed.i>=0&&<button style={BD(true)} disabled={env} onClick={eliminar}>Quitar</button>}
         <button style={BS(true)} onClick={()=>setEd(null)}>Cancelar</button><button style={BP(true)} disabled={env} onClick={guardar}>{env?"Guardando…":"Guardar"}</button></>}>
@@ -2844,11 +2961,11 @@ function EnviarLinkCtrl({sols,showToast,alEnviar,init}){
     }catch(ex){ showToast("No se pudo enviar: "+ex.message,"error"); }
     setEnv(false);
   };
-  const Opc=({v,ico,t,d})=>(<button type="button" onClick={()=>setTipo(v)} style={{flex:1,padding:"14px 10px",borderRadius:10,cursor:"pointer",textAlign:"center",border:"1.5px solid "+(tipo===v?"#1e3a5f":"#e2e8f0"),background:tipo===v?"#eff6ff":"#fff"}}>
-    <div style={{fontSize:24}}>{ico}</div><div style={{fontWeight:700,fontSize:13,marginTop:4}}>{t}</div><div style={{fontSize:11,color:"#64748b"}}>{d}</div></button>);
+  const Opc=({v,ico,t,d})=>(<button type="button" onClick={()=>setTipo(v)} style={{flex:1,padding:"14px 10px",borderRadius:10,cursor:"pointer",textAlign:"center",border:"1.5px solid "+(tipo===v?"#1E3A5F":"#E4E7EC"),background:tipo===v?"#eff6ff":"#fff"}}>
+    <div style={{fontSize:24}}>{ico}</div><div style={{fontWeight:700,fontSize:13,marginTop:4}}>{t}</div><div style={{fontSize:11,color:"#475467"}}>{d}</div></button>);
   return(<div style={{...card,maxWidth:620,padding:16}}>
     <div style={{fontWeight:700,fontSize:15}}>Enviar link al residente</div>
-    <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>El residente completa la declaración, la firma y el comprobante de pago desde su celular, cuando quiera. Si ya tiene una solicitud abierta del mismo tipo, se le reenvía la misma.</div>
+    <div style={{fontSize:12,color:"#475467",marginBottom:12}}>El residente completa la declaración, la firma y el comprobante de pago desde su celular, cuando quiera. Si ya tiene una solicitud abierta del mismo tipo, se le reenvía la misma.</div>
     <div style={{display:"flex",gap:10,marginBottom:12}}><Opc v="perdida" ico="🚨" t="Pérdida / falla" d="Declaración + reposición $15.000"/><Opc v="segundo" ico="➕" t="2° control" d="Segundo control $15.000"/></div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
       <div><label style={lbl}>Correo del residente *</label><input type="email" style={inp} value={email} onChange={e=>setEmail(e.target.value)} placeholder="residente@correo.com"/></div>
@@ -3390,7 +3507,7 @@ function FichaDoc({titulo,r,onClose,pie}){
 }
 
 function ListaRecibos({showToast}){
-  const [lista,setLista]=useState(null), [err,setErr]=useState(""), [q,setQ]=useState("");
+  const [lista,setLista]=useState(null), [err,setErr]=useState(""), [q,setQ]=useState(""), [uDir,setUDir]=useState(""), [uDep,setUDep]=useState("");
   const cargar=async()=>{ setErr(""); try{ const d=await gasListar("Recibos"); setLista([...d].sort((a,b)=>String(b.id).localeCompare(String(a.id)))); }catch(e){ setErr(e.message); setLista([]); } };
   useEffect(()=>{ cargar(); },[]);
   const borrar=async r=>{ if(!window.confirm("¿Eliminar el recibo de "+r.nombre+" (depto "+r.depto+")?")) return;
@@ -3404,21 +3521,23 @@ function ListaRecibos({showToast}){
         cuerpo:"Estimado/a "+r.nombre+",\n\nLe reenviamos su recibo conforme de entrega de "+(r.tipo==="Llave"?"llave de acceso"+(r.detalle?" ("+r.detalle+")":""):"control remoto")+" del departamento N° "+r.depto+", "+r.dir+", de fecha "+r.fecha+".\n\nDescargue su documento aquí:\n"+r.pdfUrl+"\n\nSaludos,\nComunidad Edificio 12 Norte de Viña del Mar"});
       if(!j.ok) throw new Error(j.error); showToast("Recibo reenviado a "+para,"success"); setReenv(null);
     }catch(e){ showToast("No se pudo reenviar: "+e.message,"error"); setReenv(x=>x&&({...x,env:false})); } };
-  if(lista===null) return <div style={{...card,color:"#64748b"}}>Cargando recibos…</div>;
+  if(lista===null) return <div style={{...card,color:"#475467"}}>Cargando recibos…</div>;
   const t=q.trim().toLowerCase();
-  const vis=lista.filter(r=>!t||[r.nombre,r.depto,r.dir,r.tipo,r.detalle].join(" ").toLowerCase().includes(t));
+  const vis=lista.filter(r=>(!t||[r.nombre,r.depto,r.dir,r.tipo,r.detalle].join(" ").toLowerCase().includes(t))&&(!uDir||numDir(r.dir)===numDir(uDir))&&(!uDep||String(r.depto||"").toUpperCase()===uDep));
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
-    <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center"}}>
-      <input style={{...inp,maxWidth:320}} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar nombre, depto o dirección…"/>
-      <span style={{fontSize:12,color:"#64748b"}}>{vis.length} de {lista.length}</span>
+    <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
+      <input style={{...inp,maxWidth:280}} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar nombre o detalle…"/>
+      <select style={{...sel,width:"auto"}} value={uDir} onChange={e=>setUDir(e.target.value)}><option value="">Todas las direcciones</option>{DIRECCIONES_ED.map(d=><option key={d}>{d}</option>)}</select>
+      <select style={{...sel,width:"auto"}} value={uDep} onChange={e=>setUDep(e.target.value)}><option value="">Todos los deptos</option>{DEPTOS_ED.map(d=><option key={d}>{d}</option>)}</select>
+      <span style={{fontSize:12,color:"#475467"}}>{vis.length} de {lista.length}{uDir&&uDep?" · historial de "+uDir+" "+uDep:""}</span>
     </div>
-    {!vis.length?<div style={{...card,color:"#64748b",textAlign:"center"}}>No hay recibos.</div>:
+    {!vis.length?<div style={{...card,color:"#475467",textAlign:"center"}}>No hay recibos.</div>:
     <div style={{...card,padding:0,overflow:"hidden"}}>
-      {vis.map((r,i)=>(<div key={r.id} onClick={e=>{ if(!e.target.closest("button,a")) setVer(r); }} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderTop:i?"1px solid #f1f5f9":"none",cursor:"pointer"}}>
+      {vis.map((r,i)=>(<div key={r.id} onClick={e=>{ if(!e.target.closest("button,a")) setVer(r); }} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderTop:i?"1px solid #EEF0F3":"none",cursor:"pointer"}}>
         <span style={{fontSize:20}}>{r.tipo==="Llave"?"🔑":"📡"}</span>
         <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{r.nombre}</div>
-          <div style={{fontSize:12,color:"#64748b"}}>{r.dir} · depto {r.depto} · {r.tipo}{r.detalle?" ("+r.detalle+")":""} · {r.fecha}</div></div>
+          <div style={{fontSize:12,color:"#475467"}}>{r.dir} · depto {r.depto} · {r.tipo}{r.detalle?" ("+r.detalle+")":""} · {r.fecha}</div></div>
         {r.pdfUrl&&r.pdfUrl!=="—"&&<a href={r.pdfUrl} target="_blank" rel="noreferrer" style={{...BS(true),textDecoration:"none"}}>PDF</a>}
         {r.pdfUrl&&r.pdfUrl!=="—"&&<button style={BS(true)} onClick={()=>setReenv({r,para:r.email&&r.email!=="—"?r.email:""})}>✉ Reenviar</button>}
         <button style={BD(true)} onClick={()=>borrar(r)}>Eliminar</button>
@@ -3428,9 +3547,9 @@ function ListaRecibos({showToast}){
       {ver.pdfUrl&&ver.pdfUrl!=="—"&&<a href={ver.pdfUrl} target="_blank" rel="noreferrer" style={{...BS(true),textDecoration:"none"}}>Ver PDF</a>}
       {ver.pdfUrl&&ver.pdfUrl!=="—"&&<button style={BP(true)} onClick={()=>{setReenv({r:ver,para:ver.email&&ver.email!=="—"?ver.email:""});setVer(null);}}>✉ Reenviar</button>}</>}/>}
     {reenv&&<Ventana titulo={"Reenviar recibo — "+reenv.r.nombre} onClose={()=>setReenv(null)} pie={<><button style={BS(true)} onClick={()=>setReenv(null)}>Cancelar</button><button style={BP(true)} disabled={reenv.env} onClick={reenviar}>{reenv.env?"Enviando…":"Reenviar"}</button></>}>
-      <div style={{fontSize:13,color:"#334155",marginBottom:10}}>{reenv.r.tipo} · {reenv.r.dir} depto {reenv.r.depto} · {reenv.r.fecha}</div>
+      <div style={{fontSize:13,color:"#344054",marginBottom:10}}>{reenv.r.tipo} · {reenv.r.dir} depto {reenv.r.depto} · {reenv.r.fecha}</div>
       <label style={lbl}>Enviar a</label><input type="email" style={inp} value={reenv.para} onChange={e=>setReenv(x=>({...x,para:e.target.value}))} placeholder="residente@correo.com" autoFocus/>
-      <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>Puedes cambiar el correo si el residente dio otro. Va con copia a la administración.</div>
+      <div style={{fontSize:11,color:"#667085",marginTop:6}}>Puedes cambiar el correo si el residente dio otro. Va con copia a la administración.</div>
     </Ventana>}
   </div>);
 }

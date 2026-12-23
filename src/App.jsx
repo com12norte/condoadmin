@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from "react";
+import { confirmar } from "./confirmar.js";
 import { initializeApp, getApps, deleteApp } from "firebase/app";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, query, orderBy, where } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
@@ -358,6 +359,7 @@ const MSt={position:"fixed",inset:0,background:"rgba(16,24,40,.45)",zIndex:1000,
 const thumb={width:64,height:48,objectFit:"cover",borderRadius:8,border:"1px solid #E4E7EC"};
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+const hoyISO=(d=new Date())=>d.toLocaleDateString("en-CA",{timeZone:"America/Santiago"}); // fecha AAAA-MM-DD en hora de Chile
 function useMob(){
   const [m,setM]=useState(window.innerWidth<768);
   useEffect(()=>{const h=()=>setM(window.innerWidth<768);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[]);
@@ -699,7 +701,7 @@ export default function App(){
 
   // Se guarda con los campos directos en el documento (igual que se leen) y se elimina el antiguo campo "data"
   const persist=async(table,item)=>{if(!item||item.id==null||item.id==="")return;try{await setDoc(doc(fbDb,table,String(item.id)),{...JSON.parse(JSON.stringify(item)),data:deleteField()},{merge:true});}catch(ex){console.error("persist error",table,ex);showToast("No se pudo guardar el cambio. Revisa tu conexión e intenta de nuevo.","error");}};
-  const persistCfg=async(key,data)=>{try{await dbUpsert("config",{key,data});}catch(_){}};
+  const persistCfg=async(key,data)=>{try{await dbUpsert("config",{key,data});}catch(ex){console.error("persistCfg",key,ex);showToast("No se pudo guardar la configuración. Revisa tu conexión e intenta de nuevo.","error");}};
 
   const mkDB=(setter,table)=>updater=>setter(prev=>{
     const next=typeof updater==="function"?updater(prev):updater;
@@ -708,7 +710,7 @@ export default function App(){
   });
   const mkDBDel=(setter,table)=>{
     const set=mkDB(setter,table);
-    const del=async id=>{setter(prev=>prev.filter(x=>x.id!==id));try{await dbDelete(table,"id=eq."+id);}catch(_){}};
+    const del=async id=>{setter(prev=>prev.filter(x=>x.id!==id));try{await dbDelete(table,"id=eq."+id);}catch(ex){console.error("eliminar",table,id,ex);showToast("No se pudo eliminar en el servidor; al recargar puede volver a aparecer.","error");}};
     return {set,del};
   };
 
@@ -718,9 +720,9 @@ export default function App(){
   const deleteReq=async(id)=>{
     const related=tasks.filter(t=>t.requestId===id).map(t=>t.id);
     setReqs(prev=>prev.filter(x=>x.id!==id));
-    try{await dbDelete("solicitudes","id=eq."+id);}catch(_){}
+    try{await dbDelete("solicitudes","id=eq."+id);}catch(ex){console.error("eliminar solicitud",id,ex);showToast("No se pudo eliminar la solicitud en el servidor; al recargar puede volver a aparecer.","error");}
     setTasks(prev=>prev.filter(x=>!related.includes(x.id)));
-    for(const tid of related){try{await dbDelete("tareas","id=eq."+tid);}catch(_){}}
+    for(const tid of related){try{await dbDelete("tareas","id=eq."+tid);}catch(ex){console.error("eliminar orden",tid,ex);}}
   };
   const setTasksDB=tasksDB.set;
   const deleteTask=tasksDB.del;
@@ -990,7 +992,7 @@ function MisDatos({session,acc,mob,showToast}){
   const descargar=()=>{
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([JSON.stringify({titular:datos.email,generado:datos.generado,registro_copropietarios:datos.registros,solicitudes:datos.solicitudes,solicitudes_de_derechos:datos.derechos},null,2)],{type:"application/json"}));
-    a.download="mis_datos_"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove();
+    a.download="mis_datos_"+hoyISO()+".json"; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   const enviar=async()=>{
@@ -1125,7 +1127,7 @@ function EvacuacionLista({towers,mob}){
     const head=["Torre","Unidad",...cols.map(c=>c[1]),"Autoriza datos salud","Mascota"];
     const rows=Object.entries(grupos).flatMap(([t,l])=>l.map(f=>[t,f.depto,...cols.map(c=>f[c[0]]==null?"":f[c[0]]),f.consentimientoSalud,f.mascota]));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+[head,...rows].map(r=>r.map(esc).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
-    a.download="evacuacion_"+new Date().toISOString().slice(0,10)+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    a.download="evacuacion_"+hoyISO()+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   return(
     <div>
@@ -1298,7 +1300,7 @@ function EmergenciaView({role,showToast,mob,towers}){
 
       {tab==="sim"&&(
         <div>
-          {esAdm&&!nsim&&<div style={{marginBottom:10}}><button style={BP(true)} onClick={()=>setNsim({id:uid(),fecha:new Date().toISOString().slice(0,10),tipo:"Sismo",torres:"Todas",participantes:"",tiempoMin:"",observaciones:"",informadoSEC:false})}>+ Registrar simulacro</button></div>}
+          {esAdm&&!nsim&&<div style={{marginBottom:10}}><button style={BP(true)} onClick={()=>setNsim({id:uid(),fecha:hoyISO(),tipo:"Sismo",torres:"Todas",participantes:"",tiempoMin:"",observaciones:"",informadoSEC:false})}>+ Registrar simulacro</button></div>}
           {nsim&&(
             <div style={card}>
               <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:10}}>
@@ -1322,7 +1324,7 @@ function EmergenciaView({role,showToast,mob,towers}){
                 <div><div style={{fontWeight:700,fontSize:13}}>{x.tipo} · {fmtD(x.fecha)}</div><div style={{fontSize:12,color:"#64748b"}}>Torres: {x.torres||"Todas"}{x.participantes?" · "+x.participantes+" participantes":""}{x.tiempoMin?" · evacuación en "+x.tiempoMin+" min":""}</div>{x.observaciones&&<div style={{fontSize:12,color:"#334155",marginTop:4,whiteSpace:"pre-wrap"}}>{x.observaciones}</div>}</div>
                 <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                   <span style={x.informadoSEC?bdg("#16a34a","#f0fdf4"):bdg("#d97706","#fffbeb")}>{x.informadoSEC?"✓ Informado":"Falta informar"}</span>
-                  {esAdm&&<div style={{display:"flex",gap:4}}><button style={BS(true)} onClick={()=>setNsim(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(window.confirm("¿Eliminar este simulacro?"))await guardarSims(sims.filter(y=>y.id!==x.id));}}>🗑</button></div>}
+                  {esAdm&&<div style={{display:"flex",gap:4}}><button style={BS(true)} onClick={()=>setNsim(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(await confirmar("¿Eliminar este simulacro?"))await guardarSims(sims.filter(y=>y.id!==x.id));}}>🗑</button></div>}
                 </div>
               </div>
             </div>
@@ -1354,7 +1356,7 @@ function EmergenciaView({role,showToast,mob,towers}){
                 <div><div style={{fontWeight:600,fontSize:13}}>{x.nombre}</div><div style={{fontSize:11,color:"#64748b"}}>{x.funcion}{x.torre?" · Torre "+x.torre:" · General"}</div></div>
                 <div style={{display:"flex",gap:6,alignItems:"center"}}>
                   {x.telefono&&<a href={"tel:"+x.telefono} style={{fontSize:12,color:"#3b82f6",textDecoration:"none"}}>📞 {x.telefono}</a>}
-                  {esAdm&&<><button style={BS(true)} onClick={()=>setNbrig(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(window.confirm("¿Quitar a "+x.nombre+"?"))await guardarBrig(brig.filter(y=>y.id!==x.id));}}>🗑</button></>}
+                  {esAdm&&<><button style={BS(true)} onClick={()=>setNbrig(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(await confirmar("¿Quitar a "+x.nombre+"?"))await guardarBrig(brig.filter(y=>y.id!==x.id));}}>🗑</button></>}
                 </div>
               </div>
             ))}</div>
@@ -1409,7 +1411,7 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
         </div>
         <div style={{display:"flex",gap:6,alignItems:"center"}}>
           {badge}
-          {can(role,"manageConfig")&&deleteTask&&<button style={BD(true)} onClick={()=>{if(window.confirm("¿Eliminar orden?"))deleteTask(t.id);}}>🗑</button>}
+          {can(role,"manageConfig")&&deleteTask&&<button style={BD(true)} onClick={async ()=>{if(await confirmar("¿Eliminar orden?"))deleteTask(t.id);}}>🗑</button>}
         </div>
       </div>
     );
@@ -1676,7 +1678,7 @@ function ReqList({reqs,role,onOpen,setReqs,deleteReq,showToast,addEmail,mob,towe
                 <td style={tdS} onClick={ev=>ev.stopPropagation()}>
                   <div style={{display:"flex",gap:4}}>
                     {can(role,"manageConfig")&&(
-                      <button style={BD(true)} title="Eliminar solicitud" onClick={ev=>{ev.stopPropagation();if(window.confirm("¿Eliminar "+r.code+"? Esta acción no se puede deshacer."))deleteReq(r.id);}}>🗑</button>
+                      <button style={BD(true)} title="Eliminar solicitud" onClick={async ev=>{ev.stopPropagation();if(await confirmar("¿Eliminar "+r.code+"? Esta acción no se puede deshacer."))deleteReq(r.id);}}>🗑</button>
                     )}
                   </div>
                 </td>
@@ -2247,7 +2249,7 @@ function TaskCard({task,role,setTasks,deleteTask,showToast,atts,setAtts}){
         <button style={BS(true)} onClick={addC}>Enviar</button>
         <button style={BS(true)} onClick={()=>setShowEv(true)}>📷</button>
         {task.status!=="Completada"&&(can(role,"resolveTask")||can(role,"changeStatus"))&&<button style={BSu(true)} onClick={resolve}>✓ Completar</button>}
-        {can(role,"manageConfig")&&deleteTask&&<button style={BD(true)} onClick={()=>{if(window.confirm("¿Eliminar esta orden?"))deleteTask(task.id);}}>🗑 Eliminar</button>}
+        {can(role,"manageConfig")&&deleteTask&&<button style={BD(true)} onClick={async ()=>{if(await confirmar("¿Eliminar esta orden?"))deleteTask(task.id);}}>🗑 Eliminar</button>}
       </div>
       {showEv&&<EvidModal type="cierre" requestId={task.requestId} role={role} atts={atts} setAtts={setAtts} showToast={showToast} onClose={()=>setShowEv(false)} taskId={task.id} setTasks={setTasks}/>}
     </div>
@@ -2258,7 +2260,7 @@ function TaskCard({task,role,setTasks,deleteTask,showToast,atts,setAtts}){
 function InformeInline({task,setTasks,showToast}){
   const [f,setF]=useState({
     texto:task.informe||"",
-    fechaEjecucion:task.fechaEjecucion||new Date().toISOString().slice(0,10),
+    fechaEjecucion:task.fechaEjecucion||hoyISO(),
     horaInicio:task.horaInicio||"",horaTermino:task.horaTermino||"",
     herramientas:task.herramientas||"",estadoFinal:task.estadoFinal||"Resuelto",
     requiereSeguimiento:task.requiereSeguimiento||false,observaciones:task.observaciones||"",
@@ -2634,7 +2636,7 @@ const fmtPesos=n=>"$"+Number(n||0).toLocaleString("es-CL");
 const CONCEPTOS_PAGO=["Mantención","Reparación","Aseo","Jardinería","Seguridad","Citofonía","Electricidad","Gasfitería","Pintura","Otro"];
 
 function NuevoPago({showToast,mob,alGuardar}){
-  const hoy=new Date().toISOString().slice(0,10);
+  const hoy=hoyISO();
   const vacio={nombre:"",rut:"",giro:"",email:"",banco:"",fecha:hoy,periodo:"",concepto:"",desc:"",factura:"",cotizacion:"",neto:"",descuento:"",forma:"Transferencia Bancaria",operacion:"",obs:"",firma:""};
   const [f,setF]=useState(vacio), [err,setErr]=useState({}), [env,setEnv]=useState(false), [k,setK]=useState(0), [prev,setPrev]=useState([]);
   useEffect(()=>{ gasListar("Pagos").then(setPrev).catch(()=>{}); },[]);
@@ -2728,7 +2730,7 @@ function ListaPagos({showToast}){
     }catch(e){ showToast("No se pudo reenviar: "+e.message,"error"); setReenv(x=>x&&({...x,env:false})); } };
   const cargar=async()=>{ setErr(""); try{ const d=await gasListar("Pagos"); setLista([...d].sort((a,b)=>String(b.id).localeCompare(String(a.id)))); }catch(e){ setErr(e.message); setLista([]); } };
   useEffect(()=>{ cargar(); },[]);
-  const borrar=async p=>{ if(!window.confirm("¿Eliminar el comprobante "+(p.numero||"")+" de "+p.nombre+"?")) return;
+  const borrar=async p=>{ if(!await confirmar("¿Eliminar el comprobante "+(p.numero||"")+" de "+p.nombre+"?")) return;
     try{ const j=await gasPost({accion:"borrar",hoja:"Pagos",id:p.id}); if(!j.ok) throw new Error(j.error); showToast("Comprobante eliminado","success"); cargar(); }catch(e){ showToast("No se pudo eliminar: "+e.message,"error"); } };
   if(lista===null) return <div style={{...card,color:"#475467"}}>Cargando pagos…</div>;
   const t=q.trim().toLowerCase();
@@ -2815,9 +2817,9 @@ function SolicitudesCtrl({sols,setSols,listado,guardarListado,cambiarEstado,show
   const aprobar=s=>accion(async()=>{ await cambiarEstado(s,"aprobado");
     if((s.tipoSol||s.tipo)==="perdida"&&s.ctrlN){ const n=listado.map(c=>c.n==s.ctrlN?{...c,estado:"Bloqueado",notas:(c.notas?c.notas+" · ":"")+"Bloqueado por "+s.id}:c); await guardarListado(n); }
   },"Aprobada — se avisó al residente por correo");
-  const rechazar=s=>{ if(window.confirm("¿Rechazar la solicitud "+s.id+"?")) accion(()=>cambiarEstado(s,"rechazado"),"Solicitud rechazada"); };
+  const rechazar=async s=>{ if(await confirmar("¿Rechazar la solicitud "+s.id+"?")) accion(()=>cambiarEstado(s,"rechazado"),"Solicitud rechazada"); };
   const listo=s=>accion(()=>cambiarEstado(s,"listo"),"Marcada lista — se avisó al residente para retirar");
-  const borrar=s=>{ if(window.confirm("¿Eliminar la solicitud "+s.id+"? No se puede deshacer.")) accion(async()=>{ const j=await gasPost({accion:"borrar",hoja:"Controles",id:s.id}); if(!j.ok) throw new Error(j.error); setSols(l=>l.filter(x=>x.id!==s.id)); },"Solicitud eliminada"); };
+  const borrar=async s=>{ if(await confirmar("¿Eliminar la solicitud "+s.id+"? No se puede deshacer.")) accion(async()=>{ const j=await gasPost({accion:"borrar",hoja:"Controles",id:s.id}); if(!j.ok) throw new Error(j.error); setSols(l=>l.filter(x=>x.id!==s.id)); },"Solicitud eliminada"); };
   const filtros=[["activas","En curso"],["revisar","Por revisar"],["aprobado","Aprobadas"],["listo","Listas"],["entregado","Entregadas"],["todas","Todas"]];
   const fila=(k,v)=>v?<div style={{display:"flex",gap:8,fontSize:13,padding:"5px 0",borderBottom:"1px solid #EEF0F3"}}><span style={{color:"#475467",minWidth:120}}>{k}</span><span style={{fontWeight:500}}>{v}</span></div>:null;
   return(<div>
@@ -2858,7 +2860,7 @@ function SolicitudesCtrl({sols,setSols,listado,guardarListado,cambiarEstado,show
 
 // Entrega del control: recibo conforme firmado (PDF + correo), control asignado en el listado y solicitud cerrada
 function EntregaCtrl({sol,listado,guardarListado,cambiarEstado,showToast,onClose}){
-  const hoy=new Date().toISOString().slice(0,10);
+  const hoy=hoyISO();
   const [n,setN]=useState(""), [fecha,setFecha]=useState(hoy), [firma,setFirma]=useState(""), [env,setEnv]=useState(false);
   const ocupado=n&&listado.find(c=>c.n==n&&c.estado==="Vigente"&&!(c.dir===sol.dir&&c.depto===sol.depto));
   const guardar=async()=>{
@@ -2901,7 +2903,7 @@ function ListadoCtrl({listado,guardarListado,showToast,mob}){
     setEnv(true);
     try{ await guardarListado(ed.i<0?[...listado,c]:listado.map((x,i)=>i===ed.i?c:x)); showToast("Control guardado","success"); setEd(null); }catch(e){ showToast("No se pudo guardar: "+e.message,"error"); }
     setEnv(false); };
-  const eliminar=async()=>{ if(!window.confirm("¿Quitar el control N° "+ed.c.n+" del listado?")) return; setEnv(true);
+  const eliminar=async()=>{ if(!await confirmar("¿Quitar el control N° "+ed.c.n+" del listado?")) return; setEnv(true);
     try{ await guardarListado(listado.filter((x,i)=>i!==ed.i)); showToast("Control quitado","success"); setEd(null); }catch(e){ showToast("Error: "+e.message,"error"); } setEnv(false); };
   const setC=(k,v)=>setEd(e=>({...e,c:{...e.c,[k]:v}}));
   const nuevo=()=>setEd({i:-1,c:{n:(listado.length?Math.max(...listado.map(c=>c.n)):0)+1,dir:"",depto:"",estado:"Vigente",entrega:"No iniciada",fecha:"",notas:""}});
@@ -3076,20 +3078,20 @@ function CopropietariosView({showToast,mob,rol}){
   const [enCola,setEnCola]=useState(false), vistoRef=useRef(new Set()), autoRef=useRef(false);
   const siguienteRevision=()=>{ const s=porRevisar.find(r=>!vistoRef.current.has(r.id)); if(s){ vistoRef.current.add(s.id); setEnCola(true); setAbierto(s.id); } else { setEnCola(false); setAbierto(null); vistoRef.current=new Set(); showToast("No quedan registros recibidos por revisar","success"); } };
   useEffect(()=>{ if(!comite&&data&&!autoRef.current&&porRevisar.length){ autoRef.current=true; siguienteRevision(); } },[data]);
-  const recordarTodos=()=>{ if(!window.confirm("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 70 correos por día)")) return;
+  const recordarTodos=async ()=>{ if(!await confirmar("¿Enviar recordatorio con link personal a las unidades que deben actualizar? (máx. 70 correos por día)")) return;
     herramienta("rec","Enviando recordatorios…",async()=>{ const r=await cpPost("coprop_recordar",{ids:"morosos"}); if(!r.ok) throw new Error(r.error); showToast("Enviados: "+r.enviados+" · sin correo: "+r.sinCorreo,"success"); cargar(); }); };
   const sincDocs=()=>herramienta("sinc","Sincronizando con el Listado de Documentos…",async()=>{ const r=await cpPost("coprop_sincdocs"); if(!r.ok) throw new Error(r.error); showToast("Listado leído: "+r.filasLeidas+" unidades · "+r.unidadesNuevasSinRegistro+" sin registro · "+r.sinCarpeta+" sin carpeta","success"); cargar(); });
   const indexar=()=>herramienta("idx","Indexando carpetas de Drive…",async()=>{ const r=await cpPost("coprop_indexar"); if(!r.ok) throw new Error(r.error); showToast(r.archivosIndexados+" archivos nuevos en "+r.unidadesRevisadas+" carpetas","success"); cargar(); });
   const traerCorreo=()=>herramienta("mail","Trayendo adjuntos del correo… puede tardar unos minutos",async()=>{ const r=await cpPost("coprop_importarcorreo"); if(!r.ok) throw new Error(r.error); showToast(r.archivosGuardados+" archivos guardados · "+(r.mensaje||""),"success"); cargar(); });
-  const unir=()=>{ if(!window.confirm("Se juntarán las unidades repetidas (misma calle y depto escritos distinto, por ejemplo \"1052\" y \"12 Norte 1052\"). Se conserva la que tiene datos y se le suman documentos y carpeta. ¿Continuar?")) return;
+  const unir=async ()=>{ if(!await confirmar("Se juntarán las unidades repetidas (misma calle y depto escritos distinto, por ejemplo \"1052\" y \"12 Norte 1052\"). Se conserva la que tiene datos y se le suman documentos y carpeta. ¿Continuar?")) return;
     herramienta("unir","Buscando unidades repetidas…",async()=>{ const r=await cpPost("coprop_unir"); if(!r.ok) throw new Error(r.error); showToast(r.unidos?"Se juntaron "+r.unidos+" unidades repetidas · quedan "+r.total:"No había unidades repetidas","success"); cargar(); }); };
   // Documentos acumulados: por tipo queda solo el más reciente; los anteriores van a la carpeta "Anteriores" en Drive
   const ordenarDocs=()=>herramienta("ord","Revisando documentos acumulados…",async()=>{ const s=await cpPost("coprop_ordenar",{simular:true}); if(!s.ok) throw new Error(s.error);
     if(!s.archivados){ showToast("No hay documentos acumulados: cada unidad tiene solo el más reciente","success"); return; }
-    if(!window.confirm(s.archivados+" documento(s) anterior(es) en "+s.unidades+" unidad(es) se sacarán del registro y se moverán a la carpeta \"Anteriores\" de cada unidad en Drive (no se borran).\n\n"+(s.detalle||[]).join("\n")+"\n\n¿Continuar?")) return;
+    if(!await confirmar(s.archivados+" documento(s) anterior(es) en "+s.unidades+" unidad(es) se sacarán del registro y se moverán a la carpeta \"Anteriores\" de cada unidad en Drive (no se borran).\n\n"+(s.detalle||[]).join("\n")+"\n\n¿Continuar?")) return;
     const r=await cpPost("coprop_ordenar"); if(!r.ok) throw new Error(r.error); showToast(r.archivados+" documentos anteriores archivados en "+r.unidades+" unidades","success"); cargar(); });
   const limpiar=tipo=>herramienta(tipo==="nc"?"nc":"rep",tipo==="nc"?"Contando archivos \"no corresponde\"…":"Buscando archivos repetidos… puede tardar unos minutos",async()=>{ if(await limpiarArchivosCoprop({tipo,showToast})) cargar(); });
-  const leerTodos=()=>{ if(!window.confirm("Se leerán los certificados de dominio de las unidades que aún no tienen la inscripción cargada. Tarda unos segundos por unidad; si quedan pendientes, vuelve a presionar. ¿Continuar?")) return;
+  const leerTodos=async ()=>{ if(!await confirmar("Se leerán los certificados de dominio de las unidades que aún no tienen la inscripción cargada. Tarda unos segundos por unidad; si quedan pendientes, vuelve a presionar. ¿Continuar?")) return;
     herramienta("ocr","Leyendo certificados… puede tardar unos minutos",async()=>{ const r=await cpPost("coprop_leerdominio",{}); if(!r.ok) throw new Error(r.error);
       showToast("Leídos: "+r.leidos+(r.pendientes?" · quedan "+r.pendientes+" (presiona de nuevo)":"")+(r.sinCertificado?" · sin certificado: "+r.sinCertificado:"")+(r.fallos&&r.fallos.length?" · con error: "+r.fallos.length:""),r.fallos&&r.fallos.length?"error":"success"); cargar(); }); };
   const faltantes=()=>{ const f=(data||[]).filter(r=>(r.faltan||[]).length).sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
@@ -3106,7 +3108,7 @@ function CopropietariosView({showToast,mob,rol}){
       const m=String(r[keys.indexOf("_ts")]||"").match(/(\d{4})-\d{2}|\/(\d{4})/);
       return {anio:m?parseInt(m[1]||m[2],10):anio,direccion:(r[keys.indexOf("_dir")]||"").trim(),depto:(r[keys.indexOf("_depto")]||"").trim(),datos:d}; }).filter(x=>x.direccion&&x.depto);
     if(!regs.length){ showToast("Sin filas válidas","error"); return; }
-    if(!window.confirm("Se importarán "+regs.length+" respuestas como Registro "+anio+" (quedan \"Al día\"). Si una unidad aparece repetida, queda la última fila. ¿Continuar?")) return;
+    if(!await confirmar("Se importarán "+regs.length+" respuestas como Registro "+anio+" (quedan \"Al día\"). Si una unidad aparece repetida, queda la última fila. ¿Continuar?")) return;
     herramienta("imp","Importando…",async()=>{ const r=await cpPost("coprop_importar",{registros:regs,anio}); if(!r.ok) throw new Error(r.error); showToast("Importado: "+r.nuevos+" nuevas, "+r.actualizados+" actualizadas","success"); cargar(); }); };
 
   if(data===null) return <div style={{...card,color:"#64748b"}}>Cargando registro…</div>;
@@ -3143,9 +3145,9 @@ function CopropietariosView({showToast,mob,rol}){
       <button style={seguir?BP(true):BS(true)} onClick={()=>setSeguir(v=>!v)}>📋 Seguimiento{seguir?" ✓":""}</button>
       <button style={BS(true)} onClick={()=>setInvitar(true)}>➕ Invitar propietario nuevo</button>
       <button style={BS(true)} onClick={()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link para arrendatarios y nuevos copiado","success"))}>🔗 Link para arrendatarios</button>
-      <button style={BS(true)} onClick={()=>{ const u=(data||[]).filter(r=>estado(r)==="sinreg"&&r.token).sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
+      <button style={BS(true)} onClick={async()=>{ const u=(data||[]).filter(r=>estado(r)==="sinreg"&&r.token).sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
         if(!u.length){ showToast("No hay unidades sin registro (o falta actualizar: presiona ↻)","info"); return; }
-        if(window.confirm("Se prepararán "+u.length+" cartas (una por unidad sin registro), cada una con su código QR personal, para dejar en el buzón. ¿Continuar?")) imprimirCartasCoprop(u,anio); }}>🖨 Cartas para los sin registro</button>
+        if(await confirmar("Se prepararán "+u.length+" cartas (una por unidad sin registro), cada una con su código QR personal, para dejar en el buzón. ¿Continuar?")) imprimirCartasCoprop(u,anio); }}>🖨 Cartas para los sin registro</button>
     </div>}
     {invitar&&<InvitarCoprop showToast={showToast} onClose={()=>setInvitar(false)} alTerminar={cargar}/>}
     {seguir&&<SeguimientoCoprop data={data||[]} anio={anio} estado={estado} onAbrir={id=>setAbierto(id)}/>}
@@ -3171,7 +3173,7 @@ function CopropietariosView({showToast,mob,rol}){
           {r.carpetaUrl?<a href={r.carpetaUrl} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} title={"Carpeta en Drive ("+(r.archivosCarpeta??"?")+" archivos)"} style={{fontSize:16,textDecoration:"none",minWidth:22}}>📁</a>:<span style={{minWidth:22}}/>}
         </div>); })}
     </div>}
-    {abierto&&<FichaCoprop r={data.find(x=>x.id===abierto)} estado={estado} cargar={cargar} showToast={showToast} onClose={()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&window.confirm("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite}/>}
+    {abierto&&<FichaCoprop r={data.find(x=>x.id===abierto)} estado={estado} cargar={cargar} showToast={showToast} onClose={async ()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&await confirmar("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite}/>}
   </div>);
 }
 
@@ -3182,7 +3184,7 @@ async function limpiarArchivosCoprop({tipo,id,showToast}){
   const nombre=tipo==="nc"?"marcados como \"no corresponde\"":"repetidos (mismo contenido subido más de una vez)";
   const prev=await cpPost("coprop_limpiar",{tipo,id,simular:true}); if(!prev.ok) throw new Error(prev.error);
   if(!prev.archivos){ showToast(tipo==="nc"?"No hay archivos marcados como \"no corresponde\"":"No se encontraron archivos repetidos","success"); return false; }
-  if(!window.confirm("Se encontraron "+prev.archivos+" archivo(s) "+nombre+(id?"":" en "+prev.unidades+" unidad(es)")+(prev.pendientes?" (quedan unidades por revisar; repite después)":"")+".\n\n"+(prev.detalle||[]).join("\n")+"\n\nSe enviarán a la papelera de Drive (se pueden recuperar durante 30 días) y se quitarán del registro. ¿Eliminar?")) return false;
+  if(!await confirmar("Se encontraron "+prev.archivos+" archivo(s) "+nombre+(id?"":" en "+prev.unidades+" unidad(es)")+(prev.pendientes?" (quedan unidades por revisar; repite después)":"")+".\n\n"+(prev.detalle||[]).join("\n")+"\n\nSe enviarán a la papelera de Drive (se pueden recuperar durante 30 días) y se quitarán del registro. ¿Eliminar?")) return false;
   const r=await cpPost("coprop_limpiar",{tipo,id}); if(!r.ok) throw new Error(r.error);
   showToast(r.archivos+" archivo(s) eliminados"+(r.sacadosDeCarpeta?" ("+r.sacadosDeCarpeta+" eran de otra cuenta: se sacaron de la carpeta)":"")+(r.errores?" · "+r.errores+" no se pudieron: "+(r.causas||[]).join(" | "):"")+(r.pendientes?" · quedan unidades: presiona de nuevo":""),r.errores?"error":"success");
   return true;
@@ -3286,14 +3288,14 @@ function SeguimientoCoprop({data,anio,estado,onAbrir}){
 
 // Envío masivo con fecha límite: vista previa del correo, a quiénes llega y cuántos correos son
 function EnvioMasivoCoprop({data,estado,showToast,onClose,alTerminar}){
-  const en30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  const en30=hoyISO(new Date(Date.now()+30*864e5));
   const [plazo,setPlazo]=useState(en30), [destino,setDestino]=useState("pendientes"), [env,setEnv]=useState(false);
   const elegidas=data.filter(r=>destino==="todas"||!(estado(r)==="vigente"&&!(r.faltan||[]).length));
   const conCorreo=elegidas.filter(r=>correosUnidad(r).length), nCorreos=conCorreo.reduce((a,r)=>a+correosUnidad(r).length,0);
   const dias=Math.max(1,Math.ceil(nCorreos/70));
   const enviar=async()=>{
-    if(!plazo||plazo<=new Date().toISOString().slice(0,10)){ showToast("La fecha límite debe ser posterior a hoy","error"); return; }
-    if(!window.confirm("Se enviará el correo a "+conCorreo.length+" unidades ("+nCorreos+" correos) con plazo hasta el "+fechaLargaIso(plazo)+". Salen hasta 70 por día"+(dias>1?" (unos "+dias+" días en total)":"")+". Una vez enviado no se puede deshacer. ¿Enviar?")) return;
+    if(!plazo||plazo<=hoyISO()){ showToast("La fecha límite debe ser posterior a hoy","error"); return; }
+    if(!await confirmar("Se enviará el correo a "+conCorreo.length+" unidades ("+nCorreos+" correos) con plazo hasta el "+fechaLargaIso(plazo)+". Salen hasta 70 por día"+(dias>1?" (unos "+dias+" días en total)":"")+". Una vez enviado no se puede deshacer. ¿Enviar?")) return;
     setEnv(true);
     try{ const r=await cpPost("coprop_campana",{plazo,destino}); if(!r.ok) throw new Error(r.error);
       showToast("Enviado hoy a "+r.enviados+" unidades ("+r.correos+" correos)"+(r.pendientes?" · "+r.pendientes+" salen los próximos días":"")+(r.sinCorreo?" · "+r.sinCorreo+" sin correo":""),"success"); alTerminar(); onClose();
@@ -3346,7 +3348,7 @@ function InvitarCoprop({unidad,cambio,showToast,onClose,alTerminar}){
   const enviar=async()=>{
     if(!unidad&&(!f.dir||!f.depto)){ showToast("Elige dirección y departamento","error"); return; }
     if(!emailValido(f.email)){ showToast("Correo no válido","error"); return; }
-    if(cambio&&!window.confirm("Los datos del propietario actual pasan al historial y su enlace deja de funcionar. ¿Continuar?")) return;
+    if(cambio&&!await confirmar("Los datos del propietario actual pasan al historial y su enlace deja de funcionar. ¿Continuar?")) return;
     setEnv(true);
     try{ const x=await cpPost("coprop_invitar",{id:unidad?.id,direccion:f.dir,depto:f.depto,nombre:f.nombre.trim(),email:f.email.trim(),cambioPropietario:!!cambio});
       if(!x.ok) throw new Error(x.error); showToast("Invitación enviada a "+f.email.trim(),"success"); alTerminar(); onClose();
@@ -3455,7 +3457,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
   const recordar=()=>hacer(async()=>{ const x=await cpPost("coprop_recordar",{ids:[r.id]}); if(!x.ok) throw new Error(x.error); showToast(x.enviados?"Link reenviado":"No se envió (sin correo)",x.enviados?"success":"error"); });
   // Cambia un documento al instante en pantalla y deja el guardado en la cola
   const cambiarDoc=(i,campos,msg)=>{
-    parche(r.id,u=>({...u,docs:(u.docs||[]).map((x,k)=>k===i?{...x,...campos,fechaValidacion:campos.estado&&campos.estado!=="pendiente"?new Date().toISOString().slice(0,10):x.fechaValidacion}:x),revisadoEl:campos.estado?new Date().toISOString():u.revisadoEl}));
+    parche(r.id,u=>({...u,docs:(u.docs||[]).map((x,k)=>k===i?{...x,...campos,fechaValidacion:campos.estado&&campos.estado!=="pendiente"?hoyISO():x.fechaValidacion}:x),revisadoEl:campos.estado?new Date().toISOString():u.revisadoEl}));
     encolar("coprop_docvalidar",{id:r.id,idx:i,tipo:campos.tipo??r.docs[i].tipo,estado:campos.estado===undefined?null:campos.estado,motivo:campos.motivo||""});
     if(msg) showToast(msg,"success"); };
   const noCorresponde=i=>cambiarDoc(i,{tipo:"otro",estado:"rechazado",motivo:MOTIVO_NC},"Marcado como \"no corresponde\"");
@@ -3557,7 +3559,7 @@ function ListaRecibos({showToast}){
   const [lista,setLista]=useState(null), [err,setErr]=useState(""), [q,setQ]=useState(""), [uDir,setUDir]=useState(""), [uDep,setUDep]=useState("");
   const cargar=async()=>{ setErr(""); try{ const d=await gasListar("Recibos"); setLista([...d].sort((a,b)=>String(b.id).localeCompare(String(a.id)))); }catch(e){ setErr(e.message); setLista([]); } };
   useEffect(()=>{ cargar(); },[]);
-  const borrar=async r=>{ if(!window.confirm("¿Eliminar el recibo de "+r.nombre+" (depto "+r.depto+")?")) return;
+  const borrar=async r=>{ if(!await confirmar("¿Eliminar el recibo de "+r.nombre+" (depto "+r.depto+")?")) return;
     try{ const j=await gasPost({accion:"borrar",hoja:"Recibos",id:r.id}); if(!j.ok) throw new Error(j.error); showToast("Recibo eliminado","success"); cargar(); }catch(e){ showToast("No se pudo eliminar: "+e.message,"error"); } };
   // Reenvía el PDF por correo (usa el envío de correo del servidor; va con copia a la administración)
   const [reenv,setReenv]=useState(null), [ver,setVer]=useState(null);
@@ -3894,7 +3896,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
     }catch(ex){
       console.error("Error creando solicitud",ex);
       // Si no está en el Registro de Copropietarios, se le ofrece ir a registrarse (el aviso no desaparece solo)
-      if(ex&&/Registro de Copropietarios/.test(ex.message||"")){ if(window.confirm(ex.message.replace(/\s*https?:\S+/g,"")+"\n\nSi es una EMERGENCIA, márcala como emergencia o llama a conserjería.\n\n¿Quieres ir al Registro de Copropietarios ahora?")) window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank"); return; }
+      if(ex&&/Registro de Copropietarios/.test(ex.message||"")){ if(await confirmar(ex.message.replace(/\s*https?:\S+/g,"")+"\n\nSi es una EMERGENCIA, márcala como emergencia o llama a conserjería.\n\n¿Quieres ir al Registro de Copropietarios ahora?")) window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank"); return; }
       showToast((ex&&ex.message&&!/fetch/i.test(ex.message)?ex.message:"No se pudo enviar la solicitud. Revisa tu conexión e intenta de nuevo."),"error");
     }finally{
       setSaving(false);
@@ -3902,7 +3904,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
   };
 
   const hayCambios=f.description.trim().length>0||prevs.length>0;
-  const cerrar=()=>{ if(saving) return; if(hayCambios&&!window.confirm("¿Salir sin enviar? Se perderá lo que escribiste.")) return; onClose(); };
+  const cerrar=async ()=>{ if(saving) return; if(hayCambios&&!await confirmar("¿Salir sin enviar? Se perderá lo que escribiste.")) return; onClose(); };
   const otra=()=>{ setDone(null); setPrevs([]); setErrs({}); setF(p=>({...p,description:"",priority:"Media",accessPermission:false,affectedTowers:[]})); };
 
   const curCat=actCats.find(c=>c.name===f.category);
@@ -4137,7 +4139,7 @@ function TasksView({tasks,reqs,role,setTasks,deleteTask,showToast,mob,respAssign
               <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",flexShrink:0}}>
                 <div style={{display:"flex",gap:4,flexWrap:"wrap",justifyContent:"flex-end"}}><PBadge p={t.priority}/><SBadge s={t.status}/></div>
                 {can(role,"manageConfig")&&deleteTask&&(
-                  <button style={BD(true)} onClick={ev=>{ev.stopPropagation();if(window.confirm("¿Eliminar orden \""+t.title+"\"? Esta acción no se puede deshacer."))deleteTask(t.id);}}>🗑 Eliminar</button>
+                  <button style={BD(true)} onClick={async ev=>{ev.stopPropagation();if(await confirmar("¿Eliminar orden \""+t.title+"\"? Esta acción no se puede deshacer."))deleteTask(t.id);}}>🗑 Eliminar</button>
                 )}
               </div>
             </div>
@@ -4745,7 +4747,7 @@ function EmailsView({logs,setEmails,role}){
       <div style={{...card,padding:12,marginBottom:12,display:"flex",gap:8}}>
         <input style={{...inp,flex:1}} placeholder="Buscar..." value={q} onChange={ev=>setQ(ev.target.value)}/>
         {can(role,"manageConfig")&&logs.length>0&&(
-          <button style={BD(true)} onClick={()=>{if(window.confirm("¿Eliminar todos?"))setEmails([]);}}>🗑 Limpiar</button>
+          <button style={BD(true)} onClick={async ()=>{if(await confirmar("¿Eliminar todos?"))setEmails([]);}}>🗑 Limpiar</button>
         )}
       </div>
       <div style={card}>
@@ -4849,7 +4851,7 @@ function Reports({reqs,tasks,inventory,mob}){
     const csv="﻿"+[head,...rows].map(l=>l.map(esc).join(";")).join("\r\n");
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    a.download="solicitudes_"+new Date().toISOString().slice(0,10)+".csv";
+    a.download="solicitudes_"+hoyISO()+".csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -5189,7 +5191,7 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
 
 function CertForm({cert,equipos,towers,onSave,onClose}){
   const actT=(towers||[]).filter(t=>t.active);
-  const [f,setF]=useState({equipoId:cert?.equipoId||equipos[0]?.id||"",equipoNombre:cert?.equipoNombre||equipos[0]?.nombre||"",fecha:new Date().toISOString().slice(0,10),vencimiento:"",empresa:"",torre:"",ubicacion:"",notas:"",...(cert?.id?cert:{})});
+  const [f,setF]=useState({equipoId:cert?.equipoId||equipos[0]?.id||"",equipoNombre:cert?.equipoNombre||equipos[0]?.nombre||"",fecha:hoyISO(),vencimiento:"",empresa:"",torre:"",ubicacion:"",notas:"",...(cert?.id?cert:{})});
   const setFld=(k,v)=>setF(p=>({...p,[k]:v}));
   return(
     <div style={MSt}><div style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:520,padding:"20px",marginTop:16,marginBottom:16}}>
@@ -5245,7 +5247,7 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
   const upd=ch=>setMant(p=>p.map(x=>x.id===m.id?{...x,...ch}:x));
   const addCmt=()=>{if(!cmt.trim())return;upd({comments:[...m.comments,{user:role,date:new Date().toISOString(),text:cmt}]});setCmt("");showToast("Comentario agregado");};
   const addHist=h=>{upd({history:[...m.history,{id:"h"+uid(),...h,costReal:+h.costReal}],lastDate:h.date,...(h.marcarVigente?{status:"Vigente"}:{})});showToast("Ejecución registrada");setShowHF(false);};
-  const addDoc=d=>{upd({documents:[...m.documents,{id:"doc"+uid(),...d,date:new Date().toISOString().slice(0,10)}]});showToast("Documento agregado");setShowDF(false);};
+  const addDoc=d=>{upd({documents:[...m.documents,{id:"doc"+uid(),...d,date:hoyISO()}]});showToast("Documento agregado");setShowDF(false);};
   const dL=m.nextDate?Math.ceil((new Date(m.nextDate)-new Date())/86400000):null;
   const tabs=[{id:"info",label:"Información"},{id:"history",label:"Historial ("+m.history.length+")"},{id:"docs",label:"Documentos ("+m.documents.length+")"},{id:"comments",label:"Comentarios ("+m.comments.length+")"}];
   return(
@@ -5324,7 +5326,7 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
 }
 
 function HistForm({onSave,onClose,respList}){
-  const [f,setF]=useState({date:new Date().toISOString().slice(0,10),tipo:MANT_TIPOS[0],responsible:(respList&&respList[0])||"",notes:"",costReal:0,marcarVigente:false});
+  const [f,setF]=useState({date:hoyISO(),tipo:MANT_TIPOS[0],responsible:(respList&&respList[0])||"",notes:"",costReal:0,marcarVigente:false});
   return(
     <div style={{...card,border:"2px solid #6366f1",marginBottom:12}}>
       <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><div style={{fontWeight:600,fontSize:13}}>Registrar ejecución</div><button style={BG(true)} onClick={onClose}>✕</button></div>
@@ -5396,7 +5398,7 @@ function ConfigView({cats,setCats,towers,setTowers,equipos,setEquipos,showToast,
     }catch(ex){showToast(errCuenta(ex),"error");}
   };
   const toggleUser=async u=>{try{await setDoc(doc(fbDb,"usuarios",String(u.id)),{active:!u.active},{merge:true});await syncRol({...u,active:!u.active});loadUsuarios();}catch(_){showToast("Error","error");}};
-  const deleteUser=async u=>{if(!window.confirm("¿Eliminar "+u.nombre+"?"))return;try{await deleteDoc(doc(fbDb,"usuarios",String(u.id)));await quitarRol(u.email);loadUsuarios();showToast("Eliminado");}catch(_){showToast("Error","error");}};
+  const deleteUser=async u=>{if(!await confirmar("¿Eliminar "+u.nombre+"?"))return;try{await deleteDoc(doc(fbDb,"usuarios",String(u.id)));await quitarRol(u.email);loadUsuarios();showToast("Eliminado");}catch(_){showToast("Error","error");}};
   const toggleCat=id=>setCats(p=>p.map(c=>c.id===id?{...c,active:!c.active}:c));
   const saveCat=cat=>{if(editCat){setCats(p=>p.map(c=>c.id===cat.id?cat:c));}else{setCats(p=>[...p,{...cat,id:"cat"+uid(),order:p.length}]);}showToast("Guardada");setShowCF(false);setEditCat(null);};
   const mvCat=(idx,dir)=>setCats(p=>{const a=[...p];if(dir<0&&idx===0||dir>0&&idx>=p.length-1)return p;[a[idx+dir],a[idx]]=[a[idx],a[idx+dir]];return a.map((c,i)=>({...c,order:i}));});

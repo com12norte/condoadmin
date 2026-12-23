@@ -1,4 +1,5 @@
 // Parking: panel de administración (portado desde parkadmin). Mismos datos: colecciones parking_* de Firestore.
+import { confirmar } from "./confirmar.js";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // ── FIREBASE (Firestore + Auth vía REST) ──
@@ -13,7 +14,9 @@ const COL = (c) => `parking_${c}`;
 // ── Sesión de administración ──
 // Administradores principales: fijos, no se pueden quitar desde la app.
 // Los demás se guardan en la colección "admins" (id = correo) y se agregan desde la pestaña Administradores.
-const ADMIN_EMAILS = ["paco.g.u@gmail.com", "com12norte@gmail.com"];
+// Cuenta de la comunidad (fija). El resto del personal se administra en CondoAdmin → Usuarios.
+const ADMIN_EMAILS = ["com12norte@gmail.com"];
+const hoyISO=(d=new Date())=>d.toLocaleDateString("en-CA",{timeZone:"America/Santiago"}); // fecha AAAA-MM-DD en hora de Chile
 let fbSession = null; // {idToken, refreshToken, exp, email, admin}
 const esAdmin = () => !!fbSession && fbSession.admin === true;
 const cerrarSesion = () => { fbSession = null; };
@@ -285,6 +288,8 @@ const prepararAdjunto=async(file,etiqueta="")=>{
 // envía el correo al residente y el aviso de visado a la administración.
 // Se usa POST "text/plain" + no-cors porque es lo que Apps Script acepta desde el navegador.
 const sendComprobante = async ({datos={}, archivos=[]}) => {
+  // Sin N° de estacionamiento o nombre, el comprobante queda en Drive como "Estac_—_—" y no se puede encontrar
+  if(!String(datos.estac_id||"").trim()||!String(datos.nombre||"").trim()){ console.error("Comprobante sin estacionamiento o nombre",datos); return false; }
   try {
     const adjuntos=[];
     // archivos: File o {file, etiqueta}
@@ -1229,11 +1234,11 @@ const ResidentScreen = ({records,setRecords,setLocal,onBack}) => {
         emailCedido:form.emailCedido||"",telefonoCedido:form.telefonoCedido||"",
         torreCedido:form.torreCedido||"",deptoCedido:form.deptoCedido||"",
         estadoPrestamo:"pendiente",
-        fechaInicioP:new Date().toISOString().split("T")[0],
-        fechaVencP:new Date(Date.now()+180*24*60*60*1000).toISOString().split("T")[0]
+        fechaInicioP:hoyISO(),
+        fechaVencP:hoyISO(new Date(Date.now()+180*24*60*60*1000))
       }:{}),
       updatedAt:new Date().toISOString(),
-      ...(isEditing?{}:{estadoRegistro:"pendiente",fechaRegistro:new Date().toISOString().split("T")[0]})
+      ...(isEditing?{}:{estadoRegistro:"pendiente",fechaRegistro:hoyISO()})
     };
     setGuardando(true);
     const g=await apiCodigo({accion:"parking_guardar",email:acc.correo.trim().toLowerCase(),sesion:acc.sesion,spotId:found.id,torre:found.torre,depto:found.depto,registro:data}).catch(()=>({ok:false,error:"Sin conexión"}));
@@ -1866,7 +1871,7 @@ const AdminsTab = () => {
     setOcupado(false);
   };
   const quitar=async(e)=>{
-    if(!window.confirm(`¿Quitar a ${e} como administrador? Ya no podrá ver datos ni aprobar.`))return;
+    if(!await confirmar(`¿Quitar a ${e} como administrador? Ya no podrá ver datos ni aprobar.`))return;
     setOcupado(true);
     try{await quitarAdmin(e);setMsg({t:"ok",m:`${e} ya no es administrador.`});cargar();}
     catch(x){setMsg({t:"err",m:"No se pudo quitar. Inténtalo de nuevo."});}

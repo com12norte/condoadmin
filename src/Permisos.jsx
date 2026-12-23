@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { confirmar } from "./confirmar.js";
 
 // ── Permisos y formularios: mudanzas y arreglos/modificaciones/obras ──────────
 // Residente: página pública (?permisos). Entra con su correo + código; el servidor cruza con el Registro.
@@ -431,7 +432,7 @@ function RegistrarInfraccion({ p, llamar, showToast, alGuardar }) {
   const enviar = async () => {
     const f = falta === "__otra" ? otra.trim() : falta;
     if (!f) return showToast("Elige o escribe la infracción", "error");
-    if (!window.confirm("Se registrará la multa y se enviará el acta por correo al responsable" + (p.confirmacionDueno && p.confirmacionDueno.requerida ? " y al propietario" : "") + ". ¿Continuar?")) return;
+    if (!await confirmar("Se registrará la multa y se enviará el acta por correo al responsable" + (p.confirmacionDueno && p.confirmacionDueno.requerida ? " y al propietario" : "") + ". ¿Continuar?")) return;
     setEnv(true);
     const r = await llamar({ accion: "multa_crear", permisoId: p.id, falta: f, gravedad: reinc ? "reincidencia" : grav, nota, fotos });
     setEnv(false);
@@ -594,7 +595,7 @@ function DetallePermiso({ p, llamar, showToast, onClose, alGuardar }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, justifyContent: "flex-end" }}>
           {p.estado === "recibida" && !p.acuse && <button style={btn(false)} disabled={ocup} onClick={() => guardar({ acuse: true })}>📨 Acusar recibo</button>}
           {p.estado !== "rechazada" && p.estado !== "terminada" && <button style={btn(false, { color: C.err })} disabled={ocup} onClick={() => guardar({ estado: "rechazada", motivo })}>Rechazar</button>}
-          {p.estado === "recibida" && <button style={btn(true, { background: C.ok })} disabled={ocup} onClick={() => { if (c.identidad !== "verificada" || !c.alDia || (conf.requerida && conf.estado !== "confirmada")) { if (!window.confirm("Esta solicitud tiene advertencias (identidad, registro o confirmación del propietario). ¿Autorizar de todas formas?")) return; } guardar({ estado: "autorizada", motivo, avisarTorres: avisar }); }}>Autorizar</button>}
+          {p.estado === "recibida" && <button style={btn(true, { background: C.ok })} disabled={ocup} onClick={async () => { if (c.identidad !== "verificada" || !c.alDia || (conf.requerida && conf.estado !== "confirmada")) { if (!await confirmar("Esta solicitud tiene advertencias (identidad, registro o confirmación del propietario). ¿Autorizar de todas formas?")) return; } guardar({ estado: "autorizada", motivo, avisarTorres: avisar }); }}>Autorizar</button>}
           {p.estado === "autorizada" && <button style={btn(true)} disabled={ocup} onClick={() => guardar({ estado: "terminada", motivo })}>Marcar terminada</button>}
           {p.estado !== "recibida" && <button style={btn(false)} disabled={ocup} onClick={() => guardar({ estado: "recibida", motivo })}>Volver a revisión</button>}
         </div>

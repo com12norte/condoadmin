@@ -460,13 +460,41 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    // ── Avisos para residentes (público, sin datos personales: solo torre y tipo de trabajo) ──
+    if (accion === "avisos_publicos") {
+      const hoy = hoyCl(), anio = Number(hoy.slice(0, 4)), mes = Number(hoy.slice(5, 7)), out = [];
+      for (const a of await listarTodo(token, "avisos"))
+        if (a.activo !== false && (!a.hasta || a.hasta >= hoy) && (!a.desde || a.desde <= hoy)) out.push({ id: a.id, texto: txt(a.texto, 300), nivel: a.nivel === "alerta" ? "alerta" : "info" });
+      const hoyP = (await listarTodo(token, "permisos")).filter(p => p.estado === "autorizada" && p.datos && (p.tipo === "mudanza" ? p.datos.fecha === hoy : (p.datos.fechaInicio || "") <= hoy && hoy <= (p.datos.fechaTermino || p.datos.fechaInicio || "")));
+      const NOMBRE = { mudanza: "mudanza", obra: "trabajos en un departamento", servicio: "instalación de servicios" }, porTorre = {};
+      for (const p of hoyP) { const t = (String(p.direccion || "").match(/\d{4}/) || [""])[0]; if (t) (porTorre[t] = porTorre[t] || new Set()).add(p.tipo); }
+      for (const [t, s] of Object.entries(porTorre)) out.push({ id: "hoy-" + t, nivel: "info", texto: "Hoy en la torre " + t + ": " + [...s].map(x => NOMBRE[x] || x).join(", ") + "." });
+      if (hoyP.some(p => p.tipo === "servicio" && p.datos.corte === "si")) out.push({ id: "corte", nivel: "alerta", texto: "Hoy puede haber cortes breves de luz, agua o internet por una instalación de servicios." });
+      if (mes <= 3) out.push({ id: "registro", nivel: "info", texto: "Recuerda actualizar el Registro de Copropietarios " + anio + ": lo necesitas para reportar incidencias y pedir permisos.", accion: "registro" });
+      return res.status(200).json({ ok: true, avisos: out.slice(0, 6) });
+    }
+
     // ── Administración ──
-    if (["listar", "archivo", "actualizar", "generar_copias", "pendientes_drive", "marcar_drive", "multas_listar", "multa_estado", "multa_crear"].includes(accion) || (accion === "declaracion" && body.idToken)) {
+    if (["avisos_listar", "avisos_guardar", "avisos_quitar", "listar", "archivo", "actualizar", "generar_copias", "pendientes_drive", "marcar_drive", "multas_listar", "multa_estado", "multa_crear"].includes(accion) || (accion === "declaracion" && body.idToken)) {
       const email = await verificarIdToken(body.idToken);
       if (!email) return res.status(401).json({ ok: false, error: "Tu sesión venció. Vuelve a iniciar sesión." });
       const rol = await rolDe(token, email);
       const admin = ROLES_ADMIN.includes(rol), conserje = rol === "Conserjeria";
       if (!admin && !conserje) return res.status(403).json({ ok: false, error: "Sin permiso para ver los permisos." });
+      if (accion.startsWith("avisos_")) {
+        if (!admin) return res.status(403).json({ ok: false, error: "Solo la administración publica avisos." });
+        if (accion === "avisos_listar") return res.status(200).json({ ok: true, avisos: (await listarTodo(token, "avisos")).filter(a => a.activo !== false).map(a => { delete a._docId; return a; }).sort((a, b) => String(b.creado).localeCompare(String(a.creado))) });
+        if (accion === "avisos_guardar") {
+          const texto = txt(body.texto, 300); if (!texto) return res.status(400).json({ ok: false, error: "Escribe el aviso." });
+          const fecha = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+          const id = "AV" + Date.now().toString(36).toUpperCase();
+          await fsSet(token, "avisos/" + id, { id, texto, nivel: body.nivel === "alerta" ? "alerta" : "info", desde: fecha(body.desde), hasta: fecha(body.hasta), activo: true, creado: new Date().toISOString(), por: email });
+          return res.status(200).json({ ok: true, id });
+        }
+        const id = txt(body.id, 40); if (!id) return res.status(400).json({ ok: false, error: "Falta el aviso." });
+        await fsSet(token, "avisos/" + id, { activo: false, quitado: new Date().toISOString(), quitadoPor: email }, ["activo", "quitado", "quitadoPor"]);
+        return res.status(200).json({ ok: true });
+      }
 
       if (accion === "listar") {
         let lista = (await listarTodo(token, "permisos")).map(p => { delete p._docId; return p; });

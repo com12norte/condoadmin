@@ -374,12 +374,66 @@ const ICOS={
   sos:<><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.2v.3"/></>,
 };
 const IcoMenu=({n,t=24})=><svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICOS[n]}</svg>;
-function OpcionMenu({ico,color,titulo,desc,onClick,destacada,externo}){
-  return(<button type="button" onClick={onClick} style={{width:"100%",background:destacada?color:"#fff",border:destacada?"none":"1px solid #E4E7EC",borderRadius:16,padding:"16px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,textAlign:"left",fontFamily:"inherit",boxShadow:destacada?"0 8px 20px "+color+"40":"0 1px 2px rgba(16,24,40,.05)"}}>
-    <span style={{flexShrink:0,width:48,height:48,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",background:destacada?"rgba(255,255,255,.18)":color+"14",color:destacada?"#fff":color}}><IcoMenu n={ico}/></span>
-    <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontWeight:700,fontSize:17,color:destacada?"#fff":"#101828"}}>{titulo}</span><span style={{display:"block",fontSize:13,lineHeight:1.4,marginTop:2,color:destacada?"rgba(255,255,255,.9)":"#475467"}}>{desc}</span></span>
-    <span style={{flexShrink:0,fontSize:18,color:destacada?"#fff":"#98A2B3"}} aria-hidden="true">{externo?"↗":"→"}</span>
+function OpcionMenu({ico,color,titulo,desc,onClick,destacada,externo,i=0}){
+  return(<button type="button" className="ca-op" onClick={onClick} style={{animationDelay:(i*60)+"ms",width:"100%",background:destacada?color:"#fff",border:destacada?"none":"1px solid #E4E7EC",borderLeft:destacada?"none":"5px solid "+color,borderRadius:16,padding:"16px 16px 16px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,textAlign:"left",fontFamily:"inherit",boxShadow:destacada?"0 10px 24px "+color+"45":"0 2px 6px rgba(16,24,40,.06)"}}>
+    <span style={{flexShrink:0,width:54,height:54,borderRadius:14,display:"flex",alignItems:"center",justifyContent:"center",background:destacada?"rgba(255,255,255,.2)":color,color:"#fff",boxShadow:destacada?"none":"0 4px 10px "+color+"40"}}><IcoMenu n={ico} t={26}/></span>
+    <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontWeight:700,fontSize:17,color:destacada?"#fff":"#101828"}}>{titulo}</span><span style={{display:"block",fontSize:13,lineHeight:1.4,marginTop:2,color:destacada?"rgba(255,255,255,.92)":"#475467"}}>{desc}</span></span>
+    <span style={{flexShrink:0,fontSize:18,color:destacada?"#fff":color}} aria-hidden="true">{externo?"↗":"→"}</span>
   </button>);
+}
+// Animaciones del menú (aparecen suavemente y se hunden al tocar)
+if(typeof document!=="undefined"&&!document.getElementById("ca-menu-css")){ const s=document.createElement("style"); s.id="ca-menu-css";
+  s.textContent="@keyframes caSube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.ca-op{animation:caSube .35s ease both;transition:transform .12s ease,box-shadow .12s ease}.ca-op:active{transform:scale(.98)}@media (hover:hover){.ca-op:hover{transform:translateY(-1px)}}@media (prefers-reduced-motion:reduce){.ca-op{animation:none;transition:none}}"; document.head.appendChild(s); }
+// Dibujo del edificio (tres torres) para el encabezado
+const DibujoEdificio=({h=96})=>(<svg height={h} viewBox="0 0 160 96" aria-hidden="true" style={{display:"block"}}>
+  <rect x="8" y="30" width="40" height="66" rx="3" fill="rgba(255,255,255,.16)"/><rect x="60" y="10" width="42" height="86" rx="3" fill="rgba(255,255,255,.26)"/><rect x="114" y="38" width="38" height="58" rx="3" fill="rgba(255,255,255,.16)"/>
+  {[0,1,2,3,4,5].map(f=>[0,1,2].map(c=><rect key={"m"+f+c} x={66+c*11} y={18+f*12} width="7" height="6" rx="1" fill={(f+c)%3===0?"#FDE68A":"rgba(255,255,255,.55)"}/>))}
+  {[0,1,2,3,4].map(f=>[0,1].map(c=><rect key={"a"+f+c} x={16+c*14} y={38+f*11} width="8" height="5" rx="1" fill={(f*2+c)%4===1?"#FDE68A":"rgba(255,255,255,.45)"}/>))}
+  {[0,1,2,3].map(f=>[0,1].map(c=><rect key={"b"+f+c} x={121+c*14} y={46+f*11} width="8" height="5" rx="1" fill={(f+c)%3===2?"#FDE68A":"rgba(255,255,255,.45)"}/>))}
+  <rect x="0" y="94" width="160" height="2" fill="rgba(255,255,255,.35)"/></svg>);
+const saludoHora=()=>{ const h=Number(new Date().toLocaleString("en-US",{timeZone:"America/Santiago",hour:"numeric",hour12:false}))%24; return h<6?"Buenas noches":h<13?"Buenos días":h<20?"Buenas tardes":"Buenas noches"; };
+const fechaHoyLarga=()=>{ const s=new Date().toLocaleDateString("es-CL",{timeZone:"America/Santiago",weekday:"long",day:"numeric",month:"long"}); return s.charAt(0).toUpperCase()+s.slice(1); };
+// Avisos para residentes: los publica la administración + automáticos (trabajos de hoy, recordatorio del Registro)
+function AvisosResidente(){
+  const [av,setAv]=useState([]);
+  useEffect(()=>{ let vivo=true; fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"avisos_publicos"})}).then(r=>r.json()).then(j=>{ if(vivo&&j&&j.ok) setAv(j.avisos||[]); }).catch(()=>{ /* sin avisos si no hay conexión */ }); return ()=>{vivo=false;}; },[]);
+  if(!av.length) return null;
+  return(<div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>{av.map((a,k)=>{ const al=a.nivel==="alerta"; return(
+    <div key={a.id||k} role={al?"alert":"status"} className="ca-op" style={{animationDelay:(k*60)+"ms",display:"flex",gap:10,alignItems:"flex-start",padding:"12px 14px",borderRadius:14,background:al?"#FFFAEB":"#EFF8FF",border:"1px solid "+(al?"#FEDF89":"#B2DDFF"),color:al?"#93370D":"#194185",fontSize:14,lineHeight:1.45}}>
+      <span aria-hidden="true" style={{fontSize:18,lineHeight:1.2}}>{al?"⚠️":"📢"}</span>
+      <span style={{flex:1}}>{a.texto}{a.accion==="registro"&&<> <a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{color:"inherit",fontWeight:700}}>Actualizar ahora ↗</a></>}</span>
+    </div>);})}</div>);
+}
+// Administración: publicar y quitar avisos que ven los residentes en su menú
+function AvisosResidentesAdmin({showToast}){
+  const [lista,setLista]=useState(null), [f,setF]=useState({texto:"",nivel:"info",desde:"",hasta:""}), [env,setEnv]=useState(false), [abierto,setAbierto]=useState(false);
+  const llamar=async b=>{ const t=fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""; const r=await fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,idToken:t})}); return r.json(); };
+  const cargar=async()=>{ try{ const j=await llamar({accion:"avisos_listar"}); setLista(j.ok?j.avisos:[]); }catch(_){ setLista([]); } };
+  useEffect(()=>{ cargar(); },[]);
+  const publicar=async()=>{ if(!f.texto.trim()){ showToast("Escribe el aviso","error"); return; } setEnv(true);
+    try{ const j=await llamar({accion:"avisos_guardar",...f}); if(!j.ok) throw new Error(j.error); showToast("Aviso publicado para los residentes","success"); setF({texto:"",nivel:"info",desde:"",hasta:""}); setAbierto(false); cargar(); }catch(e){ showToast("No se pudo publicar: "+e.message,"error"); }
+    setEnv(false); };
+  const quitar=async a=>{ if(!await confirmar("¿Quitar el aviso «"+a.texto.slice(0,60)+"»? Los residentes dejarán de verlo.")) return;
+    try{ const j=await llamar({accion:"avisos_quitar",id:a.id}); if(!j.ok) throw new Error(j.error); showToast("Aviso quitado","success"); cargar(); }catch(e){ showToast("No se pudo quitar: "+e.message,"error"); } };
+  const vig=a=>{ const h=hoyISO(); return (!a.desde||a.desde<=h)&&(!a.hasta||a.hasta>=h); };
+  return(<div style={{...card,padding:16,marginBottom:14}}>
+    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+      <div style={{flex:1,minWidth:200}}><div style={{fontWeight:700,fontSize:15,color:"#101828"}}>📢 Avisos para residentes</div><div style={{fontSize:13,color:"#475467"}}>Aparecen arriba del menú "Soy residente". Los trabajos autorizados de hoy se avisan solos (solo la torre, sin datos personales).</div></div>
+      <button style={abierto?BS(true):BP(true)} onClick={()=>setAbierto(v=>!v)}>{abierto?"Cancelar":"＋ Nuevo aviso"}</button>
+    </div>
+    {abierto&&<div style={{marginTop:12,display:"grid",gap:10}}>
+      <textarea style={{...inp,minHeight:70,padding:10}} maxLength={300} value={f.texto} onChange={e=>setF(p=>({...p,texto:e.target.value}))} placeholder="Ej: El jueves 26 habrá corte de agua en la torre 1060 de 9:00 a 13:00."/>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>
+        <div><label style={lbl}>Tipo</label><select style={sel} value={f.nivel} onChange={e=>setF(p=>({...p,nivel:e.target.value}))}><option value="info">📢 Informativo (azul)</option><option value="alerta">⚠️ Importante (amarillo)</option></select></div>
+        <div><label style={lbl}>Mostrar desde</label><input type="date" style={inp} value={f.desde} onChange={e=>setF(p=>({...p,desde:e.target.value}))}/></div>
+        <div><label style={lbl}>Mostrar hasta</label><input type="date" style={inp} value={f.hasta} onChange={e=>setF(p=>({...p,hasta:e.target.value}))}/></div>
+      </div>
+      <div style={{display:"flex",justifyContent:"flex-end"}}><button style={BP(true)} disabled={env} onClick={publicar}>{env?"Publicando…":"Publicar aviso"}</button></div>
+    </div>}
+    {lista&&lista.length>0&&<div style={{marginTop:12,display:"flex",flexDirection:"column",gap:6}}>{lista.map(a=><div key={a.id} style={{display:"flex",gap:8,alignItems:"center",padding:"8px 10px",borderRadius:10,background:a.nivel==="alerta"?"#FFFAEB":"#EFF8FF",fontSize:13}}>
+      <span style={{flex:1}}>{a.nivel==="alerta"?"⚠️ ":"📢 "}{a.texto}<span style={{color:"#475467"}}> · {a.desde?"desde "+a.desde.split("-").reverse().join("-")+" ":""}{a.hasta?"hasta "+a.hasta.split("-").reverse().join("-"):"sin fecha de término"}{!vig(a)?" (no visible hoy)":""}</span></span>
+      <button style={BG(true)} title="Quitar aviso" onClick={()=>quitar(a)}>✕</button></div>)}</div>}
+  </div>);
 }
 const hoyISO=(d=new Date())=>d.toLocaleDateString("en-CA",{timeZone:"America/Santiago"}); // fecha AAAA-MM-DD en hora de Chile
 function useMob(){
@@ -509,15 +563,17 @@ function LoginScreen({onLogin}){
   if(!mode) return(
     <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:"24px 16px",boxSizing:"border-box"}}>
       <div style={{width:"100%",maxWidth:420}}>
-        <div style={{textAlign:"center",marginBottom:32}}>
-          <div style={{background:"#1E3A5F",borderRadius:18,width:68,height:68,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px",color:"#fff",boxShadow:"0 8px 20px rgba(30,58,95,.25)"}}><IcoMenu n="edificio" t={34}/></div>
-          <div style={{fontWeight:800,fontSize:26,color:"#101828",letterSpacing:-.3}}>CondoAdmin</div>
-          <div style={{color:"#344054",fontSize:15,marginTop:4,fontWeight:600}}>Comunidad Edificio 12 Norte</div>
-          <div style={{color:"#475467",fontSize:13,marginTop:2}}>Viña del Mar</div>
+        <div style={{textAlign:"center",marginBottom:18}}>
+          <div style={{background:"linear-gradient(160deg,#1E3A5F,#2E5A8F)",borderRadius:24,padding:"22px 20px 0",margin:"0 auto 18px",color:"#fff",boxShadow:"0 14px 30px rgba(30,58,95,.28)",overflow:"hidden"}}>
+            <div style={{fontWeight:800,fontSize:26,letterSpacing:-.3}}>CondoAdmin</div>
+            <div style={{fontSize:15,marginTop:4,fontWeight:600,opacity:.95}}>Comunidad Edificio 12 Norte</div>
+            <div style={{fontSize:13,marginTop:2,opacity:.8}}>Viña del Mar</div>
+            <div style={{display:"flex",justifyContent:"center",marginTop:14}}><DibujoEdificio h={84}/></div>
+          </div>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:12}}>
-          <OpcionMenu ico="casa" color="#175CD3" titulo="Soy residente" desc="Estacionamiento, incidencias, permisos y Registro de Copropietarios" onClick={()=>setMode("residente")} destacada/>
-          <OpcionMenu ico="llave" color="#1E3A5F" titulo="Acceso personal" desc="Administración, Conserjería y Comité" onClick={()=>setMode("personal")}/>
+          <OpcionMenu i={0} ico="casa" color="#175CD3" titulo="Soy residente" desc="Estacionamiento, incidencias, permisos y Registro de Copropietarios" onClick={()=>setMode("residente")} destacada/>
+          <OpcionMenu i={1} ico="llave" color="#1E3A5F" titulo="Acceso personal" desc="Administración, Conserjería y Comité" onClick={()=>setMode("personal")}/>
         </div>
         <div style={{textAlign:"center",marginTop:24}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#475467",fontSize:13,fontWeight:500}}>🔒 Política de privacidad</a></div>
       </div>
@@ -525,19 +581,29 @@ function LoginScreen({onLogin}){
   );
 
   if(mode==="residente") return(
-    <div style={{minHeight:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:"16px 16px 32px",boxSizing:"border-box"}}>
-      <div style={{width:"100%",maxWidth:480,margin:"0 auto"}}>
-        <button onClick={()=>{setMode(null);setResErr("");setResEmail("");}} style={{background:"#fff",border:"1px solid #D0D5DD",color:"#344054",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,cursor:"pointer",marginBottom:20,display:"inline-flex",alignItems:"center",gap:6}}>← Volver</button>
-        <div style={{marginBottom:20}}>
-          <div style={{fontWeight:800,fontSize:24,color:"#101828"}}>Hola, vecino 👋</div>
-          <div style={{color:"#475467",fontSize:15,marginTop:4}}>¿Qué necesitas hacer hoy?</div>
+    <div style={{minHeight:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",boxSizing:"border-box"}}>
+      <div style={{background:"linear-gradient(160deg,#1E3A5F,#2E5A8F)",color:"#fff",borderRadius:"0 0 28px 28px",padding:"14px 16px 0",boxShadow:"0 10px 24px rgba(30,58,95,.25)",overflow:"hidden"}}>
+        <div style={{maxWidth:480,margin:"0 auto"}}>
+          <button onClick={()=>{setMode(null);setResErr("");setResEmail("");}} style={{background:"rgba(255,255,255,.14)",border:"1px solid rgba(255,255,255,.3)",color:"#fff",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:6}}>← Volver</button>
+          <div style={{display:"flex",alignItems:"flex-end",gap:10,marginTop:14}}>
+            <div style={{flex:1,paddingBottom:18}}>
+              <div style={{fontSize:13,opacity:.85}}>{fechaHoyLarga()}</div>
+              <div style={{fontWeight:800,fontSize:24,marginTop:2}}>{saludoHora()} 👋</div>
+              <div style={{fontSize:14,opacity:.9,marginTop:2}}>Comunidad Edificio 12 Norte</div>
+            </div>
+            <DibujoEdificio h={92}/>
+          </div>
         </div>
+      </div>
+      <div style={{width:"100%",maxWidth:480,margin:"0 auto",padding:"18px 16px 32px",boxSizing:"border-box"}}>
+        <AvisosResidente/>
+        <div style={{fontWeight:700,fontSize:15,color:"#344054",margin:"0 2px 10px"}}>¿Qué necesitas hacer hoy?</div>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
-          <OpcionMenu ico="alerta" color="#D92D20" titulo="Reportar una incidencia" desc="Problemas en tu depto o en espacios comunes, y controles remotos" onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})}/>
-          <OpcionMenu ico="auto" color="#067647" titulo="Estacionamiento" desc="Registra tus patentes y consulta tu estacionamiento" onClick={()=>{ window.location.href="/?parking"; }}/>
-          <OpcionMenu ico="documento" color="#6941C6" titulo="Permisos y formularios" desc="Mudanzas, obras e instalación de servicios" onClick={()=>{ window.location.href="/?permisos"; }}/>
-          <OpcionMenu ico="personas" color="#1E3A5F" titulo="Registro de Copropietarios" desc="Datos de tu unidad y contacto de emergencia" onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} externo/>
-          <OpcionMenu ico="sos" color="#C4320A" titulo="Plan de emergencia" desc="Qué hacer en un sismo o incendio, vías de evacuación y teléfonos" onClick={()=>window.open(SITE_URL+"/api/plan-emergencia","_blank")} externo/>
+          <OpcionMenu i={0} ico="alerta" color="#D92D20" titulo="Reportar una incidencia" desc="Problemas en tu depto o en espacios comunes, y controles remotos" onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})}/>
+          <OpcionMenu i={1} ico="auto" color="#067647" titulo="Estacionamiento" desc="Registra tus patentes y consulta tu estacionamiento" onClick={()=>{ window.location.href="/?parking"; }}/>
+          <OpcionMenu i={2} ico="documento" color="#6941C6" titulo="Permisos y formularios" desc="Mudanzas, obras e instalación de servicios" onClick={()=>{ window.location.href="/?permisos"; }}/>
+          <OpcionMenu i={3} ico="personas" color="#1E3A5F" titulo="Registro de Copropietarios" desc="Datos de tu unidad y contacto de emergencia" onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} externo/>
+          <OpcionMenu i={4} ico="sos" color="#C4320A" titulo="Plan de emergencia" desc="Qué hacer en un sismo o incendio, vías de evacuación y teléfonos" onClick={()=>window.open(SITE_URL+"/api/plan-emergencia","_blank")} externo/>
         </div>
         <div style={{textAlign:"center",marginTop:22,fontSize:13,color:"#475467"}}>Comunidad Edificio 12 Norte · <a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#475467"}}>Privacidad</a></div>
       </div>
@@ -864,6 +930,7 @@ export default function App(){
             {dataLoading&&<div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",marginBottom:12,background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:8,fontSize:13,color:"#1d4ed8"}}><div style={{width:16,height:16,border:"3px solid #bfdbfe",borderTop:"3px solid #3b82f6",borderRadius:"50%",animation:"spin 1s linear infinite"}}/>Cargando información...<style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></div>}
             {view==="dashboard"&&er==="Residente"&&<ResidenteReqs reqs={reqs} tasks={tasks} session={session} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob}/>}
             {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&<AccesosRapidos nAbiertas={nAbiertas} nOrdVenc={nOrdVenc} setView={setView} mob={mob} permisos={permisosLista}/>}
+            {view==="dashboard"&&["Administrador","Administrador Edificio"].includes(er)&&!viewAs&&<AvisosResidentesAdmin showToast={showToast}/>}
             {view==="dashboard"&&er==="Conserjeria"&&<HoyConserjeria permisos={permisosLista} setView={setView}/>}
             {view==="dashboard"&&["Administrador","Administrador Edificio","Conserjeria","Comite"].includes(er)&&!viewAs&&<CobranzaHoy setView={setView} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="dashboard"&&er!=="Residente"&&<Dashboard reqs={reqs} tasks={tasks} mant={mant} role={er} onOpen={openReq} onNew={()=>setShowNew(true)} mob={mob} deleteTask={deleteTask} deleteReq={deleteReq} setReqs={setReqsDB} showToast={showToast} goList={goList} addEmail={addEmail} session={session}/>}

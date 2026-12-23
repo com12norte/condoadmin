@@ -1928,7 +1928,7 @@ const AdminsTab = () => {
 // (se ven con la cuenta dueña de la carpeta, com12norte@gmail.com)
 const VerCedula = ({id}) => (
   <a href={`https://drive.google.com/drive/search?authuser=com12norte@gmail.com&q=${encodeURIComponent(`Estac_${id}`)}`} target="_blank" rel="noreferrer"
-    style={{display:"inline-block",marginTop:6,padding:"5px 10px",borderRadius:8,border:"1px solid #334155",color:"#93c5fd",fontSize:11,textDecoration:"none"}}>
+    title="Se abre en Google Drive con la cuenta com12norte@gmail.com" style={{display:"inline-block",marginTop:6,padding:"6px 12px",borderRadius:8,border:"1px solid #B2CCFF",background:"#EFF8FF",color:"#175CD3",fontSize:12,fontWeight:600,textDecoration:"none"}}>
     📎 Ver documentos (cédula y autorización)
   </a>
 );
@@ -2048,7 +2048,7 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
                 <div>
                   <div style={{fontSize:13,fontWeight:800,color:"#0f172a"}}>Estac. #{s.estacId} — Torre {s.torreCedente} · {s.deptoCedente}</div>
                   <div style={{fontSize:10,color:"#64748b",marginTop:2}}>Solicitado: {s.fechaSolicitud||"—"}</div>
-                  <VerCedula id={s.id}/>
+                  <VerCedula id={s.estacId||s.id}/>
                 </div>
                 {estadoBadge(s.estadoPrestamo)}
               </div>

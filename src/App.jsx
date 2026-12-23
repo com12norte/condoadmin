@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { confirmar } from "./confirmar.js";
+// En celular: botones y campos de al menos 40 px de alto (más fáciles de tocar)
+if(typeof document!=="undefined"&&!document.getElementById("ca-tactil")){ const s=document.createElement("style"); s.id="ca-tactil";
+  s.textContent="@media (max-width:640px){button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:40px}}"; document.head.appendChild(s); }
 import { initializeApp, getApps, deleteApp } from "firebase/app";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, query, orderBy, where } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
@@ -140,7 +143,7 @@ const INV_UNITS = ["unidad","caja","kg","litro","metro","rollo","par","juego"];
 const MAT_STATUS = ["Por adquirir","Adquirido","Entregado"];
 const MAT_COLOR = {"Por adquirir":"#f59e0b",Adquirido:"#6366f1",Entregado:"#10b981"};
 const ITEM_STATES = ["Bueno","Regular","Malo","No aplica"];
-const ITEM_COLOR = {Bueno:"#10b981",Regular:"#f59e0b",Malo:"#ef4444","No aplica":"#94a3b8","":"#d1d5db"};
+const ITEM_COLOR = {Bueno:"#10b981",Regular:"#f59e0b",Malo:"#ef4444","No aplica":"#667085","":"#d1d5db"};
 const URGENCY_LEVELS = ["Baja","Media","Alta","Critica"];
 const ESTADOS_INFORME = ["Resuelto","Resuelto parcialmente","Requiere revisión"];
 const ADMIN_CATS = {
@@ -287,7 +290,7 @@ const diasLegal = r => { const v=venceLegal(r); return v?Math.ceil((v.getTime()-
 // true/false: si se respondió dentro de 20 días (null si no hay fecha de respuesta registrada)
 const respondidaEnPlazo = r => { const f=fechaRespuesta(r), v=venceLegal(r); return !f||!v?null:new Date(f)<=v; };
 const legalTxt = r => { const d=diasLegal(r); return d===null?"":d<0?"Plazo legal vencido hace "+Math.abs(d)+" día"+(Math.abs(d)===1?"":"s"):d===0?"Responder HOY (plazo legal)":"Responder en "+d+" día"+(d===1?"":"s"); };
-const legalColor = r => { const d=diasLegal(r); return d===null?"#94a3b8":d<0?"#dc2626":d<=5?"#d97706":"#64748b"; };
+const legalColor = r => { const d=diasLegal(r); return d===null?"#667085":d<0?"#D92D20":d<=5?"#d97706":"#475467"; };
 const tieneCorreo = r => !!r.requesterEmail&&r.requesterEmail.includes("@");
 // Documentos antiguos guardados como {id, data:{...}}: se aplanan al leer (lo que hay en data es lo más reciente)
 const aplanar = d => { if(!d||!d.data||typeof d.data!=="object"||Array.isArray(d.data)) return d; const {data,...rest}=d; return {...rest,...data}; };
@@ -353,7 +356,7 @@ const tbl={width:"100%",borderCollapse:"collapse",fontSize:12};
 const kpi={background:"#fff",borderRadius:14,border:"1px solid #E4E7EC",padding:"16px 18px"};
 const alrt = t => ({padding:"10px 14px",borderRadius:10,fontSize:13,lineHeight:1.45,marginBottom:12,
   background:t==="error"?"#fef2f2":t==="success"?"#f0fdf4":t==="warning"?"#fffbeb":"#eff6ff",
-  color:t==="error"?"#dc2626":t==="success"?"#16a34a":t==="warning"?"#92400e":"#1d4ed8",
+  color:t==="error"?"#D92D20":t==="success"?"#16a34a":t==="warning"?"#92400e":"#1d4ed8",
   border:"1px solid "+(t==="error"?"#fca5a5":t==="success"?"#86efac":t==="warning"?"#fde68a":"#bfdbfe")});
 const MSt={position:"fixed",inset:0,background:"rgba(16,24,40,.45)",zIndex:1000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"8px",overflowY:"auto"};
 const thumb={width:64,height:48,objectFit:"cover",borderRadius:8,border:"1px solid #E4E7EC"};
@@ -365,11 +368,11 @@ function useMob(){
   useEffect(()=>{const h=()=>setM(window.innerWidth<768);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[]);
   return m;
 }
-function SBadge({s}){const c=SC[s]||"#64748b";return <span style={bdg(c,c+"22")}>{s}</span>;}
-function PBadge({p}){return <span style={{...bdg(PC[p]||"#64748b",PB[p]||"#f9fafb"),fontWeight:700}}>{p==="Emergencia"?"⚠ ":""}{p}</span>;}
-function MBadge({m}){const st=getMantStatus(m);const dot=st==="Vigente"?"✓":st==="Por vencer"?"!":st==="Vencida"?"✗":"~";return <span style={bdg(MANT_SC[st]||"#64748b",MANT_SB[st]||"#f9fafb")}>{dot} {st}</span>;}
-function IR({l,v}){return <div style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid #f8fafc",fontSize:12}}><span style={{color:"#64748b"}}>{l}</span><span style={{fontWeight:600}}>{v==null?"---":String(v)}</span></div>;}
-function Empty({msg}){return <div style={{textAlign:"center",padding:"40px 20px",color:"#94a3b8",fontSize:13}}>{msg}</div>;}
+function SBadge({s}){const c=SC[s]||"#475467";return <span style={bdg(c,c+"22")}>{s}</span>;}
+function PBadge({p}){return <span style={{...bdg(PC[p]||"#475467",PB[p]||"#f9fafb"),fontWeight:700}}>{p==="Emergencia"?"⚠ ":""}{p}</span>;}
+function MBadge({m}){const st=getMantStatus(m);const dot=st==="Vigente"?"✓":st==="Por vencer"?"!":st==="Vencida"?"✗":"~";return <span style={bdg(MANT_SC[st]||"#475467",MANT_SB[st]||"#f9fafb")}>{dot} {st}</span>;}
+function IR({l,v}){return <div style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid #F9FAFB",fontSize:12}}><span style={{color:"#475467"}}>{l}</span><span style={{fontWeight:600}}>{v==null?"---":String(v)}</span></div>;}
+function Empty({msg,icono="🗂️",accion,onAccion}){return <div style={{textAlign:"center",padding:"36px 20px",color:"#475467",fontSize:14}}><div style={{fontSize:30,marginBottom:6,opacity:.8}}>{icono}</div><div>{msg}</div>{accion&&onAccion&&<button type="button" onClick={onAccion} style={{marginTop:12,minHeight:40,padding:"0 16px",borderRadius:10,border:"1px solid #D0D5DD",background:"#fff",color:"#344054",fontWeight:600,fontSize:14,cursor:"pointer"}}>{accion}</button>}</div>;}
 function Kpi({value,label,color,mob,onClick}){return <div onClick={onClick} title={onClick?"Ver detalle":undefined} style={{...kpi,cursor:onClick?"pointer":"default",display:"flex",flexDirection:"column",gap:6}}><div style={{display:"flex",alignItems:"center",gap:7,fontSize:13,fontWeight:500,color:"#475467"}}><span style={{width:8,height:8,borderRadius:99,background:color,flexShrink:0}}/>{label}</div><div style={{fontSize:mob?22:30,fontWeight:700,letterSpacing:"-.02em",color:"#101828",lineHeight:1.1}}>{value}</div></div>;}
 function Grid({cols,mob,children}){return <div style={{display:"grid",gridTemplateColumns:"repeat("+(mob?2:cols)+",minmax(0,1fr))",gap:mob?10:14,marginBottom:18}}>{children}</div>;}
 function Tabs({tabs,active,onChange,accent}){
@@ -377,14 +380,14 @@ function Tabs({tabs,active,onChange,accent}){
   return (
     <div style={{display:"flex",gap:4,borderBottom:"1px solid #E4E7EC",marginBottom:16,overflowX:"auto"}}>
       {tabs.map(t=>(
-        <button key={t.id} onClick={()=>onChange(t.id)} style={{...BG(false),borderRadius:0,padding:"8px 12px",whiteSpace:"nowrap",borderBottom:active===t.id?"2px solid "+ac:"2px solid transparent",marginBottom:-2,color:active===t.id?ac:"#64748b",fontWeight:active===t.id?700:400}}>
+        <button key={t.id} onClick={()=>onChange(t.id)} style={{...BG(false),borderRadius:0,padding:"8px 12px",whiteSpace:"nowrap",borderBottom:active===t.id?"2px solid "+ac:"2px solid transparent",marginBottom:-2,color:active===t.id?ac:"#475467",fontWeight:active===t.id?700:400}}>
           {t.label}
         </button>
       ))}
     </div>
   );
 }
-function Loader(){return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",flexDirection:"column",gap:16,background:"#f1f5f9"}}><div style={{width:40,height:40,border:"4px solid #e2e8f0",borderTop:"4px solid #3b82f6",borderRadius:"50%",animation:"spin 1s linear infinite"}}/><div style={{color:"#64748b",fontSize:14}}>Cargando...</div><style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></div>;}
+function Loader(){return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",flexDirection:"column",gap:16,background:"#F2F4F7"}}><div style={{width:40,height:40,border:"4px solid #E4E7EC",borderTop:"4px solid #3b82f6",borderRadius:"50%",animation:"spin 1s linear infinite"}}/><div style={{color:"#475467",fontSize:14}}>Cargando...</div><style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style></div>;}
 
 // ── Sidebar ────────────────────────────────────────────────────────────────
 const GRUPOS_NAV=["Operación","Edificio","Administración","Sistema"];
@@ -485,12 +488,12 @@ function LoginScreen({onLogin}){
   };
 
   if(!mode) return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#f1f5f9",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:400}}>
         <div style={{textAlign:"center",marginBottom:40}}>
-          <div style={{background:"#0f172a",borderRadius:16,width:64,height:64,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",fontSize:28}}>🏢</div>
-          <div style={{fontWeight:700,fontSize:24,color:"#0f172a"}}>CondoAdmin</div>
-          <div style={{color:"#64748b",fontSize:14,marginTop:4}}>Sistema de Gestión de Condominios</div>
+          <div style={{background:"#101828",borderRadius:16,width:64,height:64,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",fontSize:28}}>🏢</div>
+          <div style={{fontWeight:700,fontSize:24,color:"#101828"}}>CondoAdmin</div>
+          <div style={{color:"#475467",fontSize:14,marginTop:4}}>Sistema de Gestión de Condominios</div>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <button onClick={()=>setMode("residente")} style={{background:"linear-gradient(135deg,#3b82f6,#1d4ed8)",border:"none",borderRadius:14,padding:"22px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(59,130,246,.35)"}}>
@@ -498,10 +501,10 @@ function LoginScreen({onLogin}){
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Soy Residente</div><div style={{color:"#bfdbfe",fontSize:12,marginTop:2}}>Parking, incidencias, permisos y registro de copropietarios</div></div>
             <div style={{marginLeft:"auto",color:"#bfdbfe",fontSize:20}}>→</div>
           </button>
-          <button onClick={()=>setMode("personal")} style={{background:"linear-gradient(135deg,#0f172a,#1e3a5f)",border:"none",borderRadius:14,padding:"22px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(0,0,0,.25)"}}>
+          <button onClick={()=>setMode("personal")} style={{background:"linear-gradient(135deg,#101828,#1E3A5F)",border:"none",borderRadius:14,padding:"22px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(0,0,0,.25)"}}>
             <div style={{fontSize:36}}>🔑</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Acceso Personal</div><div style={{color:"#94a3b8",fontSize:12,marginTop:2}}>Administración, Conserjería, Comité</div></div>
-            <div style={{marginLeft:"auto",color:"#94a3b8",fontSize:20}}>→</div>
+            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Acceso Personal</div><div style={{color:"#667085",fontSize:12,marginTop:2}}>Administración, Conserjería, Comité</div></div>
+            <div style={{marginLeft:"auto",color:"#667085",fontSize:20}}>→</div>
           </button>
         </div>
         <div style={{textAlign:"center",marginTop:22}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"rgba(255,255,255,.7)",fontSize:12}}>🔒 Política de privacidad</a></div>
@@ -520,12 +523,12 @@ function LoginScreen({onLogin}){
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Parking</div><div style={{color:"#a7f3d0",fontSize:12,marginTop:2}}>Registra tus patentes y consulta tu estacionamiento</div></div>
             <div style={{marginLeft:"auto",color:"#a7f3d0",fontSize:20}}>→</div>
           </button>
-          <button onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})} style={{background:"linear-gradient(135deg,#dc2626,#991b1b)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(220,38,38,.4)"}}>
+          <button onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})} style={{background:"linear-gradient(135deg,#D92D20,#991b1b)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(220,38,38,.4)"}}>
             <div style={{fontSize:36}}>🚨</div>
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Reportar Incidencia</div><div style={{color:"#fca5a5",fontSize:12,marginTop:2}}>Ingresa y reporta tu solicitud</div></div>
             <div style={{marginLeft:"auto",color:"#fca5a5",fontSize:20}}>→</div>
           </button>
-          <button onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} style={{background:"linear-gradient(135deg,#1e3a5f,#2e5490)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(30,58,95,.4)"}}>
+          <button onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} style={{background:"linear-gradient(135deg,#1E3A5F,#2e5490)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(30,58,95,.4)"}}>
             <div style={{fontSize:36}}>📇</div>
             <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Registro de Copropietarios</div><div style={{color:"#bfdbfe",fontSize:12,marginTop:2}}>Datos de tu unidad y contacto de emergencia</div></div>
             <div style={{marginLeft:"auto",color:"#bfdbfe",fontSize:20}}>→</div>
@@ -546,12 +549,12 @@ function LoginScreen({onLogin}){
   );
 
   if(mode==="menu_personal"&&loggedUser) return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#101828",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:420}}>
         <div style={{textAlign:"center",marginBottom:32}}>
           <div style={{fontSize:40,marginBottom:8}}>👋</div>
           <div style={{fontWeight:700,fontSize:20,color:"#fff"}}>Hola, {loggedUser.nombre}</div>
-          <div style={{color:"#94a3b8",fontSize:13,marginTop:4}}>¿A qué módulo deseas acceder?</div>
+          <div style={{color:"#667085",fontSize:13,marginTop:4}}>¿A qué módulo deseas acceder?</div>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:12}}>
           <button onClick={()=>onLogin(loggedUser)} style={{background:"linear-gradient(135deg,#6366f1,#4f46e5)",border:"none",borderRadius:14,padding:"18px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,boxShadow:"0 4px 14px rgba(99,102,241,.4)"}}>
@@ -575,13 +578,13 @@ function LoginScreen({onLogin}){
   );
 
   return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#0f172a",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#101828",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
       <div style={{width:"100%",maxWidth:380}}>
-        <button onClick={()=>{setMode(null);setErr("");}} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"#94a3b8",borderRadius:8,padding:"6px 12px",fontSize:13,cursor:"pointer",marginBottom:24}}>← Volver</button>
+        <button onClick={()=>{setMode(null);setErr("");}} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"#667085",borderRadius:8,padding:"6px 12px",fontSize:13,cursor:"pointer",marginBottom:24}}>← Volver</button>
         <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:48,marginBottom:12}}>🔑</div><div style={{fontWeight:700,fontSize:22,color:"#fff"}}>Acceso Personal</div></div>
-        {err&&<div style={{background:"#fef2f2",border:"1px solid #fca5a5",color:"#dc2626",padding:"8px 12px",borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
-        <div style={{marginBottom:14}}><label style={{...lbl,color:"#94a3b8"}}>Correo</label><input style={{...inp,background:"#1e293b",border:"1px solid #334155",color:"#fff"}} type="email" value={email} onChange={ev=>setEmail(ev.target.value)} onKeyDown={ev=>ev.key==="Enter"&&doLogin()}/></div>
-        <div style={{marginBottom:8}}><label style={{...lbl,color:"#94a3b8"}}>Contraseña</label><input style={{...inp,background:"#1e293b",border:"1px solid #334155",color:"#fff"}} type="password" value={pass} onChange={ev=>setPass(ev.target.value)} onKeyDown={ev=>ev.key==="Enter"&&doLogin()}/></div>
+        {err&&<div style={{background:"#fef2f2",border:"1px solid #fca5a5",color:"#D92D20",padding:"8px 12px",borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+        <div style={{marginBottom:14}}><label style={{...lbl,color:"#667085"}}>Correo</label><input style={{...inp,background:"#101828",border:"1px solid #344054",color:"#fff"}} type="email" value={email} onChange={ev=>setEmail(ev.target.value)} onKeyDown={ev=>ev.key==="Enter"&&doLogin()}/></div>
+        <div style={{marginBottom:8}}><label style={{...lbl,color:"#667085"}}>Contraseña</label><input style={{...inp,background:"#101828",border:"1px solid #344054",color:"#fff"}} type="password" value={pass} onChange={ev=>setPass(ev.target.value)} onKeyDown={ev=>ev.key==="Enter"&&doLogin()}/></div>
         <div style={{textAlign:"right",marginBottom:20}}>
           <button onClick={async()=>{
             if(!email||!email.includes("@")){setErr("Ingrese su correo primero");return;}
@@ -836,7 +839,7 @@ export default function App(){
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"Inter,system-ui,sans-serif",background:"#F4F5F7",color:"#101828",overflow:"hidden"}}>
       {mob&&!usaServidor(session)&&!navOpen&&(
-        <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:45,background:"#fff",borderTop:"1px solid #e2e8f0",display:"flex",paddingBottom:"env(safe-area-inset-bottom)"}}>
+        <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:45,background:"#fff",borderTop:"1px solid #E4E7EC",display:"flex",paddingBottom:"env(safe-area-inset-bottom)"}}>
           {barra.map(b=>(
             <button key={b.id} onClick={()=>setView(b.id)} style={{flex:1,background:"none",border:"none",padding:"8px 0 6px",cursor:"pointer",color:(view===b.id||(view==="detail"&&b.id==="requests"))?"#1E3A5F":"#475467",fontWeight:(view===b.id)?700:500,minHeight:52,fontFamily:"inherit"}}>
               <div style={{fontSize:20}}>{b.icon}</div><div style={{fontSize:11}}>{b.label}</div></button>))}
@@ -908,12 +911,12 @@ function Pasos({status,mob}){
     <div style={{...card,padding:mob?"10px 8px":"12px 16px",display:"flex",alignItems:"flex-start"}}>
       {PASOS.map((p,i)=>{
         const hecho=i<idx||status==="Cerrada", actual=i===idx&&status!=="Cerrada";
-        const col=hecho?"#10b981":actual?"#3b82f6":"#cbd5e1";
+        const col=hecho?"#10b981":actual?"#3b82f6":"#D0D5DD";
         return(
           <div key={p} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",position:"relative",minWidth:0}}>
-            {i>0&&<div style={{position:"absolute",top:mob?9:11,right:"50%",width:"100%",height:2,background:i<=idx?"#10b981":"#e2e8f0"}}/>}
+            {i>0&&<div style={{position:"absolute",top:mob?9:11,right:"50%",width:"100%",height:2,background:i<=idx?"#10b981":"#E4E7EC"}}/>}
             <div style={{width:mob?20:24,height:mob?20:24,borderRadius:"50%",background:hecho||actual?col:"#fff",border:"2px solid "+col,color:"#fff",fontSize:mob?10:12,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1,boxShadow:actual?"0 0 0 4px #dbeafe":"none"}}>{hecho?"✓":actual?i+1:""}</div>
-            <div style={{fontSize:mob?9:11,marginTop:4,textAlign:"center",color:actual?"#1d4ed8":hecho?"#475569":"#94a3b8",fontWeight:actual?700:400,lineHeight:1.2}}>{PASO_LBL[p]}</div>
+            <div style={{fontSize:mob?9:11,marginTop:4,textAlign:"center",color:actual?"#1d4ed8":hecho?"#475467":"#667085",fontWeight:actual?700:400,lineHeight:1.2}}>{PASO_LBL[p]}</div>
           </div>
         );
       })}
@@ -927,12 +930,12 @@ function PasosSel({status,sel,onSel,mob}){
     <div style={{...card,padding:mob?"10px 6px":"12px 16px",display:"flex",alignItems:"flex-start",marginBottom:8}}>
       {PASOS.map((p,i)=>{
         const hecho=i<idx||status==="Cerrada", actual=i===idx&&status!=="Cerrada", elegido=p===sel;
-        const col=hecho?"#10b981":actual?"#3b82f6":"#cbd5e1";
+        const col=hecho?"#10b981":actual?"#3b82f6":"#D0D5DD";
         return(
-          <button key={p} type="button" onClick={()=>onSel(p)} title={"Ver etapa "+PASO_LBL[p]} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",position:"relative",minWidth:0,background:"none",border:"none",padding:"2px 0 4px",cursor:"pointer",borderBottom:"3px solid "+(elegido?"#1e293b":"transparent")}}>
-            {i>0&&<div style={{position:"absolute",top:mob?11:13,right:"50%",width:"100%",height:2,background:i<=idx?"#10b981":"#e2e8f0"}}/>}
-            <div style={{width:mob?20:24,height:mob?20:24,borderRadius:"50%",background:hecho||actual?col:"#fff",border:"2px solid "+col,color:"#fff",fontSize:mob?10:12,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1,boxShadow:elegido?"0 0 0 4px #e2e8f0":actual?"0 0 0 4px #dbeafe":"none"}}>{hecho?"✓":actual?i+1:""}</div>
-            <div style={{fontSize:mob?9:11,marginTop:4,textAlign:"center",color:elegido?"#0f172a":actual?"#1d4ed8":hecho?"#475569":"#94a3b8",fontWeight:elegido||actual?700:400,lineHeight:1.2}}>{PASO_LBL[p]}</div>
+          <button key={p} type="button" onClick={()=>onSel(p)} title={"Ver etapa "+PASO_LBL[p]} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",position:"relative",minWidth:0,background:"none",border:"none",padding:"2px 0 4px",cursor:"pointer",borderBottom:"3px solid "+(elegido?"#101828":"transparent")}}>
+            {i>0&&<div style={{position:"absolute",top:mob?11:13,right:"50%",width:"100%",height:2,background:i<=idx?"#10b981":"#E4E7EC"}}/>}
+            <div style={{width:mob?20:24,height:mob?20:24,borderRadius:"50%",background:hecho||actual?col:"#fff",border:"2px solid "+col,color:"#fff",fontSize:mob?10:12,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1,boxShadow:elegido?"0 0 0 4px #E4E7EC":actual?"0 0 0 4px #dbeafe":"none"}}>{hecho?"✓":actual?i+1:""}</div>
+            <div style={{fontSize:mob?9:11,marginTop:4,textAlign:"center",color:elegido?"#101828":actual?"#1d4ed8":hecho?"#475467":"#667085",fontWeight:elegido||actual?700:400,lineHeight:1.2}}>{PASO_LBL[p]}</div>
           </button>
         );
       })}
@@ -1008,25 +1011,25 @@ function MisDatos({session,acc,mob,showToast}){
   return(
     <div style={{...card,marginTop:14}}>
       <div onClick={abrir} style={{display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer"}}>
-        <div><div style={{fontWeight:700,fontSize:14}}>🔒 Mis datos personales</div><div style={{fontSize:12,color:"#64748b"}}>Ver, descargar, corregir o pedir que eliminemos tus datos</div></div>
-        <span style={{color:"#94a3b8"}}>{abierto?"▲":"▼"}</span>
+        <div><div style={{fontWeight:700,fontSize:14}}>🔒 Mis datos personales</div><div style={{fontSize:12,color:"#475467"}}>Ver, descargar, corregir o pedir que eliminemos tus datos</div></div>
+        <span style={{color:"#667085"}}>{abierto?"▲":"▼"}</span>
       </div>
       {abierto&&(
         <div style={{marginTop:12}}>
           {ok&&<div style={alrt("success")}>{ok}</div>}
           {err&&<div style={alrt("error")}>{err}</div>}
-          {cargando&&<div style={{fontSize:13,color:"#64748b"}}>Cargando...</div>}
+          {cargando&&<div style={{fontSize:13,color:"#475467"}}>Cargando...</div>}
           {datos&&(
             <div>
               <div style={{fontWeight:600,fontSize:13,marginBottom:6}}>Registro de copropietarios</div>
-              {datos.registros.length===0?<div style={{fontSize:12,color:"#94a3b8",marginBottom:10}}>No encontramos un registro con {datos.email}.</div>:datos.registros.map((reg,i)=>(
-                <div key={i} style={{border:"1px solid #e2e8f0",borderRadius:8,padding:"6px 10px",marginBottom:10}}>{filasDe(reg).map(([l,v],j)=><IR key={j} l={l} v={v}/>)}</div>
+              {datos.registros.length===0?<div style={{fontSize:12,color:"#667085",marginBottom:10}}>No encontramos un registro con {datos.email}.</div>:datos.registros.map((reg,i)=>(
+                <div key={i} style={{border:"1px solid #E4E7EC",borderRadius:8,padding:"6px 10px",marginBottom:10}}>{filasDe(reg).map(([l,v],j)=><IR key={j} l={l} v={v}/>)}</div>
               ))}
               <div style={{fontWeight:600,fontSize:13,margin:"6px 0"}}>Solicitudes ingresadas: {datos.solicitudes.length}</div>
               {datos.derechos.length>0&&(
                 <div style={{marginTop:8}}>
                   <div style={{fontWeight:600,fontSize:13,marginBottom:4}}>Mis solicitudes sobre datos personales</div>
-                  {datos.derechos.map((d,i)=><div key={i} style={{fontSize:12,padding:"4px 0",borderBottom:"1px solid #f1f5f9"}}><b>{d.tipo}</b> · {fmtD(d.fecha)} · <span style={{color:d.estado==="Respondida"?"#16a34a":"#d97706"}}>{d.estado}</span>{d.respuesta&&<div style={{color:"#475569"}}>{d.respuesta}</div>}</div>)}
+                  {datos.derechos.map((d,i)=><div key={i} style={{fontSize:12,padding:"4px 0",borderBottom:"1px solid #F2F4F7"}}><b>{d.tipo}</b> · {fmtD(d.fecha)} · <span style={{color:d.estado==="Respondida"?"#16a34a":"#d97706"}}>{d.estado}</span>{d.respuesta&&<div style={{color:"#475467"}}>{d.respuesta}</div>}</div>)}
                 </div>
               )}
               <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}>
@@ -1036,18 +1039,18 @@ function MisDatos({session,acc,mob,showToast}){
               {!tipo?(
                 <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{TIPOS_DER.map(t=><button key={t.id} style={BG(true)} onClick={()=>{setTipo(t);setOk("");setErr("");}}>{t.label}</button>)}</div>
               ):(
-                <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:8,padding:10}}>
+                <div style={{background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:10}}>
                   <div style={{fontWeight:600,fontSize:13}}>{tipo.label}</div>
-                  <div style={{fontSize:12,color:"#64748b",margin:"2px 0 6px"}}>{tipo.ayuda}</div>
+                  <div style={{fontSize:12,color:"#475467",margin:"2px 0 6px"}}>{tipo.ayuda}</div>
                   <textarea style={{...inp,height:80,fontFamily:"inherit",fontSize:mob?16:13}} value={detalle} onChange={ev=>setDetalle(ev.target.value)}/>
                   <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:8}}>
                     <button style={BS(true)} onClick={()=>{setTipo(null);setDetalle("");}} disabled={enviando}>Cancelar</button>
                     <button style={{...BP(true),opacity:enviando?.7:1}} onClick={enviar} disabled={enviando}>{enviando?"Enviando...":"Enviar solicitud"}</button>
                   </div>
-                  <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>Respondemos dentro de 30 días corridos. Es gratuito.</div>
+                  <div style={{fontSize:11,color:"#667085",marginTop:6}}>Respondemos dentro de 30 días corridos. Es gratuito.</div>
                 </div>
               )}
-              <div style={{fontSize:11,color:"#94a3b8",marginTop:10}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Política de privacidad</a></div>
+              <div style={{fontSize:11,color:"#667085",marginTop:10}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Política de privacidad</a></div>
             </div>
           )}
         </div>
@@ -1085,10 +1088,10 @@ function DerechosAdmin({showToast}){
         return(
           <div key={d.id} style={{...card,padding:12,marginBottom:8,borderLeft:"4px solid "+(abierta?(dias<0?"#ef4444":dias<=7?"#f59e0b":"#3b82f6"):"#10b981")}}>
             <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-              <div style={{minWidth:0}}><div style={{fontWeight:700,fontSize:13}}>{d.tipoTxt}</div><div style={{fontSize:11,color:"#64748b"}}>{d.id} · {d.email} · {fmtD(d.fecha)}</div></div>
-              <div style={{textAlign:"right"}}><span style={bdg(abierta?"#1d4ed8":"#16a34a",abierta?"#dbeafe":"#f0fdf4")}>{d.estado}</span>{abierta&&<div style={{fontSize:11,fontWeight:700,color:dias<0?"#dc2626":dias<=7?"#d97706":"#64748b",marginTop:3}}>{dias<0?"Plazo vencido hace "+Math.abs(dias)+" días":"Responder en "+dias+" días"}</div>}</div>
+              <div style={{minWidth:0}}><div style={{fontWeight:700,fontSize:13}}>{d.tipoTxt}</div><div style={{fontSize:11,color:"#475467"}}>{d.id} · {d.email} · {fmtD(d.fecha)}</div></div>
+              <div style={{textAlign:"right"}}><span style={bdg(abierta?"#1d4ed8":"#16a34a",abierta?"#dbeafe":"#f0fdf4")}>{d.estado}</span>{abierta&&<div style={{fontSize:11,fontWeight:700,color:dias<0?"#D92D20":dias<=7?"#d97706":"#475467",marginTop:3}}>{dias<0?"Plazo vencido hace "+Math.abs(dias)+" días":"Responder en "+dias+" días"}</div>}</div>
             </div>
-            <div style={{fontSize:13,color:"#334155",marginTop:6,whiteSpace:"pre-wrap"}}>{d.detalle}</div>
+            <div style={{fontSize:13,color:"#344054",marginTop:6,whiteSpace:"pre-wrap"}}>{d.detalle}</div>
             {d.respuesta&&<div style={{fontSize:12,color:"#16a34a",marginTop:6}}>Respuesta: {d.respuesta}</div>}
             {abierta&&(sel&&sel.id===d.id?(
               <div style={{marginTop:8}}>
@@ -1104,7 +1107,7 @@ function DerechosAdmin({showToast}){
           </div>
         );
       })}
-      {pend.length>0&&<div style={{fontSize:11,color:"#94a3b8"}}>{pend.length} pendiente{pend.length>1?"s":""}</div>}
+      {pend.length>0&&<div style={{fontSize:11,color:"#667085"}}>{pend.length} pendiente{pend.length>1?"s":""}</div>}
     </div>
   );
 }
@@ -1146,14 +1149,14 @@ function EvacuacionLista({towers,mob}){
             <tbody>{[...l].sort((a,b)=>prior(b)-prior(a)||String(a.depto).localeCompare(String(b.depto))).map((f,i)=>(
               <tr key={i} style={{background:prior(f)>0?"#fef2f2":""}}>
                 <td style={{...tdS,fontWeight:600}}>{f.depto}</td>
-                {cols.map(c=><td key={c[0]} style={{...tdS,textAlign:"center",fontWeight:f[c[0]]>0&&["discapacidad","movilidadReducida","electrodependientes"].includes(c[0])?700:400,color:f[c[0]]>0&&["discapacidad","movilidadReducida","electrodependientes"].includes(c[0])?"#dc2626":undefined}}>{f[c[0]]==null?"—":f[c[0]]}</td>)}
-                <td style={{...tdS,fontSize:10,color:"#64748b"}}>{f.consentimientoSalud}</td>
+                {cols.map(c=><td key={c[0]} style={{...tdS,textAlign:"center",fontWeight:f[c[0]]>0&&["discapacidad","movilidadReducida","electrodependientes"].includes(c[0])?700:400,color:f[c[0]]>0&&["discapacidad","movilidadReducida","electrodependientes"].includes(c[0])?"#D92D20":undefined}}>{f[c[0]]==null?"—":f[c[0]]}</td>)}
+                <td style={{...tdS,fontSize:12,color:"#475467"}}>{f.consentimientoSalud}</td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       ))}
-      <div style={{fontSize:11,color:"#94a3b8"}}>"—" = la unidad no autorizó el uso de datos de salud. "Sin registro" = registro anterior a la autorización separada.</div>
+      <div style={{fontSize:11,color:"#667085"}}>"—" = la unidad no autorizó el uso de datos de salud. "Sin registro" = registro anterior a la autorización separada.</div>
     </div>
   );
 }
@@ -1225,7 +1228,7 @@ function EmergenciaView({role,showToast,mob,towers}){
   const dSim=ultSim?diasDesde(ultSim.fecha):null;
   const linkPublico=SITE_URL+"/api/plan-emergencia";
   const txtArea=(k,h,ph)=><textarea style={{...inp,height:h,resize:"vertical",fontFamily:"inherit"}} value={f[k]||""} onChange={ev=>{const v=ev.target.value;setF(p=>({...p,[k]:v}));}} placeholder={ph}/>;
-  const bloque=(t,v)=>v?<div style={{marginBottom:12}}><div style={{fontWeight:700,fontSize:13,marginBottom:4}}>{t}</div><div style={{fontSize:13,color:"#334155",whiteSpace:"pre-wrap",lineHeight:1.55}}>{v}</div></div>:null;
+  const bloque=(t,v)=>v?<div style={{marginBottom:12}}><div style={{fontWeight:700,fontSize:13,marginBottom:4}}>{t}</div><div style={{fontSize:13,color:"#344054",whiteSpace:"pre-wrap",lineHeight:1.55}}>{v}</div></div>:null;
 
   return(
     <div>
@@ -1243,7 +1246,7 @@ function EmergenciaView({role,showToast,mob,towers}){
       {tab==="plan"&&!edit&&(
         <div style={card}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8,flexWrap:"wrap",marginBottom:10}}>
-            <div style={{fontSize:12,color:"#64748b"}}>Esto es lo que ven los residentes en «Plan de emergencia». No incluye datos personales.<br/><a href={linkPublico} target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Ver como residente ↗</a></div>
+            <div style={{fontSize:12,color:"#475467"}}>Esto es lo que ven los residentes en «Plan de emergencia». No incluye datos personales.<br/><a href={linkPublico} target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Ver como residente ↗</a></div>
             {esAdm&&<button style={BP(true)} onClick={()=>{setF(plan||PLAN_DEF);setEdit(true);}}>{plan?"✏️ Editar plan":"+ Crear plan"}</button>}
           </div>
           {!plan?<Empty msg={esAdm?"Todavía no hay plan publicado. Créalo con el botón de arriba.":"La administración aún no publica el plan."}/>:(
@@ -1255,8 +1258,8 @@ function EmergenciaView({role,showToast,mob,towers}){
               {bloque("🌎 En caso de sismo",plan.sismo)}
               {bloque("🔥 En caso de incendio",plan.incendio)}
               {bloque("ℹ️ Otras indicaciones",plan.otros)}
-              {plan.planoUrl&&<div><div style={{fontWeight:700,fontSize:13,marginBottom:6}}>🗺️ Plano de evacuación</div><a href={plan.planoUrl} target="_blank" rel="noreferrer"><img src={plan.planoUrl} alt="Plano de evacuación" style={{maxWidth:"100%",borderRadius:8,border:"1px solid #e2e8f0"}}/></a></div>}
-              {plan.revisadoPor&&<div style={{fontSize:11,color:"#94a3b8",marginTop:10}}>Revisado por: {plan.revisadoPor}</div>}
+              {plan.planoUrl&&<div><div style={{fontWeight:700,fontSize:13,marginBottom:6}}>🗺️ Plano de evacuación</div><a href={plan.planoUrl} target="_blank" rel="noreferrer"><img src={plan.planoUrl} alt="Plano de evacuación" style={{maxWidth:"100%",borderRadius:8,border:"1px solid #E4E7EC"}}/></a></div>}
+              {plan.revisadoPor&&<div style={{fontSize:11,color:"#667085",marginTop:10}}>Revisado por: {plan.revisadoPor}</div>}
             </div>
           )}
         </div>
@@ -1286,9 +1289,9 @@ function EmergenciaView({role,showToast,mob,towers}){
             <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
               <button style={BS(true)} onClick={()=>fileRef.current.click()}>{f.planoUrl?"Cambiar plano":"Subir plano"}</button>
               {f.planoUrl&&<button style={BG(true)} onClick={()=>setF(p=>({...p,planoUrl:""}))}>Quitar</button>}
-              <span style={{fontSize:11,color:"#94a3b8"}}>Si el plano está en PDF, guárdalo como imagen (captura) antes de subirlo.</span>
+              <span style={{fontSize:11,color:"#667085"}}>Si el plano está en PDF, guárdalo como imagen (captura) antes de subirlo.</span>
             </div>
-            {f.planoUrl&&<img src={f.planoUrl} alt="Plano" style={{maxWidth:"100%",maxHeight:260,marginTop:8,borderRadius:8,border:"1px solid #e2e8f0"}}/>}
+            {f.planoUrl&&<img src={f.planoUrl} alt="Plano" style={{maxWidth:"100%",maxHeight:260,marginTop:8,borderRadius:8,border:"1px solid #E4E7EC"}}/>}
           </div>
           <div style={fg}><label style={lbl}>Revisado por (prevencionista / comité)</label><input style={inp} value={f.revisadoPor||""} onChange={ev=>{const v=ev.target.value;setF(p=>({...p,revisadoPor:v}));}} placeholder="Ej: Ing. en prevención Juan Pérez · Comité 2026"/></div>
           <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
@@ -1321,7 +1324,7 @@ function EmergenciaView({role,showToast,mob,towers}){
           {sims.length===0?<div style={card}><Empty msg="No hay simulacros registrados. La ley exige al menos uno al año."/></div>:[...sims].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha)).map(x=>(
             <div key={x.id} style={{...card,padding:12,marginBottom:8}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-                <div><div style={{fontWeight:700,fontSize:13}}>{x.tipo} · {fmtD(x.fecha)}</div><div style={{fontSize:12,color:"#64748b"}}>Torres: {x.torres||"Todas"}{x.participantes?" · "+x.participantes+" participantes":""}{x.tiempoMin?" · evacuación en "+x.tiempoMin+" min":""}</div>{x.observaciones&&<div style={{fontSize:12,color:"#334155",marginTop:4,whiteSpace:"pre-wrap"}}>{x.observaciones}</div>}</div>
+                <div><div style={{fontWeight:700,fontSize:13}}>{x.tipo} · {fmtD(x.fecha)}</div><div style={{fontSize:12,color:"#475467"}}>Torres: {x.torres||"Todas"}{x.participantes?" · "+x.participantes+" participantes":""}{x.tiempoMin?" · evacuación en "+x.tiempoMin+" min":""}</div>{x.observaciones&&<div style={{fontSize:12,color:"#344054",marginTop:4,whiteSpace:"pre-wrap"}}>{x.observaciones}</div>}</div>
                 <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                   <span style={x.informadoSEC?bdg("#16a34a","#f0fdf4"):bdg("#d97706","#fffbeb")}>{x.informadoSEC?"✓ Informado":"Falta informar"}</span>
                   {esAdm&&<div style={{display:"flex",gap:4}}><button style={BS(true)} onClick={()=>setNsim(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(await confirmar("¿Eliminar este simulacro?"))await guardarSims(sims.filter(y=>y.id!==x.id));}}>🗑</button></div>}
@@ -1352,8 +1355,8 @@ function EmergenciaView({role,showToast,mob,towers}){
           )}
           {brig.length===0?<div style={card}><Empty msg="No hay brigadistas registrados."/></div>:(
             <div style={card}>{[...brig].sort((a,b)=>(a.torre||"").localeCompare(b.torre||"")||a.funcion.localeCompare(b.funcion)).map(x=>(
-              <div key={x.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"8px 0",borderBottom:"1px solid #f1f5f9",flexWrap:"wrap"}}>
-                <div><div style={{fontWeight:600,fontSize:13}}>{x.nombre}</div><div style={{fontSize:11,color:"#64748b"}}>{x.funcion}{x.torre?" · Torre "+x.torre:" · General"}</div></div>
+              <div key={x.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"8px 0",borderBottom:"1px solid #F2F4F7",flexWrap:"wrap"}}>
+                <div><div style={{fontWeight:600,fontSize:13}}>{x.nombre}</div><div style={{fontSize:11,color:"#475467"}}>{x.funcion}{x.torre?" · Torre "+x.torre:" · General"}</div></div>
                 <div style={{display:"flex",gap:6,alignItems:"center"}}>
                   {x.telefono&&<a href={"tel:"+x.telefono} style={{fontSize:12,color:"#3b82f6",textDecoration:"none"}}>📞 {x.telefono}</a>}
                   {esAdm&&<><button style={BS(true)} onClick={()=>setNbrig(x)}>Editar</button><button style={BD(true)} onClick={async()=>{if(await confirmar("¿Quitar a "+x.nombre+"?"))await guardarBrig(brig.filter(y=>y.id!==x.id));}}>🗑</button></>}
@@ -1407,7 +1410,7 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
       <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid "+borde,flexWrap:"wrap",gap:8}}>
         <div style={{cursor:req?"pointer":"default",minWidth:0,flex:1}} onClick={()=>req&&onOpen(req)} title={req?"Abrir solicitud "+req.code:""}>
           <div style={{fontSize:12,fontWeight:600}}>{t.title}</div>
-          <div style={{fontSize:11,color:"#64748b"}}>{req?<span style={{color:"#3b82f6",fontWeight:600}}>{req.code}</span>:"—"} · 👤 {t.responsible||"Sin responsable"} · 📅 {fmtD(t.dueDate)}</div>
+          <div style={{fontSize:11,color:"#475467"}}>{req?<span style={{color:"#3b82f6",fontWeight:600}}>{req.code}</span>:"—"} · 👤 {t.responsible||"Sin responsable"} · 📅 {fmtD(t.dueDate)}</div>
         </div>
         <div style={{display:"flex",gap:6,alignItems:"center"}}>
           {badge}
@@ -1421,8 +1424,8 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
     <div>
       {emerg.map(em=>(
         <div key={em.id} style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",cursor:"pointer",display:"flex",alignItems:"center",gap:10}} onClick={()=>onOpen(em)}>
-          <span style={{fontWeight:700,color:"#dc2626"}}>⚠</span>
-          <div style={{flex:1}}><strong style={{color:"#dc2626"}}>EMERGENCIA: {em.code}</strong><div style={{fontSize:12,color:"#ef4444"}}>{em.category} · abierta hace {diasAbierta(em)} día(s)</div></div>
+          <span style={{fontWeight:700,color:"#D92D20"}}>⚠</span>
+          <div style={{flex:1}}><strong style={{color:"#D92D20"}}>EMERGENCIA: {em.code}</strong><div style={{fontSize:12,color:"#ef4444"}}>{em.category} · abierta hace {diasAbierta(em)} día(s)</div></div>
         </div>
       ))}
       {(mv>0||mp>0)&&<div style={{...card,background:"#fffbeb",border:"1px solid #fde68a",display:"flex",alignItems:"center",gap:10}}><span style={{fontWeight:700,color:"#92400e"}}>!</span><strong style={{color:"#92400e"}}>Mantenciones: {mv>0?mv+" vencida(s)":""}{mv>0&&mp>0?" / ":""}{mp>0?mp+" por vencer":""}</strong></div>}
@@ -1442,11 +1445,11 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
         const venc=urg.filter(r=>diasLegal(r)<0).length;
         return(
           <div style={{...card,background:venc?"#fef2f2":"#fffbeb",border:"1px solid "+(venc?"#fca5a5":"#fde68a"),marginBottom:12}}>
-            <div style={{fontWeight:700,color:venc?"#dc2626":"#92400e",fontSize:13,marginBottom:2}}>⚖️ Solicitudes por responder — plazo legal de 20 días ({urg.length})</div>
-            <div style={{fontSize:11,color:"#64748b",marginBottom:8}}>Ley 21.442, art. 18. Se dan por respondidas al asignarlas, ponerlas en proceso, cerrarlas o rechazarlas.</div>
+            <div style={{fontWeight:700,color:venc?"#D92D20":"#92400e",fontSize:13,marginBottom:2}}>⚖️ Solicitudes por responder — plazo legal de 20 días ({urg.length})</div>
+            <div style={{fontSize:11,color:"#475467",marginBottom:8}}>Ley 21.442, art. 18. Se dan por respondidas al asignarlas, ponerlas en proceso, cerrarlas o rechazarlas.</div>
             {urg.slice(0,8).map(r=>(
               <div key={r.id} onClick={()=>onOpen(r)} style={{display:"flex",justifyContent:"space-between",gap:8,padding:"6px 0",borderBottom:"1px solid "+(venc?"#fecaca":"#fde68a"),cursor:"pointer",flexWrap:"wrap"}}>
-                <div style={{minWidth:0,flex:1}}><span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><span style={{fontSize:11,color:"#64748b",marginLeft:6}}>{r.category} · {r.requesterName}</span></div>
+                <div style={{minWidth:0,flex:1}}><span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><span style={{fontSize:11,color:"#475467",marginLeft:6}}>{r.category} · {r.requesterName}</span></div>
                 <span style={{fontSize:11,fontWeight:700,color:legalColor(r)}}>{legalTxt(r)}</span>
               </div>
             ))}
@@ -1462,8 +1465,8 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
           {noResueltas.map(r=>(
             <div key={r.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #fed7aa",flexWrap:"wrap"}}>
               <div style={{cursor:"pointer",minWidth:0,flex:1}} onClick={()=>onOpen(r)}>
-                <span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><span style={{fontSize:11,color:"#64748b",marginLeft:6}}>{r.category} · {r.requesterName}</span>
-                {r.closeNote&&<div style={{fontSize:11,color:"#94a3b8"}}>Cierre: {r.closeNote}</div>}
+                <span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><span style={{fontSize:11,color:"#475467",marginLeft:6}}>{r.category} · {r.requesterName}</span>
+                {r.closeNote&&<div style={{fontSize:11,color:"#667085"}}>Cierre: {r.closeNote}</div>}
               </div>
               {puedeCerrar&&<button style={BW(true)} onClick={()=>reabrir(r)}>↺ Reabrir</button>}
             </div>
@@ -1474,7 +1477,7 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
       {/* Órdenes vencidas sin informe */}
       {tareasVencidas.length>0&&(
         <div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",marginBottom:12}}>
-          <div style={{fontWeight:700,color:"#dc2626",fontSize:13,marginBottom:8}}>⚠ Órdenes vencidas sin informe ({tareasVencidas.length})</div>
+          <div style={{fontWeight:700,color:"#D92D20",fontSize:13,marginBottom:8}}>⚠ Órdenes vencidas sin informe ({tareasVencidas.length})</div>
           {listaVenc.map(t=>filaOrden(t,"#fca5a5",<span style={bdg("#ef4444","#fff")}>{Math.abs(diffDue(t))} día(s) vencida</span>))}
           {tareasVencidas.length>5&&<button style={{...BS(true),marginTop:8,fontSize:11}} onClick={()=>setVerVenc(v=>!v)}>{verVenc?"Ver menos":"Ver las "+tareasVencidas.length}</button>}
         </div>
@@ -1495,17 +1498,17 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
             <div style={{fontWeight:700,fontSize:13}}>📋 Solicitudes abiertas ({abiertas.length})</div>
             {can(role,"create")&&<button style={BP(true)} onClick={onNew}>+ Nueva</button>}
           </div>
-          <div style={{fontSize:11,color:"#94a3b8",marginBottom:8}}>Ordenadas por prioridad y antigüedad. Los gráficos y tendencias están en Reportes.</div>
+          <div style={{fontSize:11,color:"#667085",marginBottom:8}}>Ordenadas por prioridad y antigüedad. Los gráficos y tendencias están en Reportes.</div>
           {abiertas.length===0?<Empty msg="No hay solicitudes abiertas 🎉"/>:listaAb.map(r=>{
             const da=diasAbierta(r);
             const sinAs=!r.assignedTo||r.assignedTo==="Sin asignar";
             return(
-              <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid #f1f5f9"}}>
+              <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid #F2F4F7"}}>
                 <div style={{display:"flex",justifyContent:"space-between",gap:8,cursor:"pointer"}} onClick={()=>onOpen(r)}>
                   <div style={{minWidth:0}}>
                     <span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span>
-                    <span style={{fontSize:11,color:"#64748b",marginLeft:6}}>{r.category}</span>
-                    <div style={{fontSize:11,color:sinAs?"#d97706":"#94a3b8",fontWeight:sinAs?600:400}}>👤 {sinAs?"Sin asignar":r.assignedTo} · <span style={{color:da>30?"#ef4444":da>7?"#d97706":"#94a3b8",fontWeight:da>7?600:400}}>{da===0?"hoy":"hace "+da+" día"+(da===1?"":"s")}</span>{fueraPlazo(r)&&<span style={{...bdg("#c2410c","#fff7ed"),marginLeft:6}}>Fuera de plazo ({slaTxt(r.priority)})</span>}</div>
+                    <span style={{fontSize:11,color:"#475467",marginLeft:6}}>{r.category}</span>
+                    <div style={{fontSize:11,color:sinAs?"#d97706":"#667085",fontWeight:sinAs?600:400}}>👤 {sinAs?"Sin asignar":r.assignedTo} · <span style={{color:da>30?"#ef4444":da>7?"#d97706":"#667085",fontWeight:da>7?600:400}}>{da===0?"hoy":"hace "+da+" día"+(da===1?"":"s")}</span>{fueraPlazo(r)&&<span style={{...bdg("#c2410c","#fff7ed"),marginLeft:6}}>Fuera de plazo ({slaTxt(r.priority)})</span>}</div>
                   </div>
                   <div style={{display:"flex",flexDirection:"column",gap:3,alignItems:"flex-end",flexShrink:0}}>
                     <PBadge p={r.priority}/><SBadge s={r.status}/>
@@ -1538,8 +1541,8 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
               {can(role,"create")&&<button style={BP(true)} onClick={onNew}>+ Nueva</button>}
             </div>
             {recent.length===0?<Empty msg="Sin solicitudes"/>:recent.map(r=>(
-              <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid #f1f5f9",cursor:"pointer",display:"flex",justifyContent:"space-between"}} onClick={()=>onOpen(r)}>
-                <div><span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><div style={{fontSize:11,color:"#64748b"}}>{r.category}</div></div>
+              <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid #F2F4F7",cursor:"pointer",display:"flex",justifyContent:"space-between"}} onClick={()=>onOpen(r)}>
+                <div><span style={{fontWeight:600,color:"#3b82f6",fontSize:12}}>{r.code}</span><div style={{fontSize:11,color:"#475467"}}>{r.category}</div></div>
                 <div style={{display:"flex",flexDirection:"column",gap:3,alignItems:"flex-end"}}><PBadge p={r.priority}/><SBadge s={r.status}/></div>
               </div>
             ))}
@@ -1549,7 +1552,7 @@ function Dashboard({reqs,tasks,mant,role,onOpen,onNew,setReqs,showToast,mob,dele
             {byCat.length===0?<Empty msg="Sin datos"/>:byCat.map(x=>(
               <div key={x.c} style={{marginBottom:8}}>
                 <div style={{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:2}}><span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:120}}>{x.c}</span><span style={{fontWeight:600}}>{x.n}</span></div>
-                <div style={{height:5,background:"#f1f5f9",borderRadius:99}}><div style={{height:5,background:"#3b82f6",borderRadius:99,width:(x.n/Math.max(reqs.length,1)*100)+"%"}}/></div>
+                <div style={{height:5,background:"#F2F4F7",borderRadius:99}}><div style={{height:5,background:"#3b82f6",borderRadius:99,width:(x.n/Math.max(reqs.length,1)*100)+"%"}}/></div>
               </div>
             ))}
           </div>
@@ -1608,52 +1611,52 @@ function ReqList({reqs,role,onOpen,setReqs,deleteReq,showToast,addEmail,mob,towe
         {TABS.map(t=>{
           const n=base.filter(t.f).length, on=tabAct===t.id;
           const rojo=(t.id==="emergencias"&&n>0)||(t.id==="porresponder"&&base.some(r=>porResponder(r)&&diasLegal(r)<0)), amar=(t.id==="sinasignar"||t.id==="fueraplazo"||t.id==="porresponder")&&n>0;
-          const col=rojo?"#dc2626":amar?"#d97706":"#3b82f6";
-          return <button key={t.id} onClick={()=>cambiarTab(t.id)} style={{padding:mob?"8px 12px":"6px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(on?col:"#e2e8f0"),background:on?col:"#fff",color:on?"#fff":(rojo||amar?col:"#475569"),fontWeight:on||rojo||amar?600:400}}>{t.label} <span style={{opacity:.85}}>({n})</span></button>;
+          const col=rojo?"#D92D20":amar?"#d97706":"#3b82f6";
+          return <button key={t.id} onClick={()=>cambiarTab(t.id)} style={{padding:mob?"8px 12px":"6px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(on?col:"#E4E7EC"),background:on?col:"#fff",color:on?"#fff":(rojo||amar?col:"#475467"),fontWeight:on||rojo||amar?600:400}}>{t.label} <span style={{opacity:.85}}>({n})</span></button>;
         })}
       </div>
       <div style={{...card,padding:12,marginBottom:12}}>
         <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:8}}>
           <input style={{...inp,flex:"2 1 180px",minWidth:140}} placeholder="🔍 Buscar por código, nombre, depto o descripción..." value={fi.q} onChange={ev=>setFi(p=>({...p,q:ev.target.value}))}/>
           {[["status","Estado",STATUSES],["priority","Prioridad",PRIORITIES],["tower","Torre",actTowers]].map(([k,l,opts])=>(
-            <select key={k} style={{...sel,flex:"1 1 110px",color:fi[k]?"#1e293b":"#94a3b8"}} value={fi[k]} onChange={ev=>{const v=ev.target.value;setFi(p=>({...p,[k]:v}));if(k==="status"&&v)cambiarTab("todas");}}>
+            <select key={k} style={{...sel,flex:"1 1 110px",color:fi[k]?"#101828":"#667085"}} value={fi[k]} onChange={ev=>{const v=ev.target.value;setFi(p=>({...p,[k]:v}));if(k==="status"&&v)cambiarTab("todas");}}>
               <option value="">{l}: todos</option>
               {opts.map(o=><option key={o}>{o}</option>)}
             </select>
           ))}
-          <select style={{...sel,flex:"1 1 110px",color:fi.responsible?"#1e293b":"#94a3b8"}} value={fi.responsible} onChange={ev=>setFi(p=>({...p,responsible:ev.target.value}))}>
+          <select style={{...sel,flex:"1 1 110px",color:fi.responsible?"#101828":"#667085"}} value={fi.responsible} onChange={ev=>setFi(p=>({...p,responsible:ev.target.value}))}>
             <option value="">Responsable: todos</option>
             {respOptions.map(o=><option key={o}>{o}</option>)}
           </select>
           {provOptions.length>0&&(
-            <select style={{...sel,flex:"1 1 110px",color:fi.proveedor?"#1e293b":"#94a3b8"}} value={fi.proveedor} onChange={ev=>setFi(p=>({...p,proveedor:ev.target.value}))}>
+            <select style={{...sel,flex:"1 1 110px",color:fi.proveedor?"#101828":"#667085"}} value={fi.proveedor} onChange={ev=>setFi(p=>({...p,proveedor:ev.target.value}))}>
               <option value="">Proveedor: todos</option>
               {provOptions.map(o=><option key={o}>{o}</option>)}
             </select>
           )}
         </div>
         <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-          <span style={{fontSize:11,color:"#94a3b8"}}>Ordenar:</span>
+          <span style={{fontSize:11,color:"#667085"}}>Ordenar:</span>
           <button style={sort==="date"?BP(true):BS(true)} onClick={()=>setSort("date")}>Más recientes</button>
           <button style={sort==="priority"?BP(true):BS(true)} onClick={()=>setSort("priority")}>Más urgentes</button>
           {hayFiltros&&<button style={BG(true)} onClick={()=>setFi(FI0)}>✕ Limpiar filtros</button>}
-          <span style={{marginLeft:"auto",fontSize:11,color:"#64748b"}}>{visible.length} solicitud{visible.length===1?"":"es"}</span>
+          <span style={{marginLeft:"auto",fontSize:11,color:"#475467"}}>{visible.length} solicitud{visible.length===1?"":"es"}</span>
         </div>
       </div>
       {visible.length===0?(
         <div style={{...card,textAlign:"center",padding:"32px 16px"}}>
-          <div style={{fontSize:13,color:"#64748b",marginBottom:hayFiltros?10:0}}>{hayFiltros?"Ninguna solicitud coincide con la búsqueda o los filtros.":tabAct==="abiertas"?"No hay solicitudes abiertas 🎉":tabAct==="sinasignar"?"Todas las solicitudes abiertas tienen responsable ✓":tabAct==="emergencias"?"No hay emergencias activas ✓":tabAct==="porresponder"?"Todas las solicitudes tienen respuesta ✓":tabAct==="fueraplazo"?"Ninguna solicitud abierta está fuera de plazo ✓":"Sin solicitudes"}</div>
+          <div style={{fontSize:13,color:"#475467",marginBottom:hayFiltros?10:0}}>{hayFiltros?"Ninguna solicitud coincide con la búsqueda o los filtros.":tabAct==="abiertas"?"No hay solicitudes abiertas 🎉":tabAct==="sinasignar"?"Todas las solicitudes abiertas tienen responsable ✓":tabAct==="emergencias"?"No hay emergencias activas ✓":tabAct==="porresponder"?"Todas las solicitudes tienen respuesta ✓":tabAct==="fueraplazo"?"Ninguna solicitud abierta está fuera de plazo ✓":"Sin solicitudes"}</div>
           {hayFiltros&&<button style={BS(true)} onClick={()=>setFi(FI0)}>Limpiar filtros</button>}
         </div>
       ):mob?(
         <div>{visible.map(r=>(
-          <div key={r.id} style={{...card,padding:12,marginBottom:8,cursor:"pointer",borderLeft:"4px solid "+(PC[r.priority]||"#e2e8f0")}} onClick={()=>onOpen(r)}>
+          <div key={r.id} style={{...card,padding:12,marginBottom:8,cursor:"pointer",borderLeft:"4px solid "+(PC[r.priority]||"#E4E7EC")}} onClick={()=>onOpen(r)}>
             <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
               <div style={{minWidth:0}}>
-                <span style={{fontWeight:700,color:"#3b82f6",fontSize:13}}>{r.code}</span><span style={{fontSize:11,color:"#64748b",marginLeft:6}}>{r.category}</span>
-                {r.description&&<div style={{fontSize:12,color:"#334155",marginTop:2}}>{corta(r.description,70)}</div>}
-                <div style={{fontSize:11,color:"#94a3b8",marginTop:3}}>{r.requesterName||"—"}{r.unit?" · "+(r.tower&&r.tower!=="Comun"?r.tower+"/":"")+r.unit:""} · {antig(r)}</div>
-                <div style={{fontSize:11,color:sinAsig(r)&&esAbierta(r)?"#d97706":"#94a3b8",fontWeight:sinAsig(r)&&esAbierta(r)?600:400}}>👤 {sinAsig(r)?"Sin asignar":r.assignedTo}</div>
+                <span style={{fontWeight:700,color:"#3b82f6",fontSize:13}}>{r.code}</span><span style={{fontSize:11,color:"#475467",marginLeft:6}}>{r.category}</span>
+                {r.description&&<div style={{fontSize:12,color:"#344054",marginTop:2}}>{corta(r.description,70)}</div>}
+                <div style={{fontSize:11,color:"#667085",marginTop:3}}>{r.requesterName||"—"}{r.unit?" · "+(r.tower&&r.tower!=="Comun"?r.tower+"/":"")+r.unit:""} · {antig(r)}</div>
+                <div style={{fontSize:11,color:sinAsig(r)&&esAbierta(r)?"#d97706":"#667085",fontWeight:sinAsig(r)&&esAbierta(r)?600:400}}>👤 {sinAsig(r)?"Sin asignar":r.assignedTo}</div>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",flexShrink:0}}><PBadge p={r.priority}/><SBadge s={r.status}/>{fueraPlazo(r)&&<span style={bdg("#c2410c","#fff7ed")}>Fuera de plazo</span>}{porResponder(r)&&diasLegal(r)!==null&&diasLegal(r)<=5&&<span style={bdg(legalColor(r),"#fff")}>⚖️ {legalTxt(r)}</span>}{(r.status==="Cerrada"&&evalDe(r))&&<span style={bdg(evalDe(r).resuelto?"#16a34a":"#c2410c",evalDe(r).resuelto?"#f0fdf4":"#fff7ed")}>{evalDe(r).resuelto?"👍":"👎 No resuelta"}</span>}</div>
             </div>
@@ -1667,14 +1670,14 @@ function ReqList({reqs,role,onOpen,setReqs,deleteReq,showToast,addEmail,mob,towe
               <tr key={r.id} style={{background:r.priority==="Emergencia"&&esAbierta(r)?"#fef2f2":"",cursor:"pointer"}} onClick={()=>onOpen(r)} title="Abrir solicitud">
                 <td style={tdS}>{r.priority==="Emergencia"?"⚠":""}</td>
                 <td style={tdS}><span style={{fontWeight:600,color:"#3b82f6"}}>{r.code}</span></td>
-                <td style={tdS}><div>{r.requesterName}</div><div style={{fontSize:10,color:"#94a3b8"}}>{r.requesterEmail}</div></td>
-                <td style={{...tdS,maxWidth:240}}><div>{r.category}</div>{r.description&&<div style={{fontSize:10,color:"#94a3b8",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={r.description}>{corta(r.description,60)}</div>}</td>
+                <td style={tdS}><div>{r.requesterName}</div><div style={{fontSize:12,color:"#667085"}}>{r.requesterEmail}</div></td>
+                <td style={{...tdS,maxWidth:240}}><div>{r.category}</div>{r.description&&<div style={{fontSize:12,color:"#667085",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={r.description}>{corta(r.description,60)}</div>}</td>
                 <td style={tdS}>{r.tower}{r.unit?"/"+r.unit:""}</td>
                 <td style={tdS}><PBadge p={r.priority}/></td>
                 <td style={tdS}><SBadge s={r.status}/></td>
                 <td style={{...tdS,color:sinAsig(r)&&esAbierta(r)?"#d97706":undefined,fontWeight:sinAsig(r)&&esAbierta(r)?600:400}}>{r.assignedTo}</td>
                 <td style={tdS}>{r.proveedor||"—"}</td>
-                <td style={tdS}><div style={{fontSize:11,color:"#64748b"}}>{fmtD(r.createdAt)}</div>{esAbierta(r)&&<div style={{fontSize:10,color:diasAbierta(r)>30?"#ef4444":diasAbierta(r)>7?"#d97706":"#94a3b8"}}>{antig(r)}</div>}{fueraPlazo(r)&&<div style={{fontSize:10,color:"#c2410c",fontWeight:600}}>Fuera de plazo</div>}{porResponder(r)&&diasLegal(r)!==null&&diasLegal(r)<=5&&<div style={{fontSize:10,color:legalColor(r),fontWeight:700}}>⚖️ {legalTxt(r)}</div>}{(r.status==="Cerrada"&&evalDe(r))&&<div style={{fontSize:10,color:evalDe(r).resuelto?"#16a34a":"#c2410c",fontWeight:600}}>{evalDe(r).resuelto?"👍 Confirmada":"👎 No resuelta"}</div>}</td>
+                <td style={tdS}><div style={{fontSize:11,color:"#475467"}}>{fmtD(r.createdAt)}</div>{esAbierta(r)&&<div style={{fontSize:12,color:diasAbierta(r)>30?"#ef4444":diasAbierta(r)>7?"#d97706":"#667085"}}>{antig(r)}</div>}{fueraPlazo(r)&&<div style={{fontSize:12,color:"#c2410c",fontWeight:600}}>Fuera de plazo</div>}{porResponder(r)&&diasLegal(r)!==null&&diasLegal(r)<=5&&<div style={{fontSize:12,color:legalColor(r),fontWeight:700}}>⚖️ {legalTxt(r)}</div>}{(r.status==="Cerrada"&&evalDe(r))&&<div style={{fontSize:12,color:evalDe(r).resuelto?"#16a34a":"#c2410c",fontWeight:600}}>{evalDe(r).resuelto?"👍 Confirmada":"👎 No resuelta"}</div>}</td>
                 <td style={tdS} onClick={ev=>ev.stopPropagation()}>
                   <div style={{display:"flex",gap:4}}>
                     {can(role,"manageConfig")&&(
@@ -1806,18 +1809,18 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
                   {[["Proveedores",provs.filter(u=>u.rol==="Proveedor")],["Administradores",provs.filter(u=>u.rol!=="Proveedor")]].map(([g,l])=>l.length>0&&<optgroup key={g} label={g}>{l.map(u=><option key={u.nombre} value={u.nombre}>{u.nombre}</option>)}</optgroup>)}
                   {r.proveedor&&!provs.some(u=>u.nombre===r.proveedor)&&<option value={r.proveedor}>{r.proveedor} (no registrado)</option>}
                 </select>
-                {provs.length===0&&<div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>Crea proveedores en Configuración → Usuarios</div>}
+                {provs.length===0&&<div style={{fontSize:12,color:"#667085",marginTop:2}}>Crea proveedores en Configuración → Usuarios</div>}
               </div>
   );
   const tarjetaCierre=(
-        <div style={{...card,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:evalDe(r)?(evalDe(r).resuelto?"#f0fdf4":"#fff7ed"):"#fff",borderColor:evalDe(r)?(evalDe(r).resuelto?"#86efac":"#fdba74"):"#e2e8f0"}}>
+        <div style={{...card,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:evalDe(r)?(evalDe(r).resuelto?"#f0fdf4":"#fff7ed"):"#fff",borderColor:evalDe(r)?(evalDe(r).resuelto?"#86efac":"#fdba74"):"#E4E7EC"}}>
           <div style={{flex:1,minWidth:180,fontSize:13}}>
             {r.closeNote&&<div style={{marginBottom:4}}><strong>Cierre:</strong> {r.closeNote}</div>}
             {evalDe(r)
-              ? <div style={{fontWeight:600,color:evalDe(r).resuelto?"#16a34a":"#c2410c"}}>{evalDe(r).resuelto?"👍 El residente confirmó que quedó resuelto":"👎 El residente indicó que NO quedó resuelto"} <span style={{fontWeight:400,color:"#94a3b8",fontSize:11}}>· {fmtD(evalDe(r).date)}</span></div>
+              ? <div style={{fontWeight:600,color:evalDe(r).resuelto?"#16a34a":"#c2410c"}}>{evalDe(r).resuelto?"👍 El residente confirmó que quedó resuelto":"👎 El residente indicó que NO quedó resuelto"} <span style={{fontWeight:400,color:"#667085",fontSize:11}}>· {fmtD(evalDe(r).date)}</span></div>
               : role==="Residente"
                 ? <div style={{fontWeight:600}}>¿Quedó resuelto tu problema?</div>
-                : <div style={{color:"#94a3b8",fontSize:12}}>{!r.evalToken?"Cerrada antes de que existiera la confirmación del residente.":tieneCorreo(r)?"Esperando que el residente confirme si quedó resuelto.":"Sin correo de contacto: no se pidió confirmación al residente."}</div>}
+                : <div style={{color:"#667085",fontSize:12}}>{!r.evalToken?"Cerrada antes de que existiera la confirmación del residente.":tieneCorreo(r)?"Esperando que el residente confirme si quedó resuelto.":"Sin correo de contacto: no se pidió confirmación al residente."}</div>}
           </div>
           {role==="Residente"&&!(r.status==="Cerrada"&&evalDe(r))&&<><button style={BSu(false)} onClick={()=>evaluar(true)}>👍 Sí</button><button style={BW(false)} onClick={()=>evaluar(false)}>👎 No</button></>}
           {can(role,"closeCases")&&<button style={BS(true)} onClick={reabrir}>↺ Reabrir</button>}
@@ -1828,10 +1831,10 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
     return(
       <div style={{marginTop:10}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-          <div style={{fontWeight:600,fontSize:12,color:"#475569"}}>📎 {type==="inicial"?"Fotos del residente":type==="avance"?"Fotos de avance":"Fotos de cierre"} ({myAtt.length})</div>
+          <div style={{fontWeight:600,fontSize:12,color:"#475467"}}>📎 {type==="inicial"?"Fotos del residente":type==="avance"?"Fotos de avance":"Fotos de cierre"} ({myAtt.length})</div>
           {puedeAgregar&&<button style={BS(true)} onClick={()=>setShowEv(type)}>+ Agregar</button>}
         </div>
-        {myAtt.length===0?<div style={{color:"#94a3b8",fontSize:12}}>Sin imágenes.</div>:<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{myAtt.map((a,i)=>a.preview?<a key={a.id||i} href={a.preview} target="_blank" rel="noreferrer"><img src={a.preview} alt={a.name||""} style={thumb} onError={ev=>ev.target.style.display="none"}/></a>:<span key={a.id||i} style={{fontSize:11,color:"#94a3b8"}}>{a.name}</span>)}</div>}
+        {myAtt.length===0?<div style={{color:"#667085",fontSize:12}}>Sin imágenes.</div>:<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{myAtt.map((a,i)=>a.preview?<a key={a.id||i} href={a.preview} target="_blank" rel="noreferrer"><img src={a.preview} alt={a.name||""} style={thumb} onError={ev=>ev.target.style.display="none"}/></a>:<span key={a.id||i} style={{fontSize:11,color:"#667085"}}>{a.name}</span>)}</div>}
       </div>
     );
   };
@@ -1853,7 +1856,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
         <button style={BS(true)} onClick={onBack}>← Volver</button>
         <div style={{flex:1,minWidth:0}}>
           <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><span style={{fontWeight:700,fontSize:mob?16:20}}>{r.code}</span><PBadge p={r.priority}/><SBadge s={r.status}/></div>
-          <div style={{fontSize:11,color:"#64748b",marginTop:2}}>{r.category} - Torre {r.tower}/{r.unit}</div>
+          <div style={{fontSize:11,color:"#475467",marginTop:2}}>{r.category} - Torre {r.tower}/{r.unit}</div>
         </div>
       </div>
       {staff&&r.category==="Control remoto"&&(
@@ -1862,18 +1865,18 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
             <span style={{fontWeight:700,fontSize:13}}>🎛️ Solicitud de control remoto: {r.subcategory||"—"}</span>
             <button style={{...BP(true),marginLeft:"auto"}} onClick={()=>setLinkCtrl(v=>!v)}>{linkCtrl?"Cerrar":"✉ Enviar link de reposición / 2° control"}</button>
           </div>
-          <div style={{fontSize:12,color:"#475569",marginTop:4}}>Si solo necesita revisión (pila o programación), resuélvela aquí. Si hay que reponerlo o es un 2° control, envía el link: el residente firma la declaración, paga y la solicitud queda en Comprobantes y controles.</div>
+          <div style={{fontSize:12,color:"#475467",marginTop:4}}>Si solo necesita revisión (pila o programación), resuélvela aquí. Si hay que reponerlo o es un 2° control, envía el link: el residente firma la declaración, paga y la solicitud queda en Comprobantes y controles.</div>
           {linkCtrl&&<div style={{marginTop:10}}><EnviarLinkCtrl sols={[]} showToast={showToast} init={{tipo:r.subcategory==="Segundo control"?"segundo":"perdida",email:r.requesterEmail||"",nombre:r.requesterName||""}} alEnviar={()=>setLinkCtrl(false)}/></div>}
         </div>
       )}
       {/* Datos de contacto rápidos */}
       {staff&&(
-        <div style={{fontSize:12,color:"#475569",margin:"-4px 0 12px",display:"flex",gap:10,flexWrap:"wrap"}}>
+        <div style={{fontSize:12,color:"#475467",margin:"-4px 0 12px",display:"flex",gap:10,flexWrap:"wrap"}}>
           <span>👤 {r.requesterName||"—"}</span>
           {porResponder(r)&&<span style={{color:legalColor(r),fontWeight:700}} title="Ley 21.442, art. 18: responder dentro de 20 días corridos">⚖️ {legalTxt(r)}</span>}
           {r.requesterPhone&&<a href={"tel:"+r.requesterPhone} style={{color:"#3b82f6",textDecoration:"none"}}>📞 {r.requesterPhone}</a>}
           {r.requesterEmail&&<span>✉️ {r.requesterEmail}</span>}
-          <span style={{color:fueraPlazo(r)?"#c2410c":"#64748b",fontWeight:fueraPlazo(r)?600:400}}>⏱ {r.status==="Cerrada"?(enPlazo(r)===null?"—":enPlazo(r)?"Cerrada dentro de plazo":"Cerrada fuera de plazo"):r.status==="Rechazada"?"—":fueraPlazo(r)?"Plazo vencido hace "+atrasoTxt(r):"Plazo "+slaTxt(r.priority)+": vence "+fmt(venceSLA(r))}</span>
+          <span style={{color:fueraPlazo(r)?"#c2410c":"#475467",fontWeight:fueraPlazo(r)?600:400}}>⏱ {r.status==="Cerrada"?(enPlazo(r)===null?"—":enPlazo(r)?"Cerrada dentro de plazo":"Cerrada fuera de plazo"):r.status==="Rechazada"?"—":fueraPlazo(r)?"Plazo vencido hace "+atrasoTxt(r):"Plazo "+slaTxt(r.priority)+": vence "+fmt(venceSLA(r))}</span>
         </div>
       )}
 
@@ -1899,30 +1902,30 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
         const bloqueo=iSel>PASOS.indexOf("Asignada")&&sinResp&&estado==="pendiente"?"Primero asigna un responsable en la etapa «Asignada».":null;
         const avanzarDesdeActual=sig&&estado==="actual";
         return(
-          <div style={{...card,border:"2px solid "+(estado==="actual"?"#3b82f6":"#e2e8f0"),marginBottom:12}}>
+          <div style={{...card,border:"2px solid "+(estado==="actual"?"#3b82f6":"#E4E7EC"),marginBottom:12}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8,flexWrap:"wrap",marginBottom:4}}>
               <div style={{fontWeight:700,fontSize:15}}>{titulo}</div>
-              <span style={estado==="actual"?bdg("#1d4ed8","#dbeafe"):estado==="hecha"?bdg("#15803d","#dcfce7"):bdg("#64748b","#f1f5f9")}>{estado==="actual"?"Etapa actual":estado==="hecha"?"✓ Completada":"Pendiente"}</span>
+              <span style={estado==="actual"?bdg("#1d4ed8","#dbeafe"):estado==="hecha"?bdg("#15803d","#dcfce7"):bdg("#475467","#F2F4F7")}>{estado==="actual"?"Etapa actual":estado==="hecha"?"✓ Completada":"Pendiente"}</span>
             </div>
-            <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>{ayuda}</div>
+            <div style={{fontSize:12,color:"#475467",marginBottom:12}}>{ayuda}</div>
 
             {etapa==="Ingresada"&&(
               <div>
-                <div style={{fontSize:12,color:"#64748b"}}>{r.category}{r.subcategory?" / "+r.subcategory:""} · Torre {r.tower}{r.unit?" / "+r.unit:""}{r.accessPermission?" · ✓ autoriza ingreso al depto.":""}</div>
-                <p style={{fontSize:14,color:"#1e293b",lineHeight:1.6,margin:"8px 0 12px",whiteSpace:"pre-wrap"}}>{r.description||"Sin descripción."}</p>
+                <div style={{fontSize:12,color:"#475467"}}>{r.category}{r.subcategory?" / "+r.subcategory:""} · Torre {r.tower}{r.unit?" / "+r.unit:""}{r.accessPermission?" · ✓ autoriza ingreso al depto.":""}</div>
+                <p style={{fontSize:14,color:"#101828",lineHeight:1.6,margin:"8px 0 12px",whiteSpace:"pre-wrap"}}>{r.description||"Sin descripción."}</p>
                 {fotosBloque("inicial",false)}
               </div>
             )}
 
             {etapa==="Ingresada"&&(
-              <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"flex-end",marginTop:12,paddingTop:12,borderTop:"1px solid #f1f5f9"}}>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"flex-end",marginTop:12,paddingTop:12,borderTop:"1px solid #F2F4F7"}}>
                 <div><label style={lbl}>Tipo de problema</label><div style={{fontSize:13,fontWeight:600,padding:"6px 0"}}>{r.category}{r.subcategory?" / "+r.subcategory:""}</div></div>
                 {can(role,"assign")&&(
                   <div><label style={lbl}>Prioridad{r.prioAuto?" (automática)":""}</label>
                     <select style={{...sel,width:140}} value={r.priority} onChange={ev=>{const p=ev.target.value;if(p===r.priority)return;upd({priority:p,isUrgent:p==="Emergencia",prioAuto:false},{action:"Prioridad cambiada",from:null,to:null,note:r.priority+" → "+p});showToast("Prioridad: "+p);}}>{PRIORITIES.map(p=><option key={p}>{p}</option>)}</select>
                   </div>
                 )}
-                <div style={{fontSize:12,color:"#64748b",paddingBottom:8}}>Plazo de resolución: <strong>{slaTxt(r.priority)}</strong></div>
+                <div style={{fontSize:12,color:"#475467",paddingBottom:8}}>Plazo de resolución: <strong>{slaTxt(r.priority)}</strong></div>
                 {r.status!=="Cerrada"&&can(role,"changeStatus")&&(
                   rechazando?(
                     <div style={{flexBasis:"100%",display:"flex",gap:6,marginTop:4}}>
@@ -1950,7 +1953,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
             )}
             {etapa==="Asignada"&&ordenYComenzar&&can(role,"createTask")&&(
               <div style={{marginTop:12}}>
-                <div style={{fontSize:12,color:"#475569",marginBottom:6}}>Revisa la orden propuesta y presiona <b>+ Crear Orden</b>: la solicitud pasa a «En proceso» y se avisa al ejecutor.</div>
+                <div style={{fontSize:12,color:"#475467",marginBottom:6}}>Revisa la orden propuesta y presiona <b>+ Crear Orden</b>: la solicitud pasa a «En proceso» y se avisa al ejecutor.</div>
                 <TaskForm requestId={r.id} setTasks={setTasks} showToast={showToast} respAssign={respAssign} usuarios={usuarios} req={r} inline={false}
                   onClose={()=>setOrdenYComenzar(false)} onCreated={()=>{ setOrdenYComenzar(false); moverA("En proceso"); }}/>
               </div>
@@ -1984,11 +1987,11 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
             )}
 
             {etapa==="Cerrada"&&r.status==="Cerrada"&&tarjetaCierre}
-            {etapa==="Cerrada"&&r.status!=="Cerrada"&&!can(role,"closeCases")&&<div style={{fontSize:12,color:"#94a3b8"}}>Solo la administración puede cerrar solicitudes.</div>}
+            {etapa==="Cerrada"&&r.status!=="Cerrada"&&!can(role,"closeCases")&&<div style={{fontSize:12,color:"#667085"}}>Solo la administración puede cerrar solicitudes.</div>}
 
             {/* Botones de avance */}
             {r.status!=="Cerrada"&&can(role,"changeStatus")&&(
-              <div style={{display:"flex",gap:8,justifyContent:"flex-end",flexWrap:"wrap",marginTop:14,paddingTop:12,borderTop:"1px solid #f1f5f9",alignItems:"center"}}>
+              <div style={{display:"flex",gap:8,justifyContent:"flex-end",flexWrap:"wrap",marginTop:14,paddingTop:12,borderTop:"1px solid #F2F4F7",alignItems:"center"}}>
                 {bloqueo&&<span style={{fontSize:12,color:"#d97706",marginRight:"auto"}}>{bloqueo}</span>}
                 {estado==="hecha"&&<button style={BS(true)} onClick={()=>moverA(etapa)}>↩ Devolver la solicitud a esta etapa</button>}
                 {estado==="pendiente"&&etapa!=="Cerrada"&&<button style={BS(true)} disabled={!!bloqueo} onClick={()=>moverA(etapa)}>Mover la solicitud a esta etapa</button>}
@@ -1996,7 +1999,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
                 {avanzarDesdeActual&&(sig==="Cerrada"
                   ?(can(role,"closeCases")&&<button style={BSu(false)} onClick={()=>setShowCl(true)}>✓ Cerrar solicitud</button>)
                   :(etapa==="Asignada"&&sig==="En proceso"&&can(role,"createTask")
-                    ?<>{!ordenYComenzar&&<button onClick={()=>moverA(sig)} disabled={sinResp} style={{background:"none",border:"none",color:"#64748b",cursor:sinResp?"not-allowed":"pointer",fontSize:12,textDecoration:"underline"}} title="Para lo que se resuelve sin orden de trabajo">Avanzar sin orden</button>}
+                    ?<>{!ordenYComenzar&&<button onClick={()=>moverA(sig)} disabled={sinResp} style={{background:"none",border:"none",color:"#475467",cursor:sinResp?"not-allowed":"pointer",fontSize:12,textDecoration:"underline"}} title="Para lo que se resuelve sin orden de trabajo">Avanzar sin orden</button>}
                       <button style={BP(false)} disabled={sinResp||ordenYComenzar} title={sinResp?"Asigna un responsable primero":""} onClick={()=>setOrdenYComenzar(true)}>Crear orden y comenzar →</button></>
                     :<button style={BP(false)} disabled={etapa==="Asignada"&&sinResp} title={etapa==="Asignada"&&sinResp?"Asigna un responsable primero":""} onClick={()=>moverA(sig)}>Avanzar a «{PASO_LBL[sig]}» →</button>))}
               </div>
@@ -2018,8 +2021,8 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
           <div style={{...card,gridColumn:"1/-1"}}>
             <div style={{fontWeight:600,fontSize:13,marginBottom:8}}>Comentarios ({safeComments.length})</div>
             {safeComments.map((c,i)=>(
-              <div key={c.id||i} style={{borderLeft:"3px solid #e2e8f0",paddingLeft:10,marginBottom:10}}>
-                <div style={{display:"flex",gap:6,marginBottom:3,flexWrap:"wrap"}}><strong style={{fontSize:12}}>{c.user}</strong><span style={{fontSize:10,color:"#94a3b8",marginLeft:"auto"}}>{fmt(c.date)}</span></div>
+              <div key={c.id||i} style={{borderLeft:"3px solid #E4E7EC",paddingLeft:10,marginBottom:10}}>
+                <div style={{display:"flex",gap:6,marginBottom:3,flexWrap:"wrap"}}><strong style={{fontSize:12}}>{c.user}</strong><span style={{fontSize:12,color:"#667085",marginLeft:"auto"}}>{fmt(c.date)}</span></div>
                 <p style={{margin:0,fontSize:13}}>{c.text}</p>
               </div>
             ))}
@@ -2036,11 +2039,11 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
         <div style={card}>
           {safeHistory.length===0?<Empty msg="Sin historial"/>:(
             <div>{[...safeHistory].reverse().map((h,i)=>(
-              <div key={i} style={{paddingLeft:16,paddingBottom:14,borderLeft:"2px solid #e2e8f0",marginLeft:4}}>
+              <div key={i} style={{paddingLeft:16,paddingBottom:14,borderLeft:"2px solid #E4E7EC",marginLeft:4}}>
                 <div style={{fontSize:13,fontWeight:600}}>{h.action}</div>
-                {h.from&&h.to&&<div style={{fontSize:11,color:"#64748b",marginTop:2}}><SBadge s={h.from}/> → <SBadge s={h.to}/></div>}
+                {h.from&&h.to&&<div style={{fontSize:11,color:"#475467",marginTop:2}}><SBadge s={h.from}/> → <SBadge s={h.to}/></div>}
                 {h.note&&<div style={{fontSize:12,color:"#374151",marginTop:3,fontStyle:"italic"}}>“{h.note}”</div>}
-                <div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>{fmt(h.date)} - {h.user}</div>
+                <div style={{fontSize:12,color:"#667085",marginTop:2}}>{fmt(h.date)} - {h.user}</div>
               </div>
             ))}</div>
           )}
@@ -2058,7 +2061,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
                     <div style={{fontWeight:600,fontSize:13}}>📎 {type==="inicial"?"Fotos iniciales":type==="avance"?"Fotos de avance":"Fotos de cierre"}</div>
                     {r.status!=="Cerrada"&&<button style={BS(true)} onClick={()=>setShowEv(type)}>+ Agregar</button>}
                   </div>
-                  {myAtt.length===0?<div style={{color:"#94a3b8",fontSize:13}}>Sin imágenes.</div>:<div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{myAtt.map((a,i)=><img key={a.id||i} src={a.preview} alt={a.name||""} style={thumb} onError={ev=>ev.target.style.display="none"}/>)}</div>}
+                  {myAtt.length===0?<div style={{color:"#667085",fontSize:13}}>Sin imágenes.</div>:<div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{myAtt.map((a,i)=><img key={a.id||i} src={a.preview} alt={a.name||""} style={thumb} onError={ev=>ev.target.style.display="none"}/>)}</div>}
                 </div>
               );
             });
@@ -2088,25 +2091,25 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
                   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
                     <div>
                       <div style={{fontWeight:600,fontSize:13}}>{t.title}</div>
-                      <div style={{fontSize:12,color:"#64748b",marginTop:2}}>👤 Responsable: {t.responsible}</div>
+                      <div style={{fontSize:12,color:"#475467",marginTop:2}}>👤 Responsable: {t.responsible}</div>
                       <div style={{fontSize:12,color:"#6366f1"}}>🔧 Ejecutor: {t.ejecutor}</div>
                       {t.desc&&<div style={{fontSize:12,color:"#374151",marginTop:4}}>{t.desc}</div>}
                     </div>
                     <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                       <PBadge p={t.priority}/>
                       <SBadge s={t.status}/>
-                      {t.dueDate&&<span style={{fontSize:11,color:"#64748b"}}>📅 {fmtD(t.dueDate)}</span>}
+                      {t.dueDate&&<span style={{fontSize:11,color:"#475467"}}>📅 {fmtD(t.dueDate)}</span>}
                     </div>
                   </div>
                   {/* Info solicitud */}
                   <div style={{marginTop:10,padding:"8px 10px",background:"#fff",borderRadius:8,border:"1px solid #c7d2fe"}}>
-                    <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>Solicitud relacionada</div>
+                    <div style={{fontSize:11,color:"#475467",marginBottom:4}}>Solicitud relacionada</div>
                     <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
                       <span style={{fontWeight:700,color:"#6366f1"}}>{r.code}</span>
                       <span style={{fontSize:12}}>{r.category} — {r.subcategory}</span>
                       <SBadge s={r.status}/>
                     </div>
-                    <div style={{fontSize:11,color:"#64748b",marginTop:4}}>{r.description?.slice(0,100)}{r.description?.length>100?"...":""}</div>
+                    <div style={{fontSize:11,color:"#475467",marginTop:4}}>{r.description?.slice(0,100)}{r.description?.length>100?"...":""}</div>
                   </div>
                 </div>
               )}
@@ -2119,7 +2122,7 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
                       {r.status!=="Cerrada"&&<button style={BS(true)} onClick={()=>setShowEv(type)}>+ Agregar</button>}
                     </div>
                     {myAtt.length===0
-                      ?<div style={{color:"#94a3b8",fontSize:13}}>Sin imágenes.</div>
+                      ?<div style={{color:"#667085",fontSize:13}}>Sin imágenes.</div>
                       :<div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{myAtt.map((a,i)=><img key={a.id||i} src={a.preview} alt={a.name||""} style={thumb} onError={ev=>ev.target.style.display="none"}/>)}</div>
                     }
                   </div>
@@ -2133,10 +2136,10 @@ function ReqDetail({req,reqs,tasks,atts,emails,role,setReqs,setTasks,deleteTask,
       {!isProv&&tab==="emails"&&(
         <div style={card}>
           {myEmails.length===0?<Empty msg="Sin correos"/>:myEmails.map((em,i)=>(
-            <div key={em.id||i} style={{borderBottom:"1px solid #f1f5f9",padding:"10px 0"}}>
+            <div key={em.id||i} style={{borderBottom:"1px solid #F2F4F7",padding:"10px 0"}}>
               <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:3,flexWrap:"wrap"}}><span style={{fontWeight:600,fontSize:12,flex:1}}>{em.subject}</span><span style={bdg("#6366f1","#eef2ff")}>{em.type}</span></div>
-              <div style={{fontSize:10,color:"#64748b"}}>{em.to} - {fmt(em.date)}</div>
-              <div style={{fontSize:11,background:"#f8fafc",padding:"4px 8px",borderRadius:4,marginTop:4}}>{em.body}</div>
+              <div style={{fontSize:12,color:"#475467"}}>{em.to} - {fmt(em.date)}</div>
+              <div style={{fontSize:11,background:"#F9FAFB",padding:"4px 8px",borderRadius:4,marginTop:4}}>{em.body}</div>
             </div>
           ))}
         </div>
@@ -2202,10 +2205,10 @@ function TaskForm({requestId,setTasks,showToast,onClose,respAssign,usuarios,req,
     <div style={{...card,border:"2px solid #3b82f6",marginBottom:12}}>
       <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><div style={{fontWeight:600,fontSize:13}}>Nueva Orden de Trabajo</div>{!inline&&<button style={BG(true)} onClick={onClose}>✕</button>}</div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-        <div style={{...fg,gridColumn:"1/-1"}}><label style={lbl}>Trabajo *{req?<span style={{fontWeight:400,color:"#94a3b8"}}> · propuesto desde la solicitud, puedes cambiarlo</span>:null}</label><input style={inp} placeholder="Describe el trabajo..." value={f.title} onChange={ev=>setF(p=>({...p,title:ev.target.value}))}/></div>
+        <div style={{...fg,gridColumn:"1/-1"}}><label style={lbl}>Trabajo *{req?<span style={{fontWeight:400,color:"#667085"}}> · propuesto desde la solicitud, puedes cambiarlo</span>:null}</label><input style={inp} placeholder="Describe el trabajo..." value={f.title} onChange={ev=>setF(p=>({...p,title:ev.target.value}))}/></div>
         <div style={{...fg,gridColumn:"1/-1"}}><label style={lbl}>Descripción</label><textarea style={{...inp,height:60,resize:"vertical"}} value={f.desc} onChange={ev=>setF(p=>({...p,desc:ev.target.value}))}/></div>
         {deAsignacion&&!cambiarQuien
-          ?<div style={{...fg,gridColumn:"1/-1",fontSize:12,color:"#475569"}}>Responsable: <b>{f.responsible}</b> · Ejecutor: <b>{f.ejecutor}</b> <span style={{color:"#94a3b8"}}>(de la Asignación)</span> · <button type="button" onClick={()=>setCambiarQuien(true)} style={{background:"none",border:"none",color:"#3b82f6",cursor:"pointer",padding:0,fontSize:12}}>cambiar</button></div>
+          ?<div style={{...fg,gridColumn:"1/-1",fontSize:12,color:"#475467"}}>Responsable: <b>{f.responsible}</b> · Ejecutor: <b>{f.ejecutor}</b> <span style={{color:"#667085"}}>(de la Asignación)</span> · <button type="button" onClick={()=>setCambiarQuien(true)} style={{background:"none",border:"none",color:"#3b82f6",cursor:"pointer",padding:0,fontSize:12}}>cambiar</button></div>
           :<>
         <div style={fg}><label style={lbl}>Responsable</label><select style={sel} value={f.responsible} onChange={ev=>setF(p=>({...p,responsible:ev.target.value}))}>{[...new Set([f.responsible,...(respAssign||[])].filter(Boolean))].map(r=><option key={r}>{r}</option>)}</select></div>
         <div style={fg}><label style={lbl}>Ejecutor</label><select style={sel} value={f.ejecutor} onChange={ev=>setF(p=>({...p,ejecutor:ev.target.value}))}><option value="">Sin asignar</option>{[...new Set([f.ejecutor,...todos].filter(Boolean))].map(r=><option key={r}>{r}</option>)}</select></div>
@@ -2229,18 +2232,18 @@ function TaskCard({task,role,setTasks,deleteTask,showToast,atts,setAtts}){
   const addC=()=>{if(!cmt.trim()) return;upd({comments:[...safeComments,{user:role,date:new Date().toISOString(),text:cmt}]});setCmt("");};
   const resolve=()=>{if(!safeAtts.some(a=>a.type==="cierre")){showToast("Cargue imagen de cierre","error");return;}upd({status:"Completada"});showToast("Orden completada");};
   return(
-    <div style={{...card,marginBottom:10,borderLeft:"4px solid "+(PC[task.priority]||"#e2e8f0")}}>
+    <div style={{...card,marginBottom:10,borderLeft:"4px solid "+(PC[task.priority]||"#E4E7EC")}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8,marginBottom:10}}>
         <div style={{minWidth:0}}>
           <div style={{fontWeight:600,fontSize:13,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{task.title}</div>
-          <div style={{fontSize:11,color:"#64748b",marginTop:2}}>👤 {task.responsible}{task.ejecutor&&" · 🔧 "+task.ejecutor} · {task.dueDate?fmtD(task.dueDate):"Sin fecha"}</div>
+          <div style={{fontSize:11,color:"#475467",marginTop:2}}>👤 {task.responsible}{task.ejecutor&&" · 🔧 "+task.ejecutor} · {task.dueDate?fmtD(task.dueDate):"Sin fecha"}</div>
         </div>
         <div style={{display:"flex",gap:6,alignItems:"center",flexShrink:0}}><PBadge p={task.priority}/><SBadge s={task.status}/></div>
       </div>
       {task.desc&&<DescCorta texto={task.desc}/>}
       {safeComments.map((c,i)=>(
-        <div key={i} style={{fontSize:11,marginBottom:6,paddingLeft:8,borderLeft:"2px solid #e2e8f0"}}>
-          <strong>{c.user}</strong> <span style={{color:"#94a3b8"}}>{fmt(c.date)}</span><br/>{c.text}
+        <div key={i} style={{fontSize:11,marginBottom:6,paddingLeft:8,borderLeft:"2px solid #E4E7EC"}}>
+          <strong>{c.user}</strong> <span style={{color:"#667085"}}>{fmt(c.date)}</span><br/>{c.text}
         </div>
       ))}
       <MatPanel materials={safeMaterials} setMaterials={ms=>upd({materials:ms})} readOnly={!can(role,"changeStatus")&&!can(role,"resolveTask")}/>
@@ -2287,7 +2290,7 @@ function InformeInline({task,setTasks,showToast}){
   return(
     <div style={{...card,marginBottom:16}}>
       <div style={{fontWeight:700,fontSize:14,marginBottom:4}}>{task.title}</div>
-      <div style={{fontSize:11,color:"#64748b",marginBottom:12}}>👤 {task.responsible}{task.ejecutor&&" · 🔧 "+task.ejecutor} · <SBadge s={task.status}/></div>
+      <div style={{fontSize:11,color:"#475467",marginBottom:12}}>👤 {task.responsible}{task.ejecutor&&" · 🔧 "+task.ejecutor} · <SBadge s={task.status}/></div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:12}}>
         <div style={fg}><label style={lbl}>Fecha</label><input type="date" style={inp} value={f.fechaEjecucion} onChange={ev=>setFld("fechaEjecucion",ev.target.value)}/></div>
         <div style={fg}><label style={lbl}>Hora inicio</label><input type="time" style={inp} value={f.horaInicio} onChange={ev=>setFld("horaInicio",ev.target.value)}/></div>
@@ -2304,7 +2307,7 @@ function InformeInline({task,setTasks,showToast}){
           const isSel=f.estadoFinal===est;
           const color=est==="Resuelto"?"#10b981":est==="Resuelto parcialmente"?"#f59e0b":"#ef4444";
           const bg=est==="Resuelto"?"#f0fdf4":est==="Resuelto parcialmente"?"#fffbeb":"#fef2f2";
-          return <button key={est} onClick={()=>setFld("estadoFinal",est)} style={{padding:"6px 12px",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",border:"2px solid "+(isSel?color:"#e2e8f0"),background:isSel?bg:"#f9fafb",color:isSel?color:"#6b7280"}}>{est==="Resuelto"?"✅":est==="Resuelto parcialmente"?"⚠️":"🔄"} {est}</button>;
+          return <button key={est} onClick={()=>setFld("estadoFinal",est)} style={{padding:"6px 12px",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",border:"2px solid "+(isSel?color:"#E4E7EC"),background:isSel?bg:"#f9fafb",color:isSel?color:"#6b7280"}}>{est==="Resuelto"?"✅":est==="Resuelto parcialmente"?"⚠️":"🔄"} {est}</button>;
         })}
       </div>
       <div style={fg}><label style={lbl}>Observaciones</label><textarea style={{...inp,height:60,resize:"vertical"}} value={f.observaciones} onChange={ev=>setFld("observaciones",ev.target.value)}/></div>
@@ -2329,7 +2332,7 @@ function MatPanel({materials,setMaterials,readOnly}){
         {!readOnly&&<button style={BS(true)} onClick={()=>setShowAdd(p=>!p)}>+ Agregar</button>}
       </div>
       {showAdd&&!readOnly&&(
-        <div style={{background:"#f8fafc",borderRadius:8,padding:10,marginBottom:10,border:"1px solid #e2e8f0"}}>
+        <div style={{background:"#F9FAFB",borderRadius:8,padding:10,marginBottom:10,border:"1px solid #E4E7EC"}}>
           <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr",gap:8,marginBottom:8}}>
             <input style={inp} placeholder="Material *" value={nm.name} onChange={ev=>setNm(p=>({...p,name:ev.target.value}))}/>
             <input type="number" style={inp} value={nm.qty} min="1" onChange={ev=>setNm(p=>({...p,qty:Math.max(1,+ev.target.value)}))}/>
@@ -2338,15 +2341,15 @@ function MatPanel({materials,setMaterials,readOnly}){
           <div style={{display:"flex",gap:8}}><button style={BP(true)} onClick={addMat}>Agregar</button><button style={BG(true)} onClick={()=>setShowAdd(false)}>✕</button></div>
         </div>
       )}
-      {safeMat.length===0&&!showAdd&&<div style={{fontSize:12,color:"#94a3b8"}}>Sin materiales.</div>}
+      {safeMat.length===0&&!showAdd&&<div style={{fontSize:12,color:"#667085"}}>Sin materiales.</div>}
       {safeMat.map(m=>(
-        <div key={m.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #f1f5f9",flexWrap:"wrap"}}>
-          <div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{m.name}</div><div style={{fontSize:11,color:"#64748b"}}>{m.qty} {m.unit}</div></div>
+        <div key={m.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F2F4F7",flexWrap:"wrap"}}>
+          <div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{m.name}</div><div style={{fontSize:11,color:"#475467"}}>{m.qty} {m.unit}</div></div>
           {readOnly
-            ?<span style={{...bdg(MAT_COLOR[m.status],MAT_COLOR[m.status]+"18"),fontSize:10}}>{m.status}</span>
+            ?<span style={{...bdg(MAT_COLOR[m.status],MAT_COLOR[m.status]+"18"),fontSize:12}}>{m.status}</span>
             :<div style={{display:"flex",gap:4}}>
               {MAT_STATUS.map(s=>(
-                <button key={s} onClick={()=>setMaterials(p=>p.map(x=>x.id===m.id?{...x,status:s}:x))} style={{padding:"3px 8px",borderRadius:99,fontSize:10,border:"1.5px solid "+(m.status===s?MAT_COLOR[s]:"#e2e8f0"),color:m.status===s?MAT_COLOR[s]:"#94a3b8",background:m.status===s?MAT_COLOR[s]+"18":"transparent",cursor:"pointer"}}>{s}</button>
+                <button key={s} onClick={()=>setMaterials(p=>p.map(x=>x.id===m.id?{...x,status:s}:x))} style={{padding:"3px 8px",borderRadius:99,fontSize:12,border:"1.5px solid "+(m.status===s?MAT_COLOR[s]:"#E4E7EC"),color:m.status===s?MAT_COLOR[s]:"#667085",background:m.status===s?MAT_COLOR[s]+"18":"transparent",cursor:"pointer"}}>{s}</button>
               ))}
               <button style={BG(true)} onClick={()=>setMaterials(p=>p.filter(x=>x.id!==m.id))}>✕</button>
             </div>
@@ -2392,13 +2395,13 @@ function EvidModal({type,requestId,role,atts,setAtts,showToast,onClose,taskId,se
       <div style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:480,padding:"20px",marginTop:16}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}><h3 style={{margin:0,fontSize:14}}>📷 Evidencia - {type}</h3><button style={BG(true)} onClick={onClose}>✕</button></div>
         <input ref={fileRef} type="file" accept="image/*" multiple style={{display:"none"}} onChange={handleFiles}/>
-        <div style={{border:"2px dashed #d1d5db",borderRadius:8,padding:20,textAlign:"center",cursor:"pointer",marginBottom:12,background:"#f8fafc"}} onClick={()=>fileRef.current.click()}><div style={{fontSize:32,marginBottom:6}}>📷</div><div style={{fontSize:12,color:"#64748b"}}>Toca para seleccionar imágenes</div></div>
+        <div style={{border:"2px dashed #d1d5db",borderRadius:8,padding:20,textAlign:"center",cursor:"pointer",marginBottom:12,background:"#F9FAFB"}} onClick={()=>fileRef.current.click()}><div style={{fontSize:32,marginBottom:6}}>📷</div><div style={{fontSize:12,color:"#475467"}}>Toca para seleccionar imágenes</div></div>
         {previews.length>0&&(
           <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
             {previews.map((pv,i)=>(
               <div key={i} style={{position:"relative"}}>
                 <img src={pv.url} alt={pv.name} style={{...thumb,width:80,height:64}}/>
-                <button onClick={()=>{setPrev(pr=>pr.filter((_,j)=>j!==i));setRawFiles(fs=>fs.filter((_,j)=>j!==i));}} style={{position:"absolute",top:-4,right:-4,background:"#ef4444",color:"#fff",border:"none",borderRadius:"50%",width:16,height:16,cursor:"pointer",fontSize:9}}>✕</button>
+                <button onClick={()=>{setPrev(pr=>pr.filter((_,j)=>j!==i));setRawFiles(fs=>fs.filter((_,j)=>j!==i));}} style={{position:"absolute",top:-4,right:-4,background:"#ef4444",color:"#fff",border:"none",borderRadius:"50%",width:16,height:16,cursor:"pointer",fontSize:12}}>✕</button>
               </div>
             ))}
           </div>
@@ -2682,7 +2685,7 @@ function NuevoPago({showToast,mob,alGuardar}){
     <div style={g2}>
       <div style={full}><label style={lbl}>Razón social / nombre *</label><input list="provs-pago" style={st("nombre")} value={f.nombre} onChange={e=>elegirNombre(e.target.value)} placeholder="Ej: Servicios Técnicos Ltda."/>
         <datalist id="provs-pago">{provs.map(p=><option key={p.nombre} value={p.nombre}/>)}</datalist></div>
-      <div><label style={lbl}>RUT *</label><input style={st("rut")} value={f.rut} onChange={e=>set("rut",rutFormato(e.target.value))} placeholder="Ej: 76.123.456-7"/>{err.rut&&f.rut&&<div style={{fontSize:11,color:"#dc2626",marginTop:2}}>RUT no válido</div>}</div>
+      <div><label style={lbl}>RUT *</label><input style={st("rut")} value={f.rut} onChange={e=>set("rut",rutFormato(e.target.value))} placeholder="Ej: 76.123.456-7"/>{err.rut&&f.rut&&<div style={{fontSize:11,color:"#D92D20",marginTop:2}}>RUT no válido</div>}</div>
       <div><label style={lbl}>Giro</label><input style={inp} value={f.giro} onChange={e=>set("giro",e.target.value)} placeholder="Ej: Servicios de mantención"/></div>
       <div><label style={lbl}>Correo</label><input type="email" style={st("email")} value={f.email} onChange={e=>set("email",e.target.value)} placeholder="proveedor@correo.com"/></div>
       <div><label style={lbl}>Cuenta bancaria</label><input style={inp} value={f.banco} onChange={e=>set("banco",e.target.value)} placeholder="Ej: Banco Estado — Cta Cte"/></div>
@@ -2764,7 +2767,7 @@ function ListaPagos({showToast}){
 
 // ── Controles remotos: listado, solicitudes de residentes y envío de link ──
 const ESTADOS_SOL={link_enviado:["📨","Link enviado","#475467"],datos_enviados:["📋","Datos recibidos","#475467"],declaracion:["📝","Declaración firmada","#475467"],pago_pendiente:["💳","Esperando pago","#b45309"],
-  pendiente:["⏳","Comprobante por revisar","#dc2626"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
+  pendiente:["⏳","Comprobante por revisar","#D92D20"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
 const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pérdida / falla";
 function Ventana({titulo,onClose,children,pie}){
   useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
@@ -2797,7 +2800,7 @@ function ControlesView({showToast,mob}){
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
     <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(4,1fr)",gap:8,marginBottom:12}}>
-      {stat(ext.length,"Controles","#1E3A5F")}{stat(ext.filter(c=>c.estado==="Vigente").length,"Vigentes","#059669")}{stat(listado.filter(c=>c.estado==="Bloqueado").length,"Bloqueados","#dc2626")}{stat(porRevisar,"Pagos por revisar","#b45309")}
+      {stat(ext.length,"Controles","#1E3A5F")}{stat(ext.filter(c=>c.estado==="Vigente").length,"Vigentes","#059669")}{stat(listado.filter(c=>c.estado==="Bloqueado").length,"Bloqueados","#D92D20")}{stat(porRevisar,"Pagos por revisar","#b45309")}
     </div>
     <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
       {subs.map(t=><button key={t.id} onClick={()=>setSub(t.id)} style={{padding:"6px 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",border:"1px solid "+(sub===t.id?"#1E3A5F":"#E4E7EC"),background:sub===t.id?"#1E3A5F":"#fff",color:sub===t.id?"#fff":"#344054"}}>{t.label}</button>)}
@@ -3021,7 +3024,7 @@ const revFecha=r=>r.revisadoEl||r.fechaValidacion||"";
 const estadoRevision=r=>{ const docs=(r.docs||[]).filter(x=>!esNC(x)); if(!docs.length) return "sindocs";
   const vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
   return vistos===docs.length?"revisada":vistos?"pendiente":"sinrevisar"; };
-const REV_TXT={revisada:["✔ Revisada","#065f46"],pendiente:["◐ Pendiente","#b45309"],sinrevisar:["○ Sin revisar","#dc2626"],sindocs:["Sin documentos","#94a3b8"]};
+const REV_TXT={revisada:["✔ Revisada","#065f46"],pendiente:["◐ Pendiente","#b45309"],sinrevisar:["○ Sin revisar","#D92D20"],sindocs:["Sin documentos","#667085"]};
 const fmtFechaCorta=iso=>{ if(!iso) return ""; const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return m[3]+"-"+m[2]+"-"+m[1]; // fecha sin hora: se muestra tal cual (sin correr por zona horaria)
   const d=new Date(iso); return isNaN(d)?String(iso):d.toLocaleDateString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric"}); };
 const domVencido=x=>!!x.fecha&&parseInt(String(x.fecha).slice(0,4),10)<new Date().getFullYear();
@@ -3111,15 +3114,15 @@ function CopropietariosView({showToast,mob,rol}){
     if(!await confirmar("Se importarán "+regs.length+" respuestas como Registro "+anio+" (quedan \"Al día\"). Si una unidad aparece repetida, queda la última fila. ¿Continuar?")) return;
     herramienta("imp","Importando…",async()=>{ const r=await cpPost("coprop_importar",{registros:regs,anio}); if(!r.ok) throw new Error(r.error); showToast("Importado: "+r.nuevos+" nuevas, "+r.actualizados+" actualizadas","success"); cargar(); }); };
 
-  if(data===null) return <div style={{...card,color:"#64748b"}}>Cargando registro…</div>;
+  if(data===null) return <div style={{...card,color:"#475467"}}>Cargando registro…</div>;
   const cnt={vigente:0,revisar:0,devuelto:0,debe:0,sinreg:0,sincorreo:0,faltan:0};
   data.forEach(r=>{ cnt[estado(r)]++; if(!cpMail(r)) cnt.sincorreo++; if((r.faltan||[]).length) cnt.faltan++; });
   const t=q.toLowerCase().replace(/[.\-]/g,"");
   const vis=data.filter(r=>{ if(fil==="sincorreo"?!!cpMail(r):fil==="faltan"?!(r.faltan||[]).length:fil==="sinrevisar"?estadoRevision(r)!=="sinrevisar":fil==="revpendiente"?estadoRevision(r)!=="pendiente":fil==="sintipo"?!(r.docs||[]).some(x=>!esNC(x)&&(x.tipo||"sin_clasificar")==="sin_clasificar"):(fil!=="todos"&&estado(r)!==fil)) return false;
     if(!t) return true; const d=r.datos||{}; return (r.direccion+" "+r.depto+" "+(d.prop_nombre||"")+" "+(d.prop_rut||"")+" "+(d.res_nombre||"")+" "+textoInscripcion(r.inscripcion)+" "+((r.inscripcion||{}).titular||"")).toLowerCase().replace(/[.\-]/g,"").includes(t); })
     .sort((a,b)=>(a.direccion+a.depto).localeCompare(b.direccion+b.depto,"es",{numeric:true}));
-  const kpi=(k,tx,n,c)=><button key={k} onClick={()=>setFil(fil===k?"todos":k)} style={{textAlign:"left",background:fil===k?"#eff6ff":"#fff",border:"1px solid "+(fil===k?"#93c5fd":"#e2e8f0"),borderLeft:"4px solid "+c,borderRadius:8,padding:"8px 10px",cursor:"pointer"}}>
-    <div style={{fontSize:20,fontWeight:800,color:"#0f172a"}}>{n}</div><div style={{fontSize:11,color:"#64748b"}}>{tx}</div></button>;
+  const kpi=(k,tx,n,c)=><button key={k} onClick={()=>setFil(fil===k?"todos":k)} style={{textAlign:"left",background:fil===k?"#eff6ff":"#fff",border:"1px solid "+(fil===k?"#93c5fd":"#E4E7EC"),borderLeft:"4px solid "+c,borderRadius:8,padding:"8px 10px",cursor:"pointer"}}>
+    <div style={{fontSize:20,fontWeight:800,color:"#101828"}}>{n}</div><div style={{fontSize:11,color:"#475467"}}>{tx}</div></button>;
   const herr=[["🔗 Copiar link público",()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link público copiado","success")),""],["📧 Recordar a los que deben",recordarTodos,"rec"],["📂 Sincronizar documentos",sincDocs,"sinc"],
     ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["📚 Dejar solo el documento más reciente",ordenarDocs,"ord"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
   return(<div>
@@ -3131,12 +3134,12 @@ function CopropietariosView({showToast,mob,rol}){
       <button style={BP(true)} onClick={()=>{ vistoRef.current=new Set(); siguienteRevision(); }}>Revisar ahora →</button>
     </div>}
     <div style={{display:"grid",gridTemplateColumns:mob?"repeat(2,1fr)":"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:12}}>
-      {kpi("todos","Unidades",data.length,"#1e3a5f")}{kpi("vigente","Al día "+anio,cnt.vigente,"#059669")}{kpi("revisar","Por validar",cnt.revisar,"#2563eb")}{kpi("devuelto","Devueltos",cnt.devuelto,"#d97706")}
-      {kpi("debe","Deben actualizar",cnt.debe,"#dc2626")}{kpi("sinreg","Sin registro",cnt.sinreg,"#6b7280")}{kpi("faltan","Faltan documentos",cnt.faltan,"#b45309")}{kpi("sincorreo","Sin correo",cnt.sincorreo,"#9ca3af")}{kpi("sinrevisar","Docs sin revisar",data.filter(r=>estadoRevision(r)==="sinrevisar").length,"#dc2626")}{kpi("revpendiente","Revisión pendiente",data.filter(r=>estadoRevision(r)==="pendiente").length,"#b45309")}{kpi("sintipo","Docs sin tipo",data.filter(r=>(r.docs||[]).some(x=>!esNC(x)&&(x.tipo||"sin_clasificar")==="sin_clasificar")).length,"#f59e0b")}
+      {kpi("todos","Unidades",data.length,"#1E3A5F")}{kpi("vigente","Al día "+anio,cnt.vigente,"#059669")}{kpi("revisar","Por validar",cnt.revisar,"#2563eb")}{kpi("devuelto","Devueltos",cnt.devuelto,"#d97706")}
+      {kpi("debe","Deben actualizar",cnt.debe,"#D92D20")}{kpi("sinreg","Sin registro",cnt.sinreg,"#6b7280")}{kpi("faltan","Faltan documentos",cnt.faltan,"#b45309")}{kpi("sincorreo","Sin correo",cnt.sincorreo,"#9ca3af")}{kpi("sinrevisar","Docs sin revisar",data.filter(r=>estadoRevision(r)==="sinrevisar").length,"#D92D20")}{kpi("revpendiente","Revisión pendiente",data.filter(r=>estadoRevision(r)==="pendiente").length,"#b45309")}{kpi("sintipo","Docs sin tipo",data.filter(r=>(r.docs||[]).some(x=>!esNC(x)&&(x.tipo||"sin_clasificar")==="sin_clasificar")).length,"#f59e0b")}
     </div>
     <div style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap",alignItems:"center"}}>
       <input style={{...inp,maxWidth:340}} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar dirección, depto, nombre, RUT o fojas/número…"/>
-      <span style={{fontSize:12,color:"#64748b"}}>{vis.length} de {data.length}</span>
+      <span style={{fontSize:12,color:"#475467"}}>{vis.length} de {data.length}</span>
       <button style={{...BS(true),marginLeft:"auto"}} onClick={cargar}>↻ Actualizar</button>
     </div>
     {!comite&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
@@ -3154,18 +3157,18 @@ function CopropietariosView({showToast,mob,rol}){
     {masivo&&<EnvioMasivoCoprop data={data||[]} estado={estado} showToast={showToast} onClose={()=>setMasivo(false)} alTerminar={cargar}/>}
     {excel&&<ExcelCoprop showToast={showToast} onClose={()=>setExcel(false)} alTerminar={cargar}/>}
     {!comite&&<details style={{...card,padding:"8px 12px",marginBottom:10}}>
-      <summary style={{cursor:"pointer",fontSize:13,fontWeight:600,color:"#334155"}}>Herramientas</summary>
+      <summary style={{cursor:"pointer",fontSize:13,fontWeight:600,color:"#344054"}}>Herramientas</summary>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{herr.map(([tx,fn,k])=><button key={tx} style={BS(true)} disabled={!!ocup} onClick={fn}>{ocup&&ocup===k?"⏳ ":""}{tx}</button>)}</div>
       <input ref={fileRef} type="file" accept=".csv" style={{display:"none"}} onChange={importar}/>
     </details>}
-    {!vis.length?<div style={{...card,color:"#64748b",textAlign:"center"}}>Sin resultados.</div>:
+    {!vis.length?<div style={{...card,color:"#475467",textAlign:"center"}}>Sin resultados.</div>:
     <div style={{...card,padding:0,overflow:"hidden"}}>
       {vis.map((r,i)=>{ const b=CP_BADGE[estado(r)], d=r.datos||{};
-        return(<div key={r.id} onClick={()=>setAbierto(r.id)} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 14px",borderTop:i?"1px solid #f1f5f9":"none",cursor:"pointer",flexWrap:mob?"wrap":"nowrap"}}>
+        return(<div key={r.id} onClick={()=>setAbierto(r.id)} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 14px",borderTop:i?"1px solid #F2F4F7":"none",cursor:"pointer",flexWrap:mob?"wrap":"nowrap"}}>
           <div style={{minWidth:150,fontSize:13}}><b>{r.direccion}</b> · {r.depto}</div>
-          <div style={{flex:1,minWidth:140,fontSize:13,color:"#334155"}}>{d.prop_nombre||"—"}{!cpMail(r)&&<span title="Sin correo" style={{color:"#dc2626",marginLeft:6,fontSize:11}}>sin correo</span>}</div>
+          <div style={{flex:1,minWidth:140,fontSize:13,color:"#344054"}}>{d.prop_nombre||"—"}{!cpMail(r)&&<span title="Sin correo" style={{color:"#D92D20",marginLeft:6,fontSize:11}}>sin correo</span>}</div>
           <span style={{background:b[1],color:b[2],padding:"2px 9px",borderRadius:12,fontWeight:700,fontSize:11,whiteSpace:"nowrap"}}>{b[0]}</span>
-          <span style={{fontSize:12,color:"#64748b",minWidth:36}}>{r.anio||"—"}</span>
+          <span style={{fontSize:12,color:"#475467",minWidth:36}}>{r.anio||"—"}</span>
           <span style={{fontSize:12,color:(r.faltan||[]).length?"#b45309":"#059669",minWidth:90}}>{(r.faltan||[]).length?"Faltan "+r.faltan.length:"✓ Docs"}</span>
           {(()=>{ const e=estadoRevision(r), docs=(r.docs||[]).filter(x=>!esNC(x)), vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
             return <span title={(docs.length?vistos+" de "+docs.length+" documentos revisados":"Sin documentos")+(revFecha(r)?" · última revisión "+fmtFechaCorta(revFecha(r))+" por "+(r.revisadoPor||"administración"):"")}
@@ -3214,14 +3217,14 @@ async function imprimirCartasCoprop(unidades,anio){
   }
   w.document.open();
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cartas Registro de Copropietarios</title><style>
-    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#e2e8f0}
-    .barra{position:sticky;top:0;background:#1e3a5f;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
-    .barra button{background:#fff;color:#1e3a5f;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#101828;background:#E4E7EC}
+    .barra{position:sticky;top:0;background:#1E3A5F;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
+    .barra button{background:#fff;color:#1E3A5F;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
     .pg{background:#fff;width:190mm;min-height:270mm;margin:10mm auto;padding:14mm 16mm;box-sizing:border-box;font-size:11.5pt;line-height:1.55;page-break-after:always}
-    .enc{display:flex;justify-content:space-between;border-bottom:2px solid #1e3a5f;padding-bottom:6px;color:#1e3a5f;font-size:10pt}
-    .dest{margin:14mm 0 8mm;font-size:11pt} h1{font-size:15pt;color:#1e3a5f;margin:0 0 10px}
-    .qr{display:flex;gap:16px;align-items:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin:14px 0}
-    .qr img{width:42mm;height:42mm} .url{font-family:monospace;font-size:8.5pt;word-break:break-all} small{color:#64748b}
+    .enc{display:flex;justify-content:space-between;border-bottom:2px solid #1E3A5F;padding-bottom:6px;color:#1E3A5F;font-size:10pt}
+    .dest{margin:14mm 0 8mm;font-size:11pt} h1{font-size:15pt;color:#1E3A5F;margin:0 0 10px}
+    .qr{display:flex;gap:16px;align-items:center;border:1.5px solid #D0D5DD;border-radius:10px;padding:12px;margin:14px 0}
+    .qr img{width:42mm;height:42mm} .url{font-family:monospace;font-size:8.5pt;word-break:break-all} small{color:#475467}
     .firma{margin-top:14mm}
     @media print{body{background:#fff}.barra{display:none}.pg{margin:0;width:auto;min-height:auto}}
   </style></head><body><div class="barra">${unidades.length} cartas listas <button onclick="window.print()">🖨 Imprimir</button></div>${paginas.join("")}</body></html>`);
@@ -3356,7 +3359,7 @@ function InvitarCoprop({unidad,cambio,showToast,onClose,alTerminar}){
     setEnv(false); };
   return(<Ventana titulo={cambio?"Cambio de propietario — "+unidad.direccion+" "+unidad.depto:unidad?"Invitar a registrarse — "+unidad.direccion+" "+unidad.depto:"Invitar propietario nuevo"} onClose={onClose}
     pie={<><button style={BS(true)} onClick={onClose}>Cancelar</button><button style={BP(true)} disabled={env} onClick={enviar}>{env?"Enviando…":"✉ Enviar invitación"}</button></>}>
-    <div style={{fontSize:12,color:"#64748b",marginBottom:10}}>{cambio?"Úsalo cuando la unidad se vendió. El nuevo dueño recibe su enlace personal y completa el registro desde cero.":"Le llega un correo con su enlace personal para registrar los datos de la unidad y subir los documentos."}</div>
+    <div style={{fontSize:12,color:"#475467",marginBottom:10}}>{cambio?"Úsalo cuando la unidad se vendió. El nuevo dueño recibe su enlace personal y completa el registro desde cero.":"Le llega un correo con su enlace personal para registrar los datos de la unidad y subir los documentos."}</div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
       {!unidad&&<><div><label style={lbl}>Dirección *</label><select style={sel} value={f.dir} onChange={e=>set("dir",e.target.value)}><option value="">Seleccione…</option>{DIRECCIONES_ED.map(d=><option key={d}>{d}</option>)}</select></div>
         <div><label style={lbl}>Departamento *</label><select style={sel} value={f.depto} onChange={e=>set("depto",e.target.value)}><option value="">Seleccione…</option>{DEPTOS_ED.map(d=><option key={d}>{d}</option>)}</select></div></>}
@@ -3385,21 +3388,21 @@ function InscripcionCoprop({r,cargar,showToast}){
     try{ const x=await cpPost("coprop_inscripcion",{id:r.id,inscripcion:conNombre(i)}); if(!x.ok) throw new Error(x.error); showToast("Inscripción guardada","success"); setCambio(false); cargar(); }
     catch(e){ showToast("No se pudo guardar: "+e.message,"error"); } setOcup(""); };
   const c=(k,l,ph,w)=><div style={{gridColumn:w?"1/-1":"auto"}}><label style={lbl}>{l}</label><input style={{...inp,padding:"6px 8px"}} value={i[k]||""} onChange={e=>set(k,e.target.value)} onBlur={k==="titular"?()=>setI(x=>conNombre(x)):undefined} onPaste={k==="titular"?e=>{ e.preventDefault(); set(k,nombrePropio(e.clipboardData.getData("text"))); }:undefined} placeholder={ph}/></div>;
-  return(<div style={{border:"1px solid #e2e8f0",borderRadius:8,padding:10,background:"#f8fafc"}}>
+  return(<div style={{border:"1px solid #E4E7EC",borderRadius:8,padding:10,background:"#F9FAFB"}}>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
       {c("fojas","Fojas","Ej: 4521")}{c("numero","Número","Ej: 5233")}{c("anio","Año","Ej: 2018")}
       {c("conservador","Conservador de Bienes Raíces de","Ej: Viña del Mar",true)}
       {c("titular","Titular según certificado","Nombre",true)}
       <div><label style={lbl}>Fecha del certificado</label><input type="date" style={{...inp,padding:"6px 8px"}} value={i.fechaCertificado||""} onChange={e=>set("fechaCertificado",e.target.value)}/></div>
     </div>
-    {textoInscripcion(i)&&<div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,background:"#fff",border:"1px solid #cbd5e1",borderRadius:6,padding:"6px 10px"}}>
+    {textoInscripcion(i)&&<div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,background:"#fff",border:"1px solid #D0D5DD",borderRadius:6,padding:"6px 10px"}}>
       <b style={{fontSize:13,letterSpacing:.2}}>{textoInscripcion(i)}</b>
       <button style={{...BS(true),marginLeft:"auto"}} onClick={()=>copiarTexto(textoInscripcion(i),()=>showToast("Copiado: "+textoInscripcion(i),"success"))}>📋 Copiar para buscar</button>
     </div>}
     <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",marginTop:8}}>
       <button style={BS(true)} disabled={!!ocup||!tieneCert} title={tieneCert?"":"Primero clasifica un documento como Certificado de dominio"} onClick={leer}>{ocup==="leer"?"⏳ Leyendo…":"📄 Leer del certificado"}</button>
       <button style={BP(true)} disabled={!!ocup||!cambio} onClick={guardar}>{ocup==="guardar"?"Guardando…":"Guardar"}</button>
-      <span style={{fontSize:11,color:"#94a3b8"}}>{r.inscripcion?.editadoAMano?"Corregido a mano el "+r.inscripcion.editadoEl:r.inscripcion?.leidoDe?"Leído de "+r.inscripcion.leidoDe+" el "+r.inscripcion.leidoEl:"Sin leer todavía"}</span>
+      <span style={{fontSize:11,color:"#667085"}}>{r.inscripcion?.editadoAMano?"Corregido a mano el "+r.inscripcion.editadoEl:r.inscripcion?.leidoDe?"Leído de "+r.inscripcion.leidoDe+" el "+r.inscripcion.leidoEl:"Sin leer todavía"}</span>
     </div>
     {i.titular&&(r.datos||{}).prop_nombre&&!String((r.datos||{}).prop_nombre).toLowerCase().split(" ").filter(w=>w.length>2).some(w=>String(i.titular).toLowerCase().includes(w))&&
       <div style={{...alrt("warning"),marginTop:8}}>El titular del certificado ({nombrePropio(i.titular)}) no coincide con el propietario registrado ({nombrePropio(r.datos.prop_nombre)}). Para avisarle, marca el motivo <b>"Titular no coincide"</b> y presiona Devolver.</div>}
@@ -3464,68 +3467,68 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
   const restaurar=i=>cambiarDoc(i,{tipo:"sin_clasificar",estado:"pendiente",motivo:""},"Documento restaurado");
   const docAccion=(i,est)=>{ if(est==="rechazado"&&!motivo.trim()){ showToast("Escribe el motivo abajo para rechazar el documento","error"); return; }
     cambiarDoc(i,{tipo:tipos[i]??r.docs[i].tipo,estado:est,motivo:est==="rechazado"?motivo.trim():""},"Documento "+est); };
-  const sec=t=><div style={{fontWeight:700,color:"#1e3a5f",margin:"12px 0 4px",fontSize:13}}>{t}</div>;
+  const sec=t=><div style={{fontWeight:700,color:"#1E3A5F",margin:"12px 0 4px",fontSize:13}}>{t}</div>;
   return(<Ventana titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
       <div style={{flex:"1 1 100%"}}>
-        <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>Motivos (puedes marcar varios; el texto se arma solo):</div>
+        <div style={{fontSize:11,color:"#475467",marginBottom:4}}>Motivos (puedes marcar varios; el texto se arma solo):</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{MOTIVOS_CP.map(m=>{ const on=mSel.includes(m[0]);
           return <button key={m[0]} type="button" onClick={()=>{ const n=on?mSel.filter(x=>x!==m[0]):[...mSel,m[0]]; setMSel(n); setMotivo(armarMotivo(n,nota,ctxM)); }}
-            style={{fontSize:11,padding:"4px 9px",borderRadius:14,cursor:"pointer",border:"1px solid "+(on?"#1e3a5f":"#cbd5e1"),background:on?"#1e3a5f":"#fff",color:on?"#fff":"#334155"}}>{on?"✓ ":""}{m[1]}</button>; })}</div>
+            style={{fontSize:11,padding:"4px 9px",borderRadius:14,cursor:"pointer",border:"1px solid "+(on?"#1E3A5F":"#D0D5DD"),background:on?"#1E3A5F":"#fff",color:on?"#fff":"#344054"}}>{on?"✓ ":""}{m[1]}</button>; })}</div>
       </div>
       <input style={{...inp,flex:"1 1 100%",fontSize:12}} value={nota} onChange={e=>{ setNota(e.target.value); setMotivo(armarMotivo(mSel,e.target.value,ctxM)); }} placeholder="Comentario adicional (opcional)"/>
-      <textarea rows={4} style={{...inp,flex:"1 1 100%",resize:"vertical",fontSize:12,background:"#f8fafc"}} value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Motivo (obligatorio para devolver o rechazar un documento)"/>
+      <textarea rows={4} style={{...inp,flex:"1 1 100%",resize:"vertical",fontSize:12,background:"#F9FAFB"}} value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Motivo (obligatorio para devolver o rechazar un documento)"/>
       <button style={BS(true)} onClick={()=>copiarTexto(CP_URL_PUBLICO+"?t="+r.token,()=>showToast("Link personal copiado","success"))}>🔗 Copiar link personal</button>
       <button style={BS(true)} disabled={ocup} onClick={recordar}>📧 Reenviar link</button>
       <button style={BS(true)} disabled={!r.token} onClick={()=>imprimirCartasCoprop([r],new Date().getFullYear())}>🖨 Carta con QR</button>
       <button style={{...BS(true),color:"#b45309",borderColor:"#fcd34d"}} disabled={ocup} onClick={()=>validar("devuelto")}>↩️ Devolver</button>
       <button style={BP(true)} disabled={ocup} onClick={()=>validar("aprobado")}>✅ Aprobar</button>
     </>}>
-    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:8,padding:"6px 10px",marginBottom:8,fontSize:12}}>
+    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:"6px 10px",marginBottom:8,fontSize:12}}>
       {(()=>{ const e=estadoRevision(r), docs=(r.docs||[]).filter(x=>!esNC(x)), vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
         return <span style={{color:REV_TXT[e][1],fontWeight:600}}>{REV_TXT[e][0]}{docs.length?" · "+vistos+" de "+docs.length+" documentos revisados":""}</span>; })()}
-      <span style={{color:"#64748b"}}>{revFecha(r)?<>· última revisión <b>{fmtFechaCorta(revFecha(r))}</b>{r.revisadoPor?" por "+r.revisadoPor:""}</>:"· nunca revisada"}</span>
+      <span style={{color:"#475467"}}>{revFecha(r)?<>· última revisión <b>{fmtFechaCorta(revFecha(r))}</b>{r.revisadoPor?" por "+r.revisadoPor:""}</>:"· nunca revisada"}</span>
       <span style={{fontSize:11,color:guardando?"#b45309":"#16a34a",marginLeft:"auto"}}>{guardando?"⏳ Guardando "+guardando+"…":"✓ Guardado"}</span>
       {!comite&&<button style={BS(true)} disabled={ocup} onClick={()=>hacer(async()=>{ const x=await cpPost("coprop_revisado",{id:r.id,nota:motivo.trim()}); if(!x.ok) throw new Error(x.error); showToast("Marcada como revisada hoy","success"); await cargar(); })}>✔ Marcar revisado hoy</button>}
     </div>
-    {(r.revisiones||[]).length>0&&<details style={{fontSize:11,color:"#64748b",marginBottom:8}}><summary style={{cursor:"pointer"}}>Historial de revisiones ({r.revisiones.length})</summary>
+    {(r.revisiones||[]).length>0&&<details style={{fontSize:11,color:"#475467",marginBottom:8}}><summary style={{cursor:"pointer"}}>Historial de revisiones ({r.revisiones.length})</summary>
       {r.revisiones.map((v,k)=><div key={k} style={{padding:"2px 0"}}>{fmtFechaCorta(v.fecha)} · {v.por} · {v.accion}{v.nota?" — "+v.nota:""}</div>)}</details>}
-    <div style={{marginBottom:8}}><span style={{background:b[1],color:b[2],padding:"2px 9px",borderRadius:12,fontWeight:700,fontSize:11}}>{b[0]}</span> <span style={{color:"#64748b",fontSize:12}}>Año {r.anio||"—"}{r.origen==="importado"?" · importado del Form":""}</span></div>
+    <div style={{marginBottom:8}}><span style={{background:b[1],color:b[2],padding:"2px 9px",borderRadius:12,fontWeight:700,fontSize:11}}>{b[0]}</span> <span style={{color:"#475467",fontSize:12}}>Año {r.anio||"—"}{r.origen==="importado"?" · importado del Form":""}</span></div>
     {r.motivo&&<div style={{...alrt("warning")}}>Motivo devolución: {r.motivo}</div>}
     {(r.ediciones||[]).length>0&&<details style={{fontSize:11,color:"#475467",marginBottom:8}}><summary style={{cursor:"pointer"}}>Historial de cambios de datos ({r.ediciones.length})</summary>
       {r.ediciones.map((v,k)=><div key={k} style={{padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><b>{fmtFechaCorta(v.fecha)} · {v.por}</b>{(v.cambios||[]).map((c,j)=><div key={j}>{etqCampoCp(c.campo)}: <span style={{textDecoration:"line-through",color:"#98A2B3"}}>{c.antes||"(vacío)"}</span> → {c.despues||"(vacío)"}</div>)}</div>)}</details>}
     <div style={{display:"flex",justifyContent:"flex-end",margin:"4px 0"}}><button style={editar?BS(true):BP(true)} onClick={()=>setEditar(v=>!v)}>{editar?"Cancelar edición":"✏️ Editar datos"}</button></div>
     {editar?<EditarCoprop r={r} showToast={showToast} alGuardar={async()=>{ setEditar(false); await cargar(); }}/>:<>
-    {CP_ETIQ.map(([k,l])=>l===null?<div key={k}>{sec(k)}</div>:(d[k]!==undefined&&d[k]!=="")?<div key={k} style={{display:"flex",gap:8,fontSize:12,padding:"3px 0",borderBottom:"1px dashed #e2e8f0"}}><span style={{flex:"0 0 40%",color:"#64748b"}}>{l}</span><span>{String(d[k])}</span></div>:null)}
+    {CP_ETIQ.map(([k,l])=>l===null?<div key={k}>{sec(k)}</div>:(d[k]!==undefined&&d[k]!=="")?<div key={k} style={{display:"flex",gap:8,fontSize:12,padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><span style={{flex:"0 0 40%",color:"#475467"}}>{l}</span><span>{String(d[k])}</span></div>:null)}
     </>}
     {sec("Documentos")}
     {(r.faltan||[]).length?<div style={{fontSize:12,color:"#b45309",marginBottom:4}}>Faltan: {r.faltan.map(t=>{ const v=t==="dominio"&&(r.docs||[]).find(x=>x.tipo==="dominio"&&x.estado!=="rechazado"&&domVencido(x));
         return (CP_DOC[t]||t)+(v?" (el entregado es de "+String(v.fecha).slice(0,4)+"; se pide uno de "+new Date().getFullYear()+")":""); }).join(", ")}</div>:<div style={{fontSize:12,color:"#059669",marginBottom:4}}>✓ Documentación completa</div>}
-    {r.docsEstado&&<div style={{fontSize:11,color:"#64748b",marginBottom:4}}>Según Listado: {Object.entries(r.docsEstado).map(([k,v])=>(CP_DOC[k]||"Ficha")+": "+({ok:"entregado",falta:"pendiente",na:"no corresponde",desconoce:"se desconoce"}[v]||v)).join(" · ")}</div>}
+    {r.docsEstado&&<div style={{fontSize:11,color:"#475467",marginBottom:4}}>Según Listado: {Object.entries(r.docsEstado).map(([k,v])=>(CP_DOC[k]||"Ficha")+": "+({ok:"entregado",falta:"pendiente",na:"no corresponde",desconoce:"se desconoce"}[v]||v)).join(" · ")}</div>}
     {r.carpetaUrl&&<div style={{fontSize:12,marginBottom:6}}><a href={r.carpetaUrl} target="_blank" rel="noreferrer">📁 Carpeta en Drive ({r.archivosCarpeta==null?"?":r.archivosCarpeta} archivos)</a></div>}
     {(r.docs||[]).some(x=>!esNC(x)&&(x.tipo||"sin_clasificar")==="sin_clasificar")&&<div style={{...alrt("warning"),marginBottom:6}}>Hay documentos sin tipo: indica qué documento es cada uno para que cuente como entregado.</div>}
-    {(r.docs||[]).map((x,i)=>{ if(esNC(x)) return null; const est=x.estado||"pendiente", col={validado:"#059669",rechazado:"#dc2626",pendiente:"#2563eb"}[est];
+    {(r.docs||[]).map((x,i)=>{ if(esNC(x)) return null; const est=x.estado||"pendiente", col={validado:"#059669",rechazado:"#D92D20",pendiente:"#2563eb"}[est];
       const tipo=tipos[i]??x.tipo??"sin_clasificar", sinTipo=tipo==="sin_clasificar";
-      return(<div key={i} style={{border:"1px solid "+(sinTipo?"#fbbf24":"#e2e8f0"),background:sinTipo?"#fffbeb":"#fff",borderRadius:8,padding:8,marginBottom:6,fontSize:12}}>
-        <div style={{fontWeight:700,fontSize:13,color:sinTipo?"#b45309":"#0f172a",marginBottom:2}}>{sinTipo?"⚠ Documento sin tipo":CP_TIPOS_DOC[tipo]||tipo}
+      return(<div key={i} style={{border:"1px solid "+(sinTipo?"#fbbf24":"#E4E7EC"),background:sinTipo?"#fffbeb":"#fff",borderRadius:8,padding:8,marginBottom:6,fontSize:12}}>
+        <div style={{fontWeight:700,fontSize:13,color:sinTipo?"#b45309":"#101828",marginBottom:2}}>{sinTipo?"⚠ Documento sin tipo":CP_TIPOS_DOC[tipo]||tipo}
           {tipo==="dominio"&&domVencido(x)&&<span style={{marginLeft:8,fontSize:11,fontWeight:700,color:"#991b1b",background:"#fee2e2",borderRadius:10,padding:"1px 8px"}}>Vencido: es de {String(x.fecha).slice(0,4)}</span>}</div>
-        <div><a href={x.url} target="_blank" rel="noreferrer">📎 {x.nombre}</a> <span style={{color:"#64748b"}}>{x.fecha||""} · {x.origen||""}</span></div>
-        {x.asunto&&<div style={{color:"#64748b"}}>Asunto: {x.asunto}</div>}
+        <div><a href={x.url} target="_blank" rel="noreferrer">📎 {x.nombre}</a> <span style={{color:"#475467"}}>{x.fecha||""} · {x.origen||""}</span></div>
+        {x.asunto&&<div style={{color:"#475467"}}>Asunto: {x.asunto}</div>}
         {!comite&&<div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",marginTop:5}}>
-          <span style={{color:"#64748b"}}>Tipo de documento:</span>
+          <span style={{color:"#475467"}}>Tipo de documento:</span>
           <select style={{...sel,width:"auto",padding:"4px 6px",...(sinTipo?{borderColor:"#f59e0b"}:{})}} value={tipo} onChange={e=>{ const v=e.target.value; setTipos(t=>({...t,[i]:v})); cambiarDoc(i,{tipo:v}); }}>
             {Object.entries(CP_TIPOS_DOC).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
-          <span style={{color:col,fontWeight:700}}>{est}</span>{x.motivo&&<span style={{color:"#dc2626"}}>({x.motivo})</span>}
+          <span style={{color:col,fontWeight:700}}>{est}</span>{x.motivo&&<span style={{color:"#D92D20"}}>({x.motivo})</span>}
           <button style={BS(true)} disabled={ocup} onClick={()=>{ if(sinTipo){ showToast("Primero indica qué tipo de documento es","error"); return; } docAccion(i,"validado"); }}>✅ Validar</button>
           <button style={BS(true)} disabled={ocup} onClick={()=>docAccion(i,"rechazado")}>❌ Rechazar</button>
-          <button style={{...BS(true),color:"#64748b"}} disabled={ocup} title="No es un documento del registro (ej. comprobante de pago): se oculta" onClick={()=>noCorresponde(i)}>🚫 No corresponde</button>
+          <button style={{...BS(true),color:"#475467"}} disabled={ocup} title="No es un documento del registro (ej. comprobante de pago): se oculta" onClick={()=>noCorresponde(i)}>🚫 No corresponde</button>
         </div>}
       </div>); })}
-    {!comite&&(r.docs||[]).length>1&&<div style={{marginTop:4}}><button style={{...BS(true),color:"#64748b"}} disabled={ocup} onClick={()=>hacer(async()=>{ if(await limpiarArchivosCoprop({tipo:"repetidos",id:r.id,showToast})) await cargar(); })}>🔍 Buscar archivos repetidos</button></div>}
+    {!comite&&(r.docs||[]).length>1&&<div style={{marginTop:4}}><button style={{...BS(true),color:"#475467"}} disabled={ocup} onClick={()=>hacer(async()=>{ if(await limpiarArchivosCoprop({tipo:"repetidos",id:r.id,showToast})) await cargar(); })}>🔍 Buscar archivos repetidos</button></div>}
     {!comite&&(r.docs||[]).some(esNC)&&<div style={{marginTop:4}}>
-      <button onClick={()=>setVerNC(v=>!v)} style={{background:"none",border:"none",color:"#64748b",cursor:"pointer",fontSize:12,padding:0}}>{verNC?"▾":"▸"} {(r.docs||[]).filter(esNC).length} archivo(s) marcados como "no corresponde"</button>
+      <button onClick={()=>setVerNC(v=>!v)} style={{background:"none",border:"none",color:"#475467",cursor:"pointer",fontSize:12,padding:0}}>{verNC?"▾":"▸"} {(r.docs||[]).filter(esNC).length} archivo(s) marcados como "no corresponde"</button>
       <button style={{...BS(true),marginLeft:8,color:"#b91c1c"}} disabled={ocup} onClick={()=>hacer(async()=>{ if(await limpiarArchivosCoprop({tipo:"nc",id:r.id,showToast})) await cargar(); })}>🗑 Eliminar de Drive</button>
-      {verNC&&(r.docs||[]).map((x,i)=>esNC(x)?<div key={"nc"+i} style={{display:"flex",gap:8,alignItems:"center",fontSize:12,color:"#94a3b8",padding:"3px 0"}}>
-        <a href={x.url} target="_blank" rel="noreferrer" style={{color:"#94a3b8"}}>📎 {x.nombre}</a><button style={BS(true)} disabled={ocup} onClick={()=>restaurar(i)}>Restaurar</button></div>:null)}
+      {verNC&&(r.docs||[]).map((x,i)=>esNC(x)?<div key={"nc"+i} style={{display:"flex",gap:8,alignItems:"center",fontSize:12,color:"#667085",padding:"3px 0"}}>
+        <a href={x.url} target="_blank" rel="noreferrer" style={{color:"#667085"}}>📎 {x.nombre}</a><button style={BS(true)} disabled={ocup} onClick={()=>restaurar(i)}>Restaurar</button></div>:null)}
     </div>}
     {!editar&&(r.contactos||[]).length>0&&<>{sec("Contactos de la unidad ("+r.contactos.length+")")}
       <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:4}}>{r.contactos.map((c,k)=><div key={k} style={{display:"flex",flexWrap:"wrap",gap:8,fontSize:12,padding:"4px 0",borderBottom:"1px dashed #E4E7EC"}}>
@@ -3539,7 +3542,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
     </div>}
     {inv&&<InvitarCoprop unidad={r} cambio={inv==="cambio"} showToast={showToast} onClose={()=>setInv(null)} alTerminar={cargar}/>}
     {sec("Avisos enviados")}
-    <div style={{fontSize:12,color:"#64748b"}}>{(r.envios||[]).length?r.envios.map(e=>e.tipo+" ("+e.fecha+")").join(", "):"Ninguno"}</div>
+    <div style={{fontSize:12,color:"#475467"}}>{(r.envios||[]).length?r.envios.map(e=>e.tipo+" ("+e.fecha+")").join(", "):"Ninguno"}</div>
   </Ventana>);
 }
 
@@ -3550,7 +3553,7 @@ function FichaDoc({titulo,r,onClose,pie}){
   const val=(k,v)=>["neto","iva","total"].includes(k)?fmtPesos(v):String(v);
   return(<Ventana titulo={titulo} onClose={onClose} pie={pie}>
     {ETQ_DOC.filter(([k])=>r[k]!==undefined&&r[k]!==null&&r[k]!==""&&r[k]!=="—").map(([k,l])=>(
-      <div key={k} style={{display:"flex",gap:8,fontSize:13,padding:"6px 0",borderBottom:"1px solid #f1f5f9"}}><span style={{color:"#64748b",minWidth:120}}>{l}</span><span style={{fontWeight:500,wordBreak:"break-word"}}>{val(k,r[k])}</span></div>))}
+      <div key={k} style={{display:"flex",gap:8,fontSize:13,padding:"6px 0",borderBottom:"1px solid #F2F4F7"}}><span style={{color:"#475467",minWidth:120}}>{l}</span><span style={{fontWeight:500,wordBreak:"break-word"}}>{val(k,r[k])}</span></div>))}
     {(!r.email||r.email==="—")&&<div style={{...alrt("warning"),marginTop:10}}>Este documento se registró sin correo.</div>}
   </Ventana>);
 }
@@ -3644,10 +3647,10 @@ function AvisosCelular(){
 }
 function HoyConserjeria({permisos,setView}){
   const hoy=(permisos||[]).filter(esHoyPermiso);
-  return(<><AvisosCelular/><button onClick={()=>setView("permisos")} style={{width:"100%",textAlign:"left",background:"#fff",border:"1px solid #e2e8f0",borderLeft:"4px solid #7c3aed",borderRadius:10,padding:"12px 14px",cursor:"pointer",marginBottom:14,display:"flex",gap:12,alignItems:"center"}}>
-    <span style={{fontSize:22}}>📅</span><span style={{flex:1}}><span style={{display:"block",fontSize:12,color:"#64748b",fontWeight:600}}>Mudanzas y obras autorizadas hoy</span>
-    <span style={{display:"block",fontSize:22,fontWeight:800,color:"#0f172a"}}>{permisos===null?"…":hoy.length}</span>
-    <span style={{display:"block",fontSize:12,color:"#94a3b8"}}>{hoy.slice(0,4).map(p=>(p.tipo==="mudanza"?"Mudanza ":"Obra ")+p.direccion+" "+p.depto).join(" · ")||"Nada programado"}</span></span><span style={{color:"#94a3b8"}}>›</span></button></>);
+  return(<><AvisosCelular/><button onClick={()=>setView("permisos")} style={{width:"100%",textAlign:"left",background:"#fff",border:"1px solid #E4E7EC",borderLeft:"4px solid #7c3aed",borderRadius:10,padding:"12px 14px",cursor:"pointer",marginBottom:14,display:"flex",gap:12,alignItems:"center"}}>
+    <span style={{fontSize:22}}>📅</span><span style={{flex:1}}><span style={{display:"block",fontSize:12,color:"#475467",fontWeight:600}}>Mudanzas y obras autorizadas hoy</span>
+    <span style={{display:"block",fontSize:22,fontWeight:800,color:"#101828"}}>{permisos===null?"…":hoy.length}</span>
+    <span style={{display:"block",fontSize:12,color:"#667085"}}>{hoy.slice(0,4).map(p=>(p.tipo==="mudanza"?"Mudanza ":"Obra ")+p.direccion+" "+p.depto).join(" · ")||"Nada programado"}</span></span><span style={{color:"#667085"}}>›</span></button></>);
 }
 function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
   const [pk,setPk]=useState(null), [ct,setCt]=useState(null), [cp,setCp]=useState(null), [pv,setPv]=useState(null);
@@ -3661,12 +3664,12 @@ function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
       setCt(j.ok?(j.data||[]).filter(x=>x.tipo==="solicitud_ctrl"&&["pendiente","pago_pendiente"].includes(x.estado)).length:"—"); }catch(_){ setCt("—"); } })();
   },[]);
   const T=({ico,tit,n,sub,color,ir})=>(
-    <button onClick={()=>setView(ir)} style={{flex:"1 1 160px",textAlign:"left",background:"#fff",border:"1px solid #e2e8f0",borderLeft:"4px solid "+color,borderRadius:10,padding:"12px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:12}}>
+    <button onClick={()=>setView(ir)} style={{flex:"1 1 160px",textAlign:"left",background:"#fff",border:"1px solid #E4E7EC",borderLeft:"4px solid "+color,borderRadius:10,padding:"12px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:12}}>
       <span style={{fontSize:22}}>{ico}</span>
-      <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontSize:12,color:"#64748b",fontWeight:600}}>{tit}</span>
-        <span style={{display:"block",fontSize:22,fontWeight:800,color:"#0f172a",lineHeight:1.2}}>{n===null?"…":n}</span>
-        <span style={{display:"block",fontSize:11,color:"#94a3b8"}}>{sub}</span></span>
-      <span style={{color:"#94a3b8"}}>›</span>
+      <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontSize:12,color:"#475467",fontWeight:600}}>{tit}</span>
+        <span style={{display:"block",fontSize:22,fontWeight:800,color:"#101828",lineHeight:1.2}}>{n===null?"…":n}</span>
+        <span style={{display:"block",fontSize:11,color:"#667085"}}>{sub}</span></span>
+      <span style={{color:"#667085"}}>›</span>
     </button>);
   return(<>
     <AvisosCelular/>
@@ -3679,7 +3682,7 @@ function AccesosRapidos({nAbiertas,nOrdVenc,setView,mob,permisos}){
       <T ico="📡" tit="Controles por revisar" n={ct} sub="Solicitudes de control" color="#d97706" ir="comprobantes"/>
       <T ico="📝" tit="Permisos por revisar" n={nPerm} sub="Mudanzas y obras recibidas" color="#7c3aed" ir="permisos"/>
       <T ico="📅" tit="Autorizados hoy" n={nHoy} sub="Mudanzas u obras en curso" color="#0891b2" ir="permisos"/>
-      <T ico="👥" tit="Registro por revisar" n={cp} sub="Copropietarios recibidos" color="#1e3a5f" ir="copropietarios"/>
+      <T ico="👥" tit="Registro por revisar" n={cp} sub="Copropietarios recibidos" color="#1E3A5F" ir="copropietarios"/>
       <T ico="⌛" tit="Préstamos por vencer" n={pv} sub="Parking, próximos 15 días" color="#b45309" ir="parking"/>
     </div>
     </>);
@@ -3700,7 +3703,7 @@ function SitioIntegrado({titulo,url}){
   },[url]);
   return(
     <div style={{display:"flex",flexDirection:"column",height:"calc(100vh - 84px)",margin:"-8px -4px 0"}}>
-      <iframe ref={ref} src={url} title={titulo} onLoad={enviar} style={{flex:1,width:"100%",border:"none",borderRadius:10,background:"#f1f5f9"}}/>
+      <iframe ref={ref} src={url} title={titulo} onLoad={enviar} style={{flex:1,width:"100%",border:"none",borderRadius:10,background:"#F2F4F7"}}/>
     </div>
   );
 }
@@ -3716,7 +3719,7 @@ function CloseModal({req,atts,setAtts,role,onClose,onConfirm,showToast,sinOrden,
     <div style={MSt}>
       <div style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:460,padding:"20px",marginTop:16}}>
         <h3 style={{margin:"0 0 4px",fontSize:15}}>Cerrar solicitud {req.code}</h3>
-        <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>{tieneCorreo(req)?"Se avisará a "+req.requesterEmail+" y se le preguntará si quedó resuelto.":"Esta solicitud no tiene correo de contacto; no se enviará aviso."}</div>
+        <div style={{fontSize:12,color:"#475467",marginBottom:12}}>{tieneCorreo(req)?"Se avisará a "+req.requesterEmail+" y se le preguntará si quedó resuelto.":"Esta solicitud no tiene correo de contacto; no se enviará aviso."}</div>
         {pendientes>0&&<div style={{...alrt("warning"),marginBottom:10}}>Esta solicitud tiene {pendientes} orden{pendientes>1?"es":""} de trabajo sin completar. Al cerrarla, {pendientes>1?"quedarán":"quedará"} <b>cancelada{pendientes>1?"s":""}</b> (con una nota en la orden).</div>}
         {sinOrden&&<div style={{marginBottom:10}}>
           <label style={lbl}>Se cierra sin orden de trabajo. Motivo *</label>
@@ -3728,7 +3731,7 @@ function CloseModal({req,atts,setAtts,role,onClose,onConfirm,showToast,sinOrden,
         {err&&<div style={{color:"#ef4444",fontSize:11,marginTop:2}}>Escribe una nota de cierre. El residente la verá en el correo.</div>}
         <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10}}>
           <button style={BS(true)} onClick={()=>setShowEv(true)}>📷 Agregar foto de cierre</button>
-          <span style={{fontSize:11,color:"#94a3b8"}}>{closure.length>0?closure.length+" foto(s) agregada(s)":"Opcional"}</span>
+          <span style={{fontSize:11,color:"#667085"}}>{closure.length>0?closure.length+" foto(s) agregada(s)":"Opcional"}</span>
         </div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:16}}>
           <button style={BS(true)} onClick={onClose}>Cancelar</button>
@@ -3827,7 +3830,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
   const selM=mob?{...sel,fontSize:16,padding:"10px"}:sel;
   const errTxt=k=>errs[k]?<div style={{color:"#ef4444",fontSize:11,marginTop:2}}>{errs[k]}</div>:null;
   const bErr=k=>errs[k]?{borderColor:"#ef4444",background:"#fef2f2"}:{};
-  const secT=t=><div style={{gridColumn:"1/-1",fontSize:12,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:.4,margin:"6px 0 8px",paddingBottom:4,borderBottom:"1px solid #f1f5f9"}}>{t}</div>;
+  const secT=t=><div style={{gridColumn:"1/-1",fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:.4,margin:"6px 0 8px",paddingBottom:4,borderBottom:"1px solid #F2F4F7"}}>{t}</div>;
 
   const validate=()=>{
     const err={};
@@ -3918,9 +3921,9 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
       <div style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:420,padding:"24px",marginTop:16,textAlign:"center"}}>
         <div style={{fontSize:48,marginBottom:8}}>✅</div>
         <h3 style={{margin:"0 0 6px"}}>Solicitud recibida</h3>
-        <div style={{fontSize:12,color:"#64748b",marginBottom:8}}>Tu código de seguimiento es</div>
+        <div style={{fontSize:12,color:"#475467",marginBottom:8}}>Tu código de seguimiento es</div>
         <div style={{...bdg("#10b981","#f0fdf4"),fontSize:18,padding:"6px 16px",display:"inline-flex",marginBottom:12}}>{done.code}</div>
-        <div style={{fontSize:13,color:"#475569",lineHeight:1.5,marginBottom:18,textAlign:"left",background:"#f8fafc",borderRadius:8,padding:"10px 12px"}}>
+        <div style={{fontSize:13,color:"#475467",lineHeight:1.5,marginBottom:18,textAlign:"left",background:"#F9FAFB",borderRadius:8,padding:"10px 12px"}}>
           <div>• La administración la revisará y asignará un responsable.</div>
           {done.requesterEmail&&<div>• Enviamos la confirmación a <strong>{done.requesterEmail}</strong>.</div>}
           <div>• Puedes ver su avance en {esResidente?"«Mis solicitudes»":"el listado de solicitudes"} con este código.</div>
@@ -3941,7 +3944,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14}}>
           <div>
             <h3 style={{margin:0,fontSize:16}}>{isAdmin?"Nueva solicitud":"Reportar incidencia"}</h3>
-            {!isAdmin&&<div style={{fontSize:12,color:"#64748b",marginTop:2}}>Toma menos de un minuto. Los campos con * son obligatorios.</div>}
+            {!isAdmin&&<div style={{fontSize:12,color:"#475467",marginTop:2}}>Toma menos de un minuto. Los campos con * son obligatorios.</div>}
           </div>
           <button style={BG(true)} onClick={cerrar} aria-label="Cerrar">✕</button>
         </div>
@@ -3950,7 +3953,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
             {["Administrativo","Incidencia"].map(tp=>{
               const isActive=tipo===tp;
               const color=tp==="Administrativo"?"#6366f1":"#ef4444";
-              return <button key={tp} onClick={()=>{setTipo(tp);setErrs({});}} style={{flex:1,padding:"12px",borderRadius:10,border:"2px solid "+(isActive?color:"#e2e8f0"),background:isActive?(tp==="Administrativo"?"#eef2ff":"#fef2f2"):"#f9fafb",color:isActive?color:"#6b7280",fontWeight:isActive?700:400,cursor:"pointer",fontSize:14}}>{tp==="Administrativo"?"📋 Administrativo":"🚨 Incidencia"}</button>;
+              return <button key={tp} onClick={()=>{setTipo(tp);setErrs({});}} style={{flex:1,padding:"12px",borderRadius:10,border:"2px solid "+(isActive?color:"#E4E7EC"),background:isActive?(tp==="Administrativo"?"#eef2ff":"#fef2f2"):"#f9fafb",color:isActive?color:"#6b7280",fontWeight:isActive?700:400,cursor:"pointer",fontSize:14}}>{tp==="Administrativo"?"📋 Administrativo":"🚨 Incidencia"}</button>;
             })}
           </div>
         )}
@@ -3960,29 +3963,29 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
               {secT("🧭 ¿Qué quieres reportar?")}
               <div style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
                 {[["depto","🏠","Mi departamento"],["comun","🏊","Espacio común"],["control","🎛️","Control remoto"]].map(([k,ic,t])=>{ const on=que===k; return(
-                  <button key={k} type="button" onClick={()=>elegirQue(k)} style={{padding:"10px 6px",borderRadius:10,cursor:"pointer",textAlign:"center",fontFamily:"inherit",border:"2px solid "+(on?"#1e3a5f":"#e2e8f0"),background:on?"#eff6ff":"#f9fafb",color:"#1e293b"}}>
+                  <button key={k} type="button" onClick={()=>elegirQue(k)} style={{padding:"10px 6px",borderRadius:10,cursor:"pointer",textAlign:"center",fontFamily:"inherit",border:"2px solid "+(on?"#1E3A5F":"#E4E7EC"),background:on?"#eff6ff":"#f9fafb",color:"#101828"}}>
                     <div style={{fontSize:22}}>{ic}</div><div style={{fontSize:12,fontWeight:on?700:500,marginTop:2}}>{t}</div></button>);})}
               </div>
-              {que==="control"&&<div style={{gridColumn:"1/-1",fontSize:12,color:"#475569",background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:8,padding:"8px 10px",marginBottom:10}}>Para pedir un control debes tener el Registro de Copropietarios de tu unidad al día. La administración revisa la solicitud: si hay que reponerlo o es un 2° control (valor $15.000), te enviará por correo el link para la declaración y el pago.</div>}
+              {que==="control"&&<div style={{gridColumn:"1/-1",fontSize:12,color:"#475467",background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:"8px 10px",marginBottom:10}}>Para pedir un control debes tener el Registro de Copropietarios de tu unidad al día. La administración revisa la solicitud: si hay que reponerlo o es un 2° control (valor $15.000), te enviará por correo el link para la declaración y el pago.</div>}
               {secT("📍 ¿Dónde ocurre?")}
               <div style={fg}><label style={lbl}>Torre / sector</label><select style={selM} value={f.tower} onChange={ev=>{const v=ev.target.value;if(v==="Comun"&&que!=="comun")elegirQue("comun");else if(v!=="Comun"&&que==="comun")setQue("depto");setF(p=>({...p,tower:v,affectedTowers:[],unit:(v==="Comun")===(p.tower==="Comun")?p.unit:""}));}}>{actTowers.map(t=><option key={t.id} value={t.name}>{t.label}</option>)}</select></div>
               <div style={fg} data-err={errs.unit?"1":"0"}><label style={lbl}>{isAreaComun?"Lugar *":"Departamento / unidad *"}</label>{isAreaComun
                 ?<input style={{...inpM,...bErr("unit")}} value={f.unit} onChange={ev=>setFld("unit",ev.target.value)} placeholder="ej: piscina, hall de acceso, estacionamiento -1"/>
-                :<select style={{...selM,...bErr("unit"),color:f.unit?"#1e293b":"#94a3b8"}} value={UNIDADES.includes(f.unit)?f.unit:""} onChange={ev=>setFld("unit",ev.target.value)}><option value="">Selecciona…</option>{UNIDADES.map(u=><option key={u} value={u} style={{color:"#1e293b"}}>{u}</option>)}</select>}{errTxt("unit")}</div>
+                :<select style={{...selM,...bErr("unit"),color:f.unit?"#101828":"#667085"}} value={UNIDADES.includes(f.unit)?f.unit:""} onChange={ev=>setFld("unit",ev.target.value)}><option value="">Selecciona…</option>{UNIDADES.map(u=><option key={u} value={u} style={{color:"#101828"}}>{u}</option>)}</select>}{errTxt("unit")}</div>
 
               {/* Si es Area Común: selector de torres afectadas */}
               {isAreaComun&&(
                 <div style={{...fg,gridColumn:"1/-1"}}>
                   <label style={lbl}>Torres afectadas</label>
                   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:4}}>
-                    <label style={{display:"flex",alignItems:"center",gap:6,fontSize:13,cursor:"pointer",padding:"6px 12px",borderRadius:8,border:"2px solid "+(f.affectedTowers.length===0?"#3b82f6":"#e2e8f0"),background:f.affectedTowers.length===0?"#eff6ff":"#f9fafb",color:f.affectedTowers.length===0?"#1d4ed8":"#374151",fontWeight:f.affectedTowers.length===0?700:400}}>
+                    <label style={{display:"flex",alignItems:"center",gap:6,fontSize:13,cursor:"pointer",padding:"6px 12px",borderRadius:8,border:"2px solid "+(f.affectedTowers.length===0?"#3b82f6":"#E4E7EC"),background:f.affectedTowers.length===0?"#eff6ff":"#f9fafb",color:f.affectedTowers.length===0?"#1d4ed8":"#374151",fontWeight:f.affectedTowers.length===0?700:400}}>
                       <input type="radio" name="affTowers" style={{display:"none"}} checked={f.affectedTowers.length===0} onChange={()=>setFld("affectedTowers",[])}/>
                       Todas las torres
                     </label>
                     {actTowers.filter(t=>t.name!=="Comun").map(t=>{
                       const sel2=f.affectedTowers.includes(t.name);
                       return(
-                        <label key={t.id} style={{display:"flex",alignItems:"center",gap:6,fontSize:13,cursor:"pointer",padding:"6px 12px",borderRadius:8,border:"2px solid "+(sel2?"#6366f1":"#e2e8f0"),background:sel2?"#eef2ff":"#f9fafb",color:sel2?"#4338ca":"#374151",fontWeight:sel2?700:400}}>
+                        <label key={t.id} style={{display:"flex",alignItems:"center",gap:6,fontSize:13,cursor:"pointer",padding:"6px 12px",borderRadius:8,border:"2px solid "+(sel2?"#6366f1":"#E4E7EC"),background:sel2?"#eef2ff":"#f9fafb",color:sel2?"#4338ca":"#374151",fontWeight:sel2?700:400}}>
                           <input type="checkbox" style={{display:"none"}} checked={sel2} onChange={()=>{
                             const cur=f.affectedTowers;
                             setFld("affectedTowers",sel2?cur.filter(x=>x!==t.name):[...cur,t.name]);
@@ -3998,7 +4001,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
               {secT("📝 ¿Qué ocurre?")}
               {que==="control"?(
                 <div style={{...fg,gridColumn:"1/-1"}}><label style={lbl}>¿Qué pasa con el control?</label>
-                  <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>{CTRL_SUBS.map(([s,d])=>{const on=f.subcategory===s;return <button key={s} type="button" onClick={()=>setFld("subcategory",s)} style={{padding:"8px 6px",borderRadius:8,cursor:"pointer",fontFamily:"inherit",border:"2px solid "+(on?"#1e3a5f":"#e2e8f0"),background:on?"#eff6ff":"#fff",textAlign:"center"}}><div style={{fontSize:13,fontWeight:700}}>{s}</div><div style={{fontSize:11,color:"#64748b"}}>{d}</div></button>;})}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>{CTRL_SUBS.map(([s,d])=>{const on=f.subcategory===s;return <button key={s} type="button" onClick={()=>setFld("subcategory",s)} style={{padding:"8px 6px",borderRadius:8,cursor:"pointer",fontFamily:"inherit",border:"2px solid "+(on?"#1E3A5F":"#E4E7EC"),background:on?"#eff6ff":"#fff",textAlign:"center"}}><div style={{fontSize:13,fontWeight:700}}>{s}</div><div style={{fontSize:11,color:"#475467"}}>{d}</div></button>;})}</div>
                 </div>
               ):(<>
               <div style={fg}><label style={lbl}>Tipo de problema</label><select style={selM} value={f.category} onChange={ev=>{const v=ev.target.value;const c=actCats.find(x=>x.name===v);setF(p=>({...p,category:v,subcategory:c?.subs[0]||""}));}}>{actCats.map(c=><option key={c.id}>{c.name}</option>)}</select></div>
@@ -4015,15 +4018,15 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
           <div style={{...fg,gridColumn:"1/-1"}} data-err={errs.description?"1":"0"}>
             <label style={lbl}>Descripción *</label>
             <textarea style={{...inpM,height:tipo==="Administrativo"?120:96,resize:"vertical",fontFamily:"inherit",...bErr("description")}} value={f.description} onChange={ev=>setFld("description",ev.target.value)} placeholder={tipo==="Administrativo"?"Detalle administrativo...":"Ej: Hay una filtración en el techo del baño desde ayer, gotea cuando el vecino de arriba usa la ducha."}/>
-            {errTxt("description")||(tipo==="Incidencia"&&<div style={{fontSize:11,color:descLen>=10?"#10b981":"#94a3b8",marginTop:2}}>{descLen>=10?"✓ Suficiente detalle":"Qué pasa, desde cuándo y dónde exactamente."}</div>)}
+            {errTxt("description")||(tipo==="Incidencia"&&<div style={{fontSize:11,color:descLen>=10?"#10b981":"#667085",marginTop:2}}>{descLen>=10?"✓ Suficiente detalle":"Qué pasa, desde cuándo y dónde exactamente."}</div>)}
           </div>
 
           {tipo==="Incidencia"?(
             <div style={{...fg,gridColumn:"1/-1"}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",padding:"10px 12px",borderRadius:8,background:PB[auto.p]||"#f8fafc",border:"1px solid #e2e8f0"}}>
-                <span style={{fontSize:12,color:"#475569"}}>Prioridad asignada automáticamente:</span>
+              <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",padding:"10px 12px",borderRadius:8,background:PB[auto.p]||"#F9FAFB",border:"1px solid #E4E7EC"}}>
+                <span style={{fontSize:12,color:"#475467"}}>Prioridad asignada automáticamente:</span>
                 <PBadge p={auto.p}/>
-                <span style={{fontSize:11,color:"#64748b",flexBasis:"100%"}}>{auto.motivo}. {PRIO_HELP[auto.p]}</span>
+                <span style={{fontSize:11,color:"#475467",flexBasis:"100%"}}>{auto.motivo}. {PRIO_HELP[auto.p]}</span>
               </div>
             </div>
           ):(
@@ -4032,7 +4035,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
               <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(4,1fr)",gap:6}}>
                 {[...PRIORITIES].reverse().map(p=>{
                   const on=f.priority===p;
-                  return <button key={p} type="button" onClick={()=>setFld("priority",p)} style={{padding:mob?"10px 6px":"8px 6px",borderRadius:8,cursor:"pointer",fontSize:13,border:"2px solid "+(on?PC[p]:"#e2e8f0"),background:on?(PB[p]||"#f9fafb"):"#fff",color:on?PC[p]:"#64748b",fontWeight:on?700:500}}>{p==="Emergencia"?"⚠ ":""}{p}</button>;
+                  return <button key={p} type="button" onClick={()=>setFld("priority",p)} style={{padding:mob?"10px 6px":"8px 6px",borderRadius:8,cursor:"pointer",fontSize:13,border:"2px solid "+(on?PC[p]:"#E4E7EC"),background:on?(PB[p]||"#f9fafb"):"#fff",color:on?PC[p]:"#475467",fontWeight:on?700:500}}>{p==="Emergencia"?"⚠ ":""}{p}</button>;
                 })}
               </div>
             </div>
@@ -4041,7 +4044,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
           {tipo==="Incidencia"&&(
             <>
               <div style={{...fg,gridColumn:"1/-1"}}>
-                <label style={lbl}>Fotos <span style={{fontWeight:400,color:"#94a3b8"}}>(opcional, ayudan a resolver más rápido)</span></label>
+                <label style={lbl}>Fotos <span style={{fontWeight:400,color:"#667085"}}>(opcional, ayudan a resolver más rápido)</span></label>
                 <input ref={fileRef} type="file" accept="image/*" multiple style={{display:"none"}} onChange={handleFiles}/>
                 <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
                   {prevs.map(pv=>(
@@ -4051,28 +4054,28 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
                     </div>
                   ))}
                   {prevs.length<MAX_FOTOS&&(
-                    <button type="button" onClick={()=>fileRef.current.click()} style={{border:"2px dashed #d1d5db",borderRadius:8,padding:prevs.length?"0 14px":"14px",height:prevs.length?60:"auto",flex:prevs.length?"0 0 auto":"1 1 100%",textAlign:"center",cursor:"pointer",background:"#f8fafc",color:"#64748b",fontSize:12}}>
+                    <button type="button" onClick={()=>fileRef.current.click()} style={{border:"2px dashed #d1d5db",borderRadius:8,padding:prevs.length?"0 14px":"14px",height:prevs.length?60:"auto",flex:prevs.length?"0 0 auto":"1 1 100%",textAlign:"center",cursor:"pointer",background:"#F9FAFB",color:"#475467",fontSize:12}}>
                       {prevs.length?"+ Agregar":<><div style={{fontSize:24,marginBottom:4}}>📷</div>Toca para tomar o elegir fotos</>}
                     </button>
                   )}
                 </div>
-                {prevs.length>0&&<div style={{fontSize:11,color:"#94a3b8",marginTop:4}}>{prevs.length} de {MAX_FOTOS} fotos</div>}
+                {prevs.length>0&&<div style={{fontSize:11,color:"#667085",marginTop:4}}>{prevs.length} de {MAX_FOTOS} fotos</div>}
               </div>
 
               {secT("👤 Tus datos de contacto")}
               <div style={fg} data-err={errs.requesterName?"1":"0"}><label style={lbl}>Nombre *</label><input type="text" autoComplete="name" style={{...inpM,...bErr("requesterName")}} value={f.requesterName} onChange={ev=>setFld("requesterName",ev.target.value)}/>{errTxt("requesterName")}</div>
-              <div style={fg} data-err={errs.requesterEmail?"1":"0"}><label style={lbl}>Correo *</label><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" style={{...inpM,...bErr("requesterEmail")}} value={f.requesterEmail} onChange={ev=>setFld("requesterEmail",ev.target.value)} placeholder="nombre@correo.com"/>{errTxt("requesterEmail")||<div style={{fontSize:11,color:"#94a3b8",marginTop:2}}>Aquí te avisaremos del avance.</div>}</div>
-              <div style={fg}><label style={lbl}>Teléfono <span style={{fontWeight:400,color:"#94a3b8"}}>(opcional)</span></label><input type="tel" inputMode="tel" autoComplete="tel" style={inpM} value={f.requesterPhone} onChange={ev=>setFld("requesterPhone",ev.target.value)} placeholder="+56 9 ..."/></div>
+              <div style={fg} data-err={errs.requesterEmail?"1":"0"}><label style={lbl}>Correo *</label><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" style={{...inpM,...bErr("requesterEmail")}} value={f.requesterEmail} onChange={ev=>setFld("requesterEmail",ev.target.value)} placeholder="nombre@correo.com"/>{errTxt("requesterEmail")||<div style={{fontSize:11,color:"#667085",marginTop:2}}>Aquí te avisaremos del avance.</div>}</div>
+              <div style={fg}><label style={lbl}>Teléfono <span style={{fontWeight:400,color:"#667085"}}>(opcional)</span></label><input type="tel" inputMode="tel" autoComplete="tel" style={inpM} value={f.requesterPhone} onChange={ev=>setFld("requesterPhone",ev.target.value)} placeholder="+56 9 ..."/></div>
               {!isAreaComun&&(
-                <label htmlFor="acc" style={{...fg,gridColumn:"1/-1",display:"flex",gap:10,alignItems:"center",cursor:"pointer",padding:"10px 12px",borderRadius:8,border:"1px solid "+(f.accessPermission?"#86efac":"#e2e8f0"),background:f.accessPermission?"#f0fdf4":"#f8fafc"}}>
+                <label htmlFor="acc" style={{...fg,gridColumn:"1/-1",display:"flex",gap:10,alignItems:"center",cursor:"pointer",padding:"10px 12px",borderRadius:8,border:"1px solid "+(f.accessPermission?"#86efac":"#E4E7EC"),background:f.accessPermission?"#f0fdf4":"#F9FAFB"}}>
                   <input type="checkbox" id="acc" style={{width:18,height:18,flexShrink:0}} checked={f.accessPermission} onChange={ev=>setFld("accessPermission",ev.target.checked)}/>
-                  <span style={{fontSize:13}}>Autorizo el ingreso a mi departamento para revisar el problema<div style={{fontSize:11,color:"#94a3b8"}}>Si no lo marcas, coordinaremos contigo antes de entrar.</div></span>
+                  <span style={{fontSize:13}}>Autorizo el ingreso a mi departamento para revisar el problema<div style={{fontSize:11,color:"#667085"}}>Si no lo marcas, coordinaremos contigo antes de entrar.</div></span>
                 </label>
               )}
             </>
           )}
         </div>
-        <div style={{fontSize:11,color:"#94a3b8",marginTop:8,lineHeight:1.4}}>🔒 Usamos tus datos solo para atender esta solicitud y avisarte de su avance. Los ve la administración y quien deba resolverla. <a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Política de privacidad</a></div>
+        <div style={{fontSize:11,color:"#667085",marginTop:8,lineHeight:1.4}}>🔒 Usamos tus datos solo para atender esta solicitud y avisarte de su avance. Los ve la administración y quien deba resolverla. <a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#3b82f6"}}>Política de privacidad</a></div>
         {Object.keys(errs).length>0&&<div style={{...alrt("error"),marginTop:6}}>Falta completar {Object.keys(errs).length===1?"un campo":Object.keys(errs).length+" campos"}. Revisa lo marcado en rojo.</div>}
         <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:10,flexDirection:mob?"column-reverse":"row"}}>
           <button style={{...BS(!mob),...(mob?{width:"100%",justifyContent:"center"}:{})}} onClick={cerrar} disabled={saving}>Cancelar</button>
@@ -4109,31 +4112,31 @@ function TasksView({tasks,reqs,role,setTasks,deleteTask,showToast,mob,respAssign
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
         {TABS.map(t=>{
           const n=base.filter(t.f).length, on=tab===t.id, rojo=t.id==="vencidas"&&n>0;
-          const col=rojo?"#dc2626":"#3b82f6";
-          return <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:mob?"8px 12px":"6px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(on?col:"#e2e8f0"),background:on?col:"#fff",color:on?"#fff":(rojo?col:"#475569"),fontWeight:on||rojo?600:400}}>{t.label} <span style={{opacity:.85}}>({n})</span></button>;
+          const col=rojo?"#D92D20":"#3b82f6";
+          return <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:mob?"8px 12px":"6px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(on?col:"#E4E7EC"),background:on?col:"#fff",color:on?"#fff":(rojo?col:"#475467"),fontWeight:on||rojo?600:400}}>{t.label} <span style={{opacity:.85}}>({n})</span></button>;
         })}
       </div>
       <div style={{...card,padding:12,marginBottom:12}}>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <input style={{...inp,flex:"2 1 180px",minWidth:140}} placeholder="🔍 Buscar por título, persona o código..." value={fi.q} onChange={ev=>setFi(p=>({...p,q:ev.target.value}))}/>
-          <select style={{...sel,flex:"1 1 140px",color:fi.responsible?"#1e293b":"#94a3b8"}} value={fi.responsible} onChange={ev=>setFi(p=>({...p,responsible:ev.target.value}))}><option value="">Persona: todas</option>{(respAssign||[]).map(r=><option key={r}>{r}</option>)}</select>
+          <select style={{...sel,flex:"1 1 140px",color:fi.responsible?"#101828":"#667085"}} value={fi.responsible} onChange={ev=>setFi(p=>({...p,responsible:ev.target.value}))}><option value="">Persona: todas</option>{(respAssign||[]).map(r=><option key={r}>{r}</option>)}</select>
         </div>
       </div>
       {visible.length===0?<Empty msg={q||fi.responsible?"Ninguna orden coincide con la búsqueda.":tab==="pendientes"?"No hay órdenes pendientes 🎉":tab==="vencidas"?"No hay órdenes vencidas ✓":"Sin órdenes"}/>:visible.map(t=>{
         const req=reqs.find(r=>r.id===t.requestId);
         const pend=tareaPend(t), dd=pend?diffDue(t):null;
         return(
-          <div key={t.id} onClick={()=>req&&onOpen&&onOpen(req)} title={req&&onOpen?"Abrir solicitud "+req.code:""} style={{...card,borderLeft:"4px solid "+(dd!==null&&dd<0?"#ef4444":PC[t.priority]||"#e2e8f0"),marginBottom:8,padding:12,cursor:req&&onOpen?"pointer":"default"}}>
+          <div key={t.id} onClick={()=>req&&onOpen&&onOpen(req)} title={req&&onOpen?"Abrir solicitud "+req.code:""} style={{...card,borderLeft:"4px solid "+(dd!==null&&dd<0?"#ef4444":PC[t.priority]||"#E4E7EC"),marginBottom:8,padding:12,cursor:req&&onOpen?"pointer":"default"}}>
             <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
               <div style={{minWidth:0}}>
                 <div style={{fontWeight:600,fontSize:13,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:mob?"normal":"nowrap"}}>{t.title}</div>
-                {req&&<div style={{fontSize:11,color:"#3b82f6"}}>{req.code} · <span style={{color:"#94a3b8"}}>{req.category}</span></div>}
-                <div style={{fontSize:11,color:"#64748b"}}>👤 {t.responsible||"Sin responsable"}{t.ejecutor&&" · 🔧 "+t.ejecutor}</div>
+                {req&&<div style={{fontSize:11,color:"#3b82f6"}}>{req.code} · <span style={{color:"#667085"}}>{req.category}</span></div>}
+                <div style={{fontSize:11,color:"#475467"}}>👤 {t.responsible||"Sin responsable"}{t.ejecutor&&" · 🔧 "+t.ejecutor}</div>
                 <div style={{fontSize:11,marginTop:2,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-                  <span style={{color:"#94a3b8"}}>{t.dueDate?"📅 "+fmtD(t.dueDate):"Sin fecha límite"}</span>
+                  <span style={{color:"#667085"}}>{t.dueDate?"📅 "+fmtD(t.dueDate):"Sin fecha límite"}</span>
                   {dd!==null&&dd<0&&<span style={bdg("#ef4444","#fef2f2")}>Vencida hace {Math.abs(dd)} día{Math.abs(dd)===1?"":"s"}</span>}
                   {dd!==null&&dd>=0&&dd<=3&&<span style={bdg("#92400e","#fffbeb")}>{dd===0?"Vence hoy":"Vence en "+dd+" día"+(dd===1?"":"s")}</span>}
-                  {!lista(t)&&<span style={{color:"#94a3b8"}}>· falta informe</span>}
+                  {!lista(t)&&<span style={{color:"#667085"}}>· falta informe</span>}
                 </div>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",flexShrink:0}}>
@@ -4189,7 +4192,7 @@ function AccesoResidente({onOk}){
   return(
     <div style={{...card,maxWidth:420,margin:"0 auto 12px",padding:18}}>
       <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>🔒 Ver mis solicitudes</div>
-      <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>Para proteger tus datos, confirma que el correo es tuyo. Solo se pide una vez en este dispositivo.</div>
+      <div style={{fontSize:12,color:"#475467",marginBottom:12}}>Para proteger tus datos, confirma que el correo es tuyo. Solo se pide una vez en este dispositivo.</div>
       {msg&&<div style={alrt(msg.t)}>{msg.m}</div>}
       {paso===1?(
         <>
@@ -4252,7 +4255,7 @@ function ResidenteReqs({reqs:reqsApp,tasks:tasksApp,session,onOpen,onNew,mob}){
 
   if(invitado&&acc&&!remoto) return(
     <div style={{...card,textAlign:"center",padding:24}}>
-      {cargando?<div style={{fontSize:13,color:"#64748b"}}>Cargando tus solicitudes...</div>
+      {cargando?<div style={{fontSize:13,color:"#475467"}}>Cargando tus solicitudes...</div>
         :<><div style={{...alrt("error"),textAlign:"left"}}>{errRem||"No se pudieron cargar tus solicitudes."}</div><button style={BP(true)} onClick={cargar}>Reintentar</button></>}
     </div>
   );
@@ -4267,7 +4270,7 @@ function ResidenteReqs({reqs:reqsApp,tasks:tasksApp,session,onOpen,onNew,mob}){
     <div>
       {vencidas.length>0&&(
         <div style={{background:"#fef2f2",border:"1px solid #fca5a5",borderRadius:10,padding:"12px 16px",marginBottom:16}}>
-          <div style={{fontWeight:700,color:"#dc2626",fontSize:14,marginBottom:8}}>⚠ {vencidas.length} orden{vencidas.length>1?"es":""} vencida{vencidas.length>1?"s":""} sin informe</div>
+          <div style={{fontWeight:700,color:"#D92D20",fontSize:14,marginBottom:8}}>⚠ {vencidas.length} orden{vencidas.length>1?"es":""} vencida{vencidas.length>1?"s":""} sin informe</div>
           {vencidas.map(t=>{
             const req=reqs.find(r=>r.id===t.requestId);
             const dias=Math.ceil((hoy-new Date(t.dueDate))/86400000);
@@ -4275,7 +4278,7 @@ function ResidenteReqs({reqs:reqsApp,tasks:tasksApp,session,onOpen,onNew,mob}){
               <div key={t.id} style={{background:"#fff",borderRadius:8,padding:"8px 12px",marginBottom:6,borderLeft:"3px solid #ef4444",fontSize:13}}>
                 <div style={{fontWeight:600}}>{t.title}</div>
                 {req&&<div style={{color:"#3b82f6",fontSize:11}}>{req.code} — {req.category}</div>}
-                <div style={{color:"#dc2626",fontSize:11,marginTop:2}}>Venció hace {dias} día{dias>1?"s":""} · Sin informe de cierre</div>
+                <div style={{color:"#D92D20",fontSize:11,marginTop:2}}>Venció hace {dias} día{dias>1?"s":""} · Sin informe de cierre</div>
               </div>
             );
           })}
@@ -4286,7 +4289,7 @@ function ResidenteReqs({reqs:reqsApp,tasks:tasksApp,session,onOpen,onNew,mob}){
         <div style={{fontWeight:700,fontSize:15}}>Mis solicitudes ({misReqs.length})</div>
         <button style={BP(true)} onClick={onNew}>+ Nueva</button>
       </div>
-      {invitado&&!conCuenta&&<div style={{fontSize:11,color:"#94a3b8",marginBottom:10}}>Solicitudes de {email} · <span style={{color:"#3b82f6",cursor:"pointer"}} onClick={()=>{setAcceso(null);setAcc(null);}}>usar otro correo</span></div>}
+      {invitado&&!conCuenta&&<div style={{fontSize:11,color:"#667085",marginBottom:10}}>Solicitudes de {email} · <span style={{color:"#3b82f6",cursor:"pointer"}} onClick={()=>{setAcceso(null);setAcc(null);}}>usar otro correo</span></div>}
 
       {misReqs.length===0
         ? <Empty msg="Aún no tienes solicitudes. Usa el botón + Nueva para reportar una incidencia."/>
@@ -4294,15 +4297,15 @@ function ResidenteReqs({reqs:reqsApp,tasks:tasksApp,session,onOpen,onNew,mob}){
             const tareasReq=tasks.filter(t=>t.requestId===r.id);
             const venc=tareasReq.filter(t=>t.dueDate&&!t.informe?.trim()&&t.status!=="Completada"&&t.status!=="Cancelada"&&new Date(t.dueDate)<hoy);
             return(
-              <div key={r.id} onClick={()=>onOpen(r)} style={{...card,marginBottom:8,padding:12,cursor:"pointer",borderLeft:"4px solid "+(SC[r.status]||"#e2e8f0")}}>
+              <div key={r.id} onClick={()=>onOpen(r)} style={{...card,marginBottom:8,padding:12,cursor:"pointer",borderLeft:"4px solid "+(SC[r.status]||"#E4E7EC")}}>
                 <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
                   <div style={{minWidth:0}}>
                     <div style={{fontWeight:600,fontSize:13}}>{r.code} — {r.category}</div>
-                    <div style={{fontSize:11,color:"#64748b",marginTop:2}}>{r.description?.slice(0,80)}{r.description?.length>80?"…":""}</div>
-                    <div style={{fontSize:11,color:"#94a3b8",marginTop:2}}>📅 {fmtD(r.createdAt)}</div>
-                    <div style={{fontSize:11,color:"#475569",marginTop:3}}>{sigPaso(r,"Residente",0)}</div>
+                    <div style={{fontSize:11,color:"#475467",marginTop:2}}>{r.description?.slice(0,80)}{r.description?.length>80?"…":""}</div>
+                    <div style={{fontSize:11,color:"#667085",marginTop:2}}>📅 {fmtD(r.createdAt)}</div>
+                    <div style={{fontSize:11,color:"#475467",marginTop:3}}>{sigPaso(r,"Residente",0)}</div>
                     {r.status==="Cerrada"&&!evalDe(r)&&<div style={{fontSize:11,color:"#1d4ed8",fontWeight:600,marginTop:2}}>Toca para decirnos si quedó resuelto →</div>}
-                    {venc.length>0&&<div style={{fontSize:11,color:"#dc2626",marginTop:2}}>⚠ {venc.length} orden{venc.length>1?"es":""} vencida{venc.length>1?"s":""}</div>}
+                    {venc.length>0&&<div style={{fontSize:11,color:"#D92D20",marginTop:2}}>⚠ {venc.length} orden{venc.length>1?"es":""} vencida{venc.length>1?"s":""}</div>}
                   </div>
                   <div style={{flexShrink:0}}><SBadge s={r.status}/></div>
                 </div>
@@ -4381,7 +4384,7 @@ function MisSolicitudes({tasks,reqs,session,role,onOpen,mob}){
             <option value="">Todos los estados</option>
             {STATUSES.map(s=><option key={s}>{s}</option>)}
           </select>
-          <span style={{fontSize:11,color:"#64748b",flexShrink:0}}>{visibleReqs.length} solicitudes</span>
+          <span style={{fontSize:11,color:"#475467",flexShrink:0}}>{visibleReqs.length} solicitudes</span>
         </div>
         {visibleReqs.length>0&&(
           <div style={{marginTop:8,display:"flex",gap:6,alignItems:"center"}}>
@@ -4401,7 +4404,7 @@ function MisSolicitudes({tasks,reqs,session,role,onOpen,mob}){
           const misOTs=activeTareas.filter(t=>t.requestId===r.id);
           const isSel=selIds.includes(r.id);
           return(
-            <div key={r.id} style={{...card,borderLeft:"4px solid "+(isSel?"#6366f1":PC[r.priority]||"#e2e8f0"),marginBottom:8,background:isSel?"#eef2ff":"#fff",transition:"background .15s"}}>
+            <div key={r.id} style={{...card,borderLeft:"4px solid "+(isSel?"#6366f1":PC[r.priority]||"#E4E7EC"),marginBottom:8,background:isSel?"#eef2ff":"#fff",transition:"background .15s"}}>
               <div style={{display:"flex",gap:10,alignItems:"flex-start"}}>
                 {/* Checkbox */}
                 <div style={{paddingTop:2,flexShrink:0}}>
@@ -4414,15 +4417,15 @@ function MisSolicitudes({tasks,reqs,session,role,onOpen,mob}){
                     <PBadge p={r.priority}/>
                     <SBadge s={r.status}/>
                   </div>
-                  <div style={{fontSize:13,fontWeight:600,color:"#1e293b",marginBottom:2}}>{r.category} — {r.subcategory}</div>
-                  <div style={{fontSize:11,color:"#64748b",marginBottom:6}}>{r.description?.slice(0,80)}{r.description?.length>80?"...":""}</div>
+                  <div style={{fontSize:13,fontWeight:600,color:"#101828",marginBottom:2}}>{r.category} — {r.subcategory}</div>
+                  <div style={{fontSize:11,color:"#475467",marginBottom:6}}>{r.description?.slice(0,80)}{r.description?.length>80?"...":""}</div>
                   {/* Mis órdenes en esta solicitud */}
                   {misOTs.map(t=>(
-                    <div key={t.id} style={{background:"#f8fafc",borderRadius:6,padding:"6px 10px",marginBottom:4,border:"1px solid #e2e8f0"}}>
+                    <div key={t.id} style={{background:"#F9FAFB",borderRadius:6,padding:"6px 10px",marginBottom:4,border:"1px solid #E4E7EC"}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                         <div>
                           <span style={{fontSize:12,fontWeight:600}}>{t.title}</span>
-                          <div style={{fontSize:10,color:"#64748b",marginTop:1}}>
+                          <div style={{fontSize:12,color:"#475467",marginTop:1}}>
                             {tabMS==="ejecutor"?"🔧 Ejecutor":"👤 Responsable"} · {t.dueDate?("📅 "+fmtD(t.dueDate)):"Sin fecha"}
                           </div>
                         </div>
@@ -4436,7 +4439,7 @@ function MisSolicitudes({tasks,reqs,session,role,onOpen,mob}){
                       </div>
                     </div>
                   ))}
-                  <div style={{fontSize:10,color:"#94a3b8",marginTop:4}}>Torre {r.tower}{r.unit?" / Unidad "+r.unit:""} · {fmtD(r.createdAt)}</div>
+                  <div style={{fontSize:12,color:"#667085",marginTop:4}}>Torre {r.tower}{r.unit?" / Unidad "+r.unit:""} · {fmtD(r.createdAt)}</div>
                 </div>
               </div>
             </div>
@@ -4446,7 +4449,7 @@ function MisSolicitudes({tasks,reqs,session,role,onOpen,mob}){
 
       {/* Acciones con seleccionados */}
       {selIds.length>0&&(
-        <div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",background:"#1e293b",borderRadius:12,padding:"12px 20px",display:"flex",gap:12,alignItems:"center",zIndex:500,boxShadow:"0 8px 24px rgba(0,0,0,.3)"}}>
+        <div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",background:"#101828",borderRadius:12,padding:"12px 20px",display:"flex",gap:12,alignItems:"center",zIndex:500,boxShadow:"0 8px 24px rgba(0,0,0,.3)"}}>
           <span style={{color:"#fff",fontSize:13,fontWeight:600}}>{selIds.length} seleccionada(s)</span>
           <button style={BS(true)} onClick={()=>setSelIds([])}>Limpiar</button>
           <button style={BP(true)} onClick={()=>{const r=reqs.find(x=>x.id===selIds[0]);if(r)onOpen(r);}}>Ver detalle</button>
@@ -4461,7 +4464,7 @@ function ProviderDash({role,mob,reqs,session}){
   const myReqs=reqs.filter(r=>r.assignedTo&&(r.assignedTo===session?.nombre||r.assignedTo===session?.email));
   return(
     <div>
-      <div style={{...card,background:"#1e3a5f",marginBottom:16}}><div style={{color:"#fff",fontWeight:700,fontSize:16,marginBottom:4}}>Mis Trabajos Asignados</div><div style={{color:"#94a3b8",fontSize:12}}>Asignados a {session?.nombre||"ti"}</div></div>
+      <div style={{...card,background:"#1E3A5F",marginBottom:16}}><div style={{color:"#fff",fontWeight:700,fontSize:16,marginBottom:4}}>Mis Trabajos Asignados</div><div style={{color:"#667085",fontSize:12}}>Asignados a {session?.nombre||"ti"}</div></div>
       <Grid cols={3} mob={mob}>
         <Kpi value={myReqs.filter(r=>!["Cerrada","Rechazada"].includes(r.status)).length} label="Activas" color="#3b82f6" mob={mob}/>
         <Kpi value={myReqs.filter(r=>r.status==="Resuelta").length} label="Resueltas" color="#10b981" mob={mob}/>
@@ -4469,7 +4472,7 @@ function ProviderDash({role,mob,reqs,session}){
       </Grid>
       {myReqs.length===0?<Empty msg="No tienes solicitudes asignadas"/>:(
         <div>{myReqs.map(r=>(
-          <div key={r.id} style={{...card,borderLeft:"4px solid "+(PC[r.priority]||"#e2e8f0"),marginBottom:10,padding:14}}>
+          <div key={r.id} style={{...card,borderLeft:"4px solid "+(PC[r.priority]||"#E4E7EC"),marginBottom:10,padding:14}}>
             <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:4}}><span style={{fontWeight:700,color:"#3b82f6"}}>{r.code}</span><PBadge p={r.priority}/><SBadge s={r.status}/></div>
             <div style={{fontWeight:600,fontSize:14,marginBottom:3}}>{r.category}</div>
             <div style={{fontSize:12,color:"#374151",marginTop:4}}>{r.description}</div>
@@ -4505,7 +4508,7 @@ function Inspections({inspections,setInsp,reqs,setReqs,showToast,role,mob,towers
           return(
             <div key={ins.id} style={{...card,padding:12,marginBottom:8,cursor:"pointer",borderLeft:"4px solid "+(ins.status==="Finalizada"?"#10b981":"#f59e0b")}} onClick={()=>{setSelIns(ins);setSub("detail");}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
-                <div><span style={{fontWeight:700,color:"#6366f1"}}>{ins.id}</span><div style={{fontSize:12,color:"#64748b"}}>{ins.sector} - {fmtD(ins.date)}</div></div>
+                <div><span style={{fontWeight:700,color:"#6366f1"}}>{ins.id}</span><div style={{fontSize:12,color:"#475467"}}>{ins.sector} - {fmtD(ins.date)}</div></div>
                 <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                   <span style={bdg(ins.status==="Finalizada"?"#10b981":"#f59e0b",ins.status==="Finalizada"?"#f0fdf4":"#fffbeb")}>{ins.status}</span>
                   <div style={{display:"flex",gap:4}}>{mal>0&&<span style={bdg("#ef4444","#fef2f2")}>{mal} malos</span>}{reg>0&&<span style={bdg("#f59e0b","#fffbeb")}>{reg} reg.</span>}</div>
@@ -4541,7 +4544,7 @@ function InspForm({inspections,setInsp,reqs,setReqs,showToast,role,onBack,mob,to
       <div style={card}><div style={{display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr 1fr",gap:10}}><div style={fg}><label style={lbl}>Fecha</label><input type="datetime-local" style={inp} value={meta.date} onChange={ev=>setMeta(p=>({...p,date:ev.target.value}))}/></div><div style={fg}><label style={lbl}>Inspector</label><input style={inp} value={meta.inspector} onChange={ev=>setMeta(p=>({...p,inspector:ev.target.value}))}/></div><div style={fg}><label style={lbl}>Sector</label><select style={sel} value={meta.sector} onChange={ev=>setMeta(p=>({...p,sector:ev.target.value}))}>{allSectors.map(s=><option key={s}>{s}</option>)}</select></div></div></div>
       <div style={{...card,padding:14,marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}><div style={{fontWeight:600,fontSize:12}}>Progreso: {answered}/{all.length}</div><div style={{display:"flex",gap:6}}><span style={bdg("#10b981","#f0fdf4")}>{all.filter(v=>v.state==="Bueno").length} ok</span><span style={bdg("#f59e0b","#fffbeb")}>{all.filter(v=>v.state==="Regular").length} reg.</span><span style={bdg("#ef4444","#fef2f2")}>{all.filter(v=>v.state==="Malo").length} malos</span></div></div>
-        <div style={{height:7,background:"#f1f5f9",borderRadius:99}}><div style={{height:7,background:pct===100?"#10b981":"#3b82f6",borderRadius:99,width:pct+"%",transition:"width .3s"}}/></div>
+        <div style={{height:7,background:"#F2F4F7",borderRadius:99}}><div style={{height:7,background:pct===100?"#10b981":"#3b82f6",borderRadius:99,width:pct+"%",transition:"width .3s"}}/></div>
       </div>
       <div style={{display:"flex",gap:6,overflowX:"auto",marginBottom:12,paddingBottom:4}}>
         {CL_SECTIONS.map(s=>{const sm=s.items.map(n=>getItem(s.id,n)).filter(v=>v.state==="Malo").length;return <button key={s.id} style={actSec===s.id?BP(true):BS(true)} onClick={()=>setActSec(s.id)}>{s.label.split(" ")[0]}{sm>0?" ["+sm+"]":""}</button>;})}
@@ -4553,10 +4556,10 @@ function InspForm({inspections,setInsp,reqs,setReqs,showToast,role,onBack,mob,to
           {sec.items.map(name=>{
             const it=getItem(sec.id,name); const isMalo=it.state==="Malo";
             return(
-              <div key={name} style={{borderBottom:"1px solid #f1f5f9",paddingBottom:12,marginBottom:12}}>
+              <div key={name} style={{borderBottom:"1px solid #F2F4F7",paddingBottom:12,marginBottom:12}}>
                 <div style={{fontWeight:600,fontSize:12,marginBottom:6}}>{name}</div>
                 <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
-                  {ITEM_STATES.map(s=><button key={s} onClick={()=>setItem(sec.id,name,"state",s)} style={{padding:"3px 10px",borderRadius:99,fontSize:11,fontWeight:600,cursor:"pointer",border:"2px solid "+(it.state===s?ITEM_COLOR[s]:"#e2e8f0"),background:it.state===s?ITEM_COLOR[s]+"22":"#f9fafb",color:it.state===s?ITEM_COLOR[s]:"#6b7280"}}>{s}</button>)}
+                  {ITEM_STATES.map(s=><button key={s} onClick={()=>setItem(sec.id,name,"state",s)} style={{padding:"3px 10px",borderRadius:99,fontSize:11,fontWeight:600,cursor:"pointer",border:"2px solid "+(it.state===s?ITEM_COLOR[s]:"#E4E7EC"),background:it.state===s?ITEM_COLOR[s]+"22":"#f9fafb",color:it.state===s?ITEM_COLOR[s]:"#6b7280"}}>{s}</button>)}
                 </div>
                 {it.state&&it.state!=="No aplica"&&(
                   <div style={{display:"flex",gap:8,marginBottom:6}}>
@@ -4606,7 +4609,7 @@ function InspDetail({inspection,inspections,setInsp,reqs,setReqs,showToast,role,
     <div>
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
         <button style={BS(true)} onClick={onBack}>← Volver</button>
-        <div style={{flex:1}}><span style={{fontWeight:700,fontSize:mob?15:18}}>{inspection.id}</span><span style={{...bdg(inspection.status==="Finalizada"?"#10b981":"#f59e0b",inspection.status==="Finalizada"?"#f0fdf4":"#fffbeb"),marginLeft:8}}>{inspection.status}</span><div style={{fontSize:11,color:"#64748b"}}>{inspection.sector} - {fmt(inspection.date)}</div></div>
+        <div style={{flex:1}}><span style={{fontWeight:700,fontSize:mob?15:18}}>{inspection.id}</span><span style={{...bdg(inspection.status==="Finalizada"?"#10b981":"#f59e0b",inspection.status==="Finalizada"?"#f0fdf4":"#fffbeb"),marginLeft:8}}>{inspection.status}</span><div style={{fontSize:11,color:"#475467"}}>{inspection.sector} - {fmt(inspection.date)}</div></div>
       </div>
       <Tabs tabs={tabs} active={tab} onChange={setTab} accent="#6366f1"/>
       {tab==="resumen"&&<div><Grid cols={4} mob={mob}><Kpi value={bues.length+regs.length+malos.length} label="Revisados" color="#3b82f6" mob={mob}/><Kpi value={bues.length} label="Buenos" color="#10b981" mob={mob}/><Kpi value={regs.length} label="Regulares" color="#f59e0b" mob={mob}/><Kpi value={malos.length} label="Malos" color="#ef4444" mob={mob}/></Grid><div style={card}><p style={{fontSize:13,margin:0}}>{inspection.conclusion||"Sin conclusión."}</p></div></div>}
@@ -4636,7 +4639,7 @@ function InspDetail({inspection,inspections,setInsp,reqs,setReqs,showToast,role,
           <div key={sec.id} style={{...card,marginBottom:8}}>
             <div style={{fontWeight:700,fontSize:13,marginBottom:8}}>{sec.label}</div>
             <table style={tbl}><thead><tr>{["Item","Estado","Obs","Solicitud"].map(h=><th key={h} style={thS}>{h}</th>)}</tr></thead>
-            <tbody>{sec.items.map(name=>{const it=safeItems[sec.id+"_"+name]||{};return(<tr key={name}><td style={tdS}>{name}</td><td style={tdS}>{it.state?<span style={bdg(ITEM_COLOR[it.state]||"#94a3b8",(ITEM_COLOR[it.state]||"#94a3b8")+"22")}>{it.state}</span>:"---"}</td><td style={tdS}><span style={{fontSize:10,color:"#64748b"}}>{it.obs||"---"}</span></td><td style={tdS}>{it.reqId?<span style={bdg("#10b981","#f0fdf4")}>{it.reqId}</span>:"---"}</td></tr>);})}</tbody></table>
+            <tbody>{sec.items.map(name=>{const it=safeItems[sec.id+"_"+name]||{};return(<tr key={name}><td style={tdS}>{name}</td><td style={tdS}>{it.state?<span style={bdg(ITEM_COLOR[it.state]||"#667085",(ITEM_COLOR[it.state]||"#667085")+"22")}>{it.state}</span>:"---"}</td><td style={tdS}><span style={{fontSize:12,color:"#475467"}}>{it.obs||"---"}</span></td><td style={tdS}>{it.reqId?<span style={bdg("#10b981","#f0fdf4")}>{it.reqId}</span>:"---"}</td></tr>);})}</tbody></table>
           </div>
         ))}</div>
       )}
@@ -4664,7 +4667,7 @@ function InvView({inventory,setInv,reqs,role,showToast,mob}){
         <Kpi value={inventory.filter(i=>i.stock>=i.minStock).length} label="Stock OK" color="#10b981" mob={mob}/>
         <Kpi value={"$"+inventory.reduce((s,i)=>s+(i.stock*i.cost),0).toLocaleString("es-CL")} label="Valor total" color="#3b82f6" mob={mob}/>
       </Grid>
-      {lowStock>0&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,cursor:"pointer",marginBottom:12}} onClick={()=>setFi(p=>({...p,low:true}))}><span style={{fontWeight:700,color:"#dc2626"}}>⚠</span><strong style={{color:"#dc2626"}}>{lowStock} insumo(s) bajo el mínimo</strong></div>}
+      {lowStock>0&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,cursor:"pointer",marginBottom:12}} onClick={()=>setFi(p=>({...p,low:true}))}><span style={{fontWeight:700,color:"#D92D20"}}>⚠</span><strong style={{color:"#D92D20"}}>{lowStock} insumo(s) bajo el mínimo</strong></div>}
       <div style={{...card,padding:12,marginBottom:12}}>
         <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
           <input style={{...inp,flex:2,minWidth:120}} placeholder="Buscar..." value={fi.q} onChange={ev=>setFi(p=>({...p,q:ev.target.value}))}/>
@@ -4678,8 +4681,8 @@ function InvView({inventory,setInv,reqs,role,showToast,mob}){
           return(
             <div key={item.id} style={{...card,borderLeft:"4px solid "+(low?"#ef4444":"#10b981"),padding:12,marginBottom:8}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
-                <div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{item.name}</div><div style={{fontSize:11,color:"#64748b"}}>{item.category} - {item.location}</div></div>
-                <div style={{textAlign:"right"}}><div style={{fontWeight:700,fontSize:16,color:low?"#ef4444":"#1e293b"}}>{item.stock} <span style={{fontSize:11,fontWeight:400}}>{item.unit}</span></div><div style={{fontSize:10,color:"#94a3b8"}}>min: {item.minStock}</div></div>
+                <div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{item.name}</div><div style={{fontSize:11,color:"#475467"}}>{item.category} - {item.location}</div></div>
+                <div style={{textAlign:"right"}}><div style={{fontWeight:700,fontSize:16,color:low?"#ef4444":"#101828"}}>{item.stock} <span style={{fontSize:11,fontWeight:400}}>{item.unit}</span></div><div style={{fontSize:12,color:"#667085"}}>min: {item.minStock}</div></div>
               </div>
               {!readOnly&&(
                 <div style={{display:"flex",gap:6,marginTop:10,flexWrap:"wrap"}}>
@@ -4726,7 +4729,7 @@ function StockModal({data,onConfirm,onClose}){
       <h3 style={{margin:"0 0 12px",fontSize:15}}>{isIn?"Ingreso":"Egreso"} - {data.item.name}</h3>
       <div style={{...alrt(isIn?"success":"error"),marginBottom:12}}>Stock actual: <strong>{data.item.stock} {data.item.unit}</strong></div>
       <div style={fg}><label style={lbl}>Cantidad</label><input type="number" min="1" max={max} style={inp} value={qty} onChange={ev=>setQty(Math.max(1,+ev.target.value))}/></div>
-      <div style={{fontSize:12,color:"#64748b",marginBottom:12}}>Resultante: <strong>{data.item.stock+(isIn?safeQty:-safeQty)} {data.item.unit}</strong></div>
+      <div style={{fontSize:12,color:"#475467",marginBottom:12}}>Resultante: <strong>{data.item.stock+(isIn?safeQty:-safeQty)} {data.item.unit}</strong></div>
       <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
         <button style={BS(true)} onClick={onClose}>Cancelar</button>
         {isIn
@@ -4756,14 +4759,14 @@ function EmailsView({logs,setEmails,role}){
           <span style={bdg("#10b981","#f0fdf4")}>{logs.length} enviados</span>
         </div>
         {visible.length===0?<Empty msg="Sin correos"/>:visible.map((lg,i)=>(
-          <div key={lg.id||i} style={{borderBottom:"1px solid #f1f5f9",padding:"10px 0"}}>
+          <div key={lg.id||i} style={{borderBottom:"1px solid #F2F4F7",padding:"10px 0"}}>
             <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:3,flexWrap:"wrap"}}>
               <span style={{fontWeight:600,fontSize:12,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{lg.subject}</span>
               <span style={bdg("#6366f1","#eef2ff")}>{lg.type}</span>
               {can(role,"manageConfig")&&<button style={{...BG(true),padding:"2px 6px",fontSize:11,color:"#ef4444"}} onClick={()=>setEmails(p=>p.filter(x=>x.id!==lg.id))}>🗑</button>}
             </div>
-            <div style={{fontSize:10,color:"#64748b"}}>{lg.to} - {fmt(lg.date)}</div>
-            <div style={{fontSize:11,background:"#f8fafc",padding:"4px 8px",borderRadius:4,marginTop:4}}>{lg.body}</div>
+            <div style={{fontSize:12,color:"#475467"}}>{lg.to} - {fmt(lg.date)}</div>
+            <div style={{fontSize:11,background:"#F9FAFB",padding:"4px 8px",borderRadius:4,marginTop:4}}>{lg.body}</div>
           </div>
         ))}
       </div>
@@ -4862,7 +4865,7 @@ function Reports({reqs,tasks,inventory,mob}){
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:12}}>
         <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
           {PERIODOS.map(p=>(
-            <button key={p.id} onClick={()=>setPer(p.id)} style={{padding:"5px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(per===p.id?"#6366f1":"#e2e8f0"),background:per===p.id?"#6366f1":"#fff",color:per===p.id?"#fff":"#64748b",fontWeight:per===p.id?600:400}}>{p.label}</button>
+            <button key={p.id} onClick={()=>setPer(p.id)} style={{padding:"5px 12px",borderRadius:99,fontSize:12,cursor:"pointer",border:"1px solid "+(per===p.id?"#6366f1":"#E4E7EC"),background:per===p.id?"#6366f1":"#fff",color:per===p.id?"#fff":"#475467",fontWeight:per===p.id?600:400}}>{p.label}</button>
           ))}
         </div>
         <button style={BS(true)} onClick={exportCSV} disabled={!rq.length}>⬇ Exportar Excel (CSV)</button>
@@ -4877,16 +4880,16 @@ function Reports({reqs,tasks,inventory,mob}){
       </Grid>
 
       {/* ¿Se cumple el objetivo? */}
-      <div style={{fontSize:12,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:.4,margin:"4px 0 8px"}}>¿Se está cumpliendo el objetivo?</div>
+      <div style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:.4,margin:"4px 0 8px"}}>¿Se está cumpliendo el objetivo?</div>
       <Grid cols={mob?1:2} mob={mob}>
-        <Kpi value={pctLegal===null?"---":pctLegal+"%"} label={"Respondidas dentro de 20 días · Ley 21.442 art. 18"+(conResp.length?" ("+nRespOk+" de "+conResp.length+")":"")} color={pctLegal===null?"#94a3b8":pctLegal>=95?"#10b981":pctLegal>=80?"#f59e0b":"#ef4444"} mob={mob}/>
+        <Kpi value={pctLegal===null?"---":pctLegal+"%"} label={"Respondidas dentro de 20 días · Ley 21.442 art. 18"+(conResp.length?" ("+nRespOk+" de "+conResp.length+")":"")} color={pctLegal===null?"#667085":pctLegal>=95?"#10b981":pctLegal>=80?"#f59e0b":"#ef4444"} mob={mob}/>
         <Kpi value={legalVenc} label="Sin respuesta y con plazo legal vencido" color={legalVenc?"#ef4444":"#10b981"} mob={mob}/>
       </Grid>
       <Grid cols={4} mob={mob}>
-        <Kpi value={pctPlazo===null?"---":pctPlazo+"%"} label={"Resueltas dentro de plazo"+(conPlazo.length?" ("+nEnPlazo+" de "+conPlazo.length+")":"")} color={pctPlazo===null?"#94a3b8":pctPlazo>=80?"#10b981":pctPlazo>=50?"#f59e0b":"#ef4444"} mob={mob}/>
+        <Kpi value={pctPlazo===null?"---":pctPlazo+"%"} label={"Resueltas dentro de plazo"+(conPlazo.length?" ("+nEnPlazo+" de "+conPlazo.length+")":"")} color={pctPlazo===null?"#667085":pctPlazo>=80?"#10b981":pctPlazo>=50?"#f59e0b":"#ef4444"} mob={mob}/>
         <Kpi value={abFuera.length} label="Abiertas fuera de plazo" color={abFuera.length?"#f97316":"#10b981"} mob={mob}/>
         <Kpi value={fmtHoras(hAsig)} label={"Tiempo hasta asignar"+(nAsig?" ("+nAsig+" asignadas)":"")} color="#6366f1" mob={mob}/>
-        <Kpi value={pctSi===null?"---":pctSi+"%"} label={"Residente confirma solución"+(evaluadas.length?" ("+nSi+" de "+evaluadas.length+" respuestas)":" (sin respuestas)")} color={pctSi===null?"#94a3b8":pctSi>=80?"#10b981":pctSi>=50?"#f59e0b":"#ef4444"} mob={mob}/>
+        <Kpi value={pctSi===null?"---":pctSi+"%"} label={"Residente confirma solución"+(evaluadas.length?" ("+nSi+" de "+evaluadas.length+" respuestas)":" (sin respuestas)")} color={pctSi===null?"#667085":pctSi>=80?"#10b981":pctSi>=50?"#f59e0b":"#ef4444"} mob={mob}/>
       </Grid>
 
       {rq.length===0&&<div style={card}><Empty msg="No hay solicitudes en este período"/></div>}
@@ -4898,7 +4901,7 @@ function Reports({reqs,tasks,inventory,mob}){
           {sinAsignar.slice(0,5).map(r=>(
             <div key={r.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"5px 0",borderBottom:"1px solid #fde68a",fontSize:12}}>
               <span style={{fontWeight:600,color:"#3b82f6"}}>{r.code}</span>
-              <span style={{color:"#64748b",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.category} · hace {diasAbierta(r)} día(s)</span>
+              <span style={{color:"#475467",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.category} · hace {diasAbierta(r)} día(s)</span>
               <PBadge p={r.priority}/>
             </div>
           ))}
@@ -4916,14 +4919,14 @@ function Reports({reqs,tasks,inventory,mob}){
                 <div title={"Creadas: "+m.creadas} style={{flex:1,background:"#3b82f6",borderRadius:"3px 3px 0 0",height:m.creadas?Math.max(3,Math.round(m.creadas/maxTend*80)):1}}/>
                 <div title={"Cerradas: "+m.cerradas} style={{flex:1,background:"#10b981",borderRadius:"3px 3px 0 0",height:m.cerradas?Math.max(3,Math.round(m.cerradas/maxTend*80)):1}}/>
               </div>
-              <div style={{fontSize:10,color:"#64748b",fontWeight:600}}>{m.creadas} / {m.cerradas}</div>
-              <div style={{fontSize:9,color:"#94a3b8"}}>{m.label}</div>
+              <div style={{fontSize:12,color:"#475467",fontWeight:600}}>{m.creadas} / {m.cerradas}</div>
+              <div style={{fontSize:12,color:"#667085"}}>{m.label}</div>
             </div>
           ))}
         </div>
         <div style={{display:"flex",gap:12,marginTop:6,justifyContent:"center"}}>
-          <div style={{display:"flex",gap:4,alignItems:"center"}}><div style={{width:10,height:10,background:"#3b82f6",borderRadius:2}}/><span style={{fontSize:11,color:"#64748b"}}>Creadas</span></div>
-          <div style={{display:"flex",gap:4,alignItems:"center"}}><div style={{width:10,height:10,background:"#10b981",borderRadius:2}}/><span style={{fontSize:11,color:"#64748b"}}>Cerradas</span></div>
+          <div style={{display:"flex",gap:4,alignItems:"center"}}><div style={{width:10,height:10,background:"#3b82f6",borderRadius:2}}/><span style={{fontSize:11,color:"#475467"}}>Creadas</span></div>
+          <div style={{display:"flex",gap:4,alignItems:"center"}}><div style={{width:10,height:10,background:"#10b981",borderRadius:2}}/><span style={{fontSize:11,color:"#475467"}}>Cerradas</span></div>
         </div>
       </div>
 
@@ -4937,11 +4940,11 @@ function Reports({reqs,tasks,inventory,mob}){
                 <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0,fontWeight:500}}>{x.c}</span>
                 <div style={{display:"flex",gap:4,flexShrink:0,alignItems:"center"}}>
                   <span style={{fontWeight:700}}>{x.total}</span>
-                  {x.avg!==null&&<span style={bdg("#64748b","#f1f5f9")}>{fmtDias(x.avg)} prom.</span>}
+                  {x.avg!==null&&<span style={bdg("#475467","#F2F4F7")}>{fmtDias(x.avg)} prom.</span>}
                   {x.abiertas>0&&<span style={bdg("#d97706","#fffbeb")}>{x.abiertas} abierta{x.abiertas>1?"s":""}</span>}
                 </div>
               </div>
-              <div style={{height:6,background:"#f1f5f9",borderRadius:99}}>
+              <div style={{height:6,background:"#F2F4F7",borderRadius:99}}>
                 <div style={{height:6,background:"#6366f1",borderRadius:99,width:(x.total/maxCat*100)+"%"}}/>
               </div>
             </div>
@@ -4960,14 +4963,14 @@ function Reports({reqs,tasks,inventory,mob}){
                   <span style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>{resp}</span>
                   <div style={{display:"flex",gap:4,flexShrink:0}}>
                     <span style={bdg("#10b981","#f0fdf4")}>{st.cerradas}/{st.asignadas}</span>
-                    {avg!==null&&<span style={bdg("#64748b","#f1f5f9")}>{fmtDias(avg)} prom.</span>}
+                    {avg!==null&&<span style={bdg("#475467","#F2F4F7")}>{fmtDias(avg)} prom.</span>}
                     {st.ordVenc>0&&<span style={bdg("#ef4444","#fef2f2")}>{st.ordVenc} orden{st.ordVenc>1?"es":""} venc.</span>}
                   </div>
                 </div>
-                <div style={{height:6,background:"#f1f5f9",borderRadius:99}}>
+                <div style={{height:6,background:"#F2F4F7",borderRadius:99}}>
                   <div style={{height:6,background:pct>=80?"#10b981":pct>=50?"#f59e0b":"#ef4444",borderRadius:99,width:pct+"%"}}/>
                 </div>
-                <div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>{st.asignadas>0?pct+"% cerradas · "+st.pendientes+" pendiente"+(st.pendientes!==1?"s":""):"Solo órdenes de trabajo"}</div>
+                <div style={{fontSize:12,color:"#667085",marginTop:2}}>{st.asignadas>0?pct+"% cerradas · "+st.pendientes+" pendiente"+(st.pendientes!==1?"s":""):"Solo órdenes de trabajo"}</div>
               </div>
             );
           })}
@@ -4982,8 +4985,8 @@ function Reports({reqs,tasks,inventory,mob}){
             return c>0?(
               <div key={s} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
                 <div style={{width:92,flexShrink:0}}><SBadge s={s}/></div>
-                <div style={{flex:1,height:5,background:"#f1f5f9",borderRadius:99}}>
-                  <div style={{height:5,background:SC[s]||"#94a3b8",borderRadius:99,width:pct+"%"}}/>
+                <div style={{flex:1,height:5,background:"#F2F4F7",borderRadius:99}}>
+                  <div style={{height:5,background:SC[s]||"#667085",borderRadius:99,width:pct+"%"}}/>
                 </div>
                 <span style={{fontWeight:700,fontSize:12,minWidth:24,textAlign:"right"}}>{c}</span>
               </div>
@@ -5000,7 +5003,7 @@ function Reports({reqs,tasks,inventory,mob}){
             return(
               <div key={p} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
                 <div style={{width:92,flexShrink:0}}><PBadge p={p}/></div>
-                <div style={{flex:1,height:5,background:"#f1f5f9",borderRadius:99}}>
+                <div style={{flex:1,height:5,background:"#F2F4F7",borderRadius:99}}>
                   <div style={{height:5,background:PC[p],borderRadius:99,width:pct+"%"}}/>
                 </div>
                 <span style={{fontWeight:700,fontSize:12,minWidth:20,textAlign:"right"}}>{n}</span>
@@ -5012,20 +5015,20 @@ function Reports({reqs,tasks,inventory,mob}){
         {/* Cumplimiento de plazos por prioridad */}
         <div style={card}>
           <div style={{fontWeight:700,fontSize:13,marginBottom:2}}>⏱ Cumplimiento de plazos</div>
-          <div style={{fontSize:11,color:"#94a3b8",marginBottom:10}}>Cerradas dentro del plazo de su prioridad.</div>
+          <div style={{fontSize:11,color:"#667085",marginBottom:10}}>Cerradas dentro del plazo de su prioridad.</div>
           {slaPrio.map(x=>{
             const pc=pct(x.ok,x.total);
             return(
               <div key={x.p} style={{marginBottom:10}}>
                 <div style={{display:"flex",justifyContent:"space-between",gap:6,fontSize:11,marginBottom:3,alignItems:"center"}}>
-                  <span><PBadge p={x.p}/> <span style={{color:"#94a3b8"}}>plazo {slaTxt(x.p)}</span></span>
+                  <span><PBadge p={x.p}/> <span style={{color:"#667085"}}>plazo {slaTxt(x.p)}</span></span>
                   <span style={{display:"flex",gap:4,alignItems:"center"}}>
                     <span style={{fontWeight:700}}>{pc===null?"sin cierres":pc+"% ("+x.ok+"/"+x.total+")"}</span>
                     {x.fuera>0&&<span style={bdg("#c2410c","#fff7ed")}>{x.fuera} abierta{x.fuera>1?"s":""} atrasada{x.fuera>1?"s":""}</span>}
                   </span>
                 </div>
-                <div style={{height:6,background:"#f1f5f9",borderRadius:99}}>
-                  <div style={{height:6,background:pc===null?"#e2e8f0":pc>=80?"#10b981":pc>=50?"#f59e0b":"#ef4444",borderRadius:99,width:(pc||0)+"%"}}/>
+                <div style={{height:6,background:"#F2F4F7",borderRadius:99}}>
+                  <div style={{height:6,background:pc===null?"#E4E7EC":pc>=80?"#10b981":pc>=50?"#f59e0b":"#ef4444",borderRadius:99,width:(pc||0)+"%"}}/>
                 </div>
               </div>
             );
@@ -5095,9 +5098,9 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
   const mantTabs=[{id:"mant",label:"Mantenciones"},{id:"certs",label:"Certificaciones"+(certsVenc+certsPorV>0?" ⚠":"")}];
   return(
     <div>
-      {vencidas>0&&mantTab==="mant"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#dc2626"}}>✗</span><strong style={{color:"#dc2626"}}>{vencidas} vencida(s)</strong></div>}
+      {vencidas>0&&mantTab==="mant"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#D92D20"}}>✗</span><strong style={{color:"#D92D20"}}>{vencidas} vencida(s)</strong></div>}
       {porVencer>0&&mantTab==="mant"&&<div style={{...card,background:"#fffbeb",border:"1px solid #fde68a",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#92400e"}}>!</span><strong style={{color:"#92400e"}}>{porVencer} por vencer</strong></div>}
-      {certsVenc>0&&mantTab==="certs"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#dc2626"}}>✗</span><strong style={{color:"#dc2626"}}>{certsVenc} certificación(es) vencida(s)</strong></div>}
+      {certsVenc>0&&mantTab==="certs"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#D92D20"}}>✗</span><strong style={{color:"#D92D20"}}>{certsVenc} certificación(es) vencida(s)</strong></div>}
       {certsPorV>0&&mantTab==="certs"&&<div style={{...card,background:"#fffbeb",border:"1px solid #fde68a",display:"flex",alignItems:"center",gap:10,marginBottom:12}}><span style={{fontWeight:700,color:"#92400e"}}>!</span><strong style={{color:"#92400e"}}>{certsPorV} vencen en 30 días</strong></div>}
       <Tabs tabs={mantTabs} active={mantTab} onChange={setMantTab}/>
       {mantTab==="mant"&&(
@@ -5115,11 +5118,11 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
               const dL=m.nextDate?Math.ceil((new Date(m.nextDate)-new Date())/86400000):null;
               const dC=dL===null?"#374151":dL<0?"#ef4444":dL<=30?"#f59e0b":"#374151";
               return(
-                <div key={m.id} style={{...card,borderLeft:"4px solid "+(MANT_SC[m.computedStatus]||"#e2e8f0"),marginBottom:10,padding:14,cursor:"pointer"}} onClick={()=>{setSel(m);setSub("detail");}}>
+                <div key={m.id} style={{...card,borderLeft:"4px solid "+(MANT_SC[m.computedStatus]||"#E4E7EC"),marginBottom:10,padding:14,cursor:"pointer"}} onClick={()=>{setSel(m);setSub("detail");}}>
                   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontWeight:700,fontSize:14,marginBottom:3}}>{m.asset}</div>
-                      <div style={{fontSize:11,color:"#64748b"}}>{m.subcategory} - {m.location}</div>
+                      <div style={{fontSize:11,color:"#475467"}}>{m.subcategory} - {m.location}</div>
                     </div>
                     <div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-end"}}>
                       <MBadge m={m}/>
@@ -5144,7 +5147,7 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
           {activeEquipos.length===0?<div style={alrt("warning")}>No hay equipos activos. Ve a Config → Equipos.</div>:(
             <div>
               <div style={{...card,padding:12,marginBottom:12,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <div style={{fontSize:13,color:"#64748b"}}>{activeEquipos.length} equipos activos</div>
+                <div style={{fontSize:13,color:"#475467"}}>{activeEquipos.length} equipos activos</div>
                 {!readOnly&&<button style={BP(true)} onClick={()=>{setEditCert(null);setShowCertForm(true);}}>+ Nueva certificación</button>}
               </div>
               {activeEquipos.map(eq=>{
@@ -5159,13 +5162,13 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
                       <div style={{flex:1}}>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
                           <span style={{fontSize:22}}>{eq.icono}</span>
-                          <div><div style={{fontWeight:700,fontSize:14}}>{eq.nombre}</div><div style={{fontSize:11,color:"#64748b"}}>Frecuencia: {eq.frecuencia}</div></div>
+                          <div><div style={{fontWeight:700,fontSize:14}}>{eq.nombre}</div><div style={{fontSize:11,color:"#475467"}}>Frecuencia: {eq.frecuencia}</div></div>
                         </div>
                         {lastCert?(
                           <div style={{background:cBg,borderRadius:8,padding:"8px 10px",marginTop:6}}>
                             <div style={{fontSize:12,fontWeight:600,color:cColor}}>{dL<0?"Vencida hace "+Math.abs(dL)+" días":dL===0?"Vence hoy":dL<=30?"Vence en "+dL+" días":"Vigente · "+dL+" días"}</div>
-                            <div style={{fontSize:11,color:"#64748b",marginTop:2}}>Última: {fmtD(lastCert.fecha)} · Vence: {fmtD(lastCert.vencimiento)}</div>
-                            {lastCert.empresa&&<div style={{fontSize:11,color:"#64748b"}}>Empresa: {lastCert.empresa}</div>}
+                            <div style={{fontSize:11,color:"#475467",marginTop:2}}>Última: {fmtD(lastCert.fecha)} · Vence: {fmtD(lastCert.vencimiento)}</div>
+                            {lastCert.empresa&&<div style={{fontSize:11,color:"#475467"}}>Empresa: {lastCert.empresa}</div>}
                           </div>
                         ):<div style={{...alrt("warning"),margin:"6px 0 0"}}>Sin certificación registrada</div>}
                       </div>
@@ -5174,7 +5177,7 @@ function MantView({mant,setMant,role,showToast,mob,respList,towers,equipos,setEq
                     {equipCerts.length>1&&(
                       <details style={{marginTop:8}}>
                         <summary style={{fontSize:11,color:"#6366f1",cursor:"pointer"}}>Historial ({equipCerts.length})</summary>
-                        <div>{equipCerts.map(c=><div key={c.id} style={{fontSize:11,padding:"4px 0",borderBottom:"1px solid #f1f5f9",display:"flex",justifyContent:"space-between"}}><span>{fmtD(c.fecha)} → {fmtD(c.vencimiento)}</span><span style={{color:"#64748b"}}>{c.empresa}</span></div>)}</div>
+                        <div>{equipCerts.map(c=><div key={c.id} style={{fontSize:11,padding:"4px 0",borderBottom:"1px solid #F2F4F7",display:"flex",justifyContent:"space-between"}}><span>{fmtD(c.fecha)} → {fmtD(c.vencimiento)}</span><span style={{color:"#475467"}}>{c.empresa}</span></div>)}</div>
                       </details>
                     )}
                   </div>
@@ -5256,10 +5259,10 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
         <button style={BS(true)} onClick={onBack}>← Volver</button>
         <div style={{flex:1}}>
           <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><span style={{fontWeight:700,fontSize:mob?15:18}}>{m.asset}</span><MBadge m={m}/></div>
-          <div style={{fontSize:11,color:"#64748b"}}>{m.code} - {m.category}</div>
+          <div style={{fontSize:11,color:"#475467"}}>{m.code} - {m.category}</div>
         </div>
       </div>
-      {st==="Vencida"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10}}><span style={{fontWeight:700,color:"#dc2626"}}>✗</span><strong style={{color:"#dc2626"}}>VENCIDA hace {Math.abs(dL||0)} días</strong></div>}
+      {st==="Vencida"&&<div style={{...card,background:"#fef2f2",border:"1px solid #fca5a5",display:"flex",alignItems:"center",gap:10}}><span style={{fontWeight:700,color:"#D92D20"}}>✗</span><strong style={{color:"#D92D20"}}>VENCIDA hace {Math.abs(dL||0)} días</strong></div>}
       {!readOnly&&(
         <div style={{...card,padding:12,marginBottom:12}}>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -5285,7 +5288,7 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
             <div>{[...m.history].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(h=>(
               <div key={h.id||h.date} style={{...card,borderLeft:"4px solid #6366f1",marginBottom:8}}>
                 <div style={{fontWeight:600,fontSize:13}}>{h.tipo} - {fmtD(h.date)}</div>
-                <div style={{fontSize:11,color:"#64748b"}}>{h.responsible}</div>
+                <div style={{fontSize:11,color:"#475467"}}>{h.responsible}</div>
                 {h.notes&&<p style={{fontSize:12,margin:"6px 0 0"}}>{h.notes}</p>}
                 {h.costReal>0&&<span style={bdg("#10b981","#f0fdf4")}>${Number(h.costReal).toLocaleString("es-CL")}</span>}
               </div>
@@ -5300,7 +5303,7 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
           {m.documents.length===0&&!showDF?<Empty msg="Sin documentos"/>:m.documents.map(d=>(
             <div key={d.id} style={{...card,display:"flex",alignItems:"center",gap:12,marginBottom:8}}>
               <div style={{fontWeight:600,fontSize:13}}>{d.name}</div>
-              <div style={{fontSize:11,color:"#64748b"}}>{fmtD(d.date)}</div>
+              <div style={{fontSize:11,color:"#475467"}}>{fmtD(d.date)}</div>
             </div>
           ))}
         </div>
@@ -5308,8 +5311,8 @@ function MantDetail({item,mant,setMant,role,showToast,mob,readOnly,onBack,respLi
       {tab==="comments"&&(
         <div style={card}>
           {m.comments.map((c,i)=>(
-            <div key={i} style={{borderLeft:"3px solid #e2e8f0",paddingLeft:10,marginBottom:10}}>
-              <strong style={{fontSize:12}}>{c.user}</strong><span style={{fontSize:10,color:"#94a3b8",marginLeft:8}}>{fmt(c.date)}</span>
+            <div key={i} style={{borderLeft:"3px solid #E4E7EC",paddingLeft:10,marginBottom:10}}>
+              <strong style={{fontSize:12}}>{c.user}</strong><span style={{fontSize:12,color:"#667085",marginLeft:8}}>{fmt(c.date)}</span>
               <p style={{margin:"4px 0 0",fontSize:13}}>{c.text}</p>
             </div>
           ))}
@@ -5346,7 +5349,7 @@ function HistForm({onSave,onClose,respList}){
 function DocForm({onSave,onClose}){
   const [f,setF]=useState({name:"",notes:""});
   return(
-    <div style={{...card,border:"2px solid #e2e8f0",marginBottom:12}}>
+    <div style={{...card,border:"2px solid #E4E7EC",marginBottom:12}}>
       <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><div style={{fontWeight:600,fontSize:13}}>Agregar documento</div><button style={BG(true)} onClick={onClose}>✕</button></div>
       <div style={fg}><label style={lbl}>Nombre *</label><input style={inp} value={f.name} onChange={ev=>setF(p=>({...p,name:ev.target.value}))}/></div>
       <div style={fg}><label style={lbl}>Notas</label><input style={inp} value={f.notes} onChange={ev=>setF(p=>({...p,notes:ev.target.value}))}/></div>
@@ -5411,11 +5414,11 @@ function ConfigView({cats,setCats,towers,setTowers,equipos,setEquipos,showToast,
       <Tabs tabs={cfgTabs} active={tab} onChange={setTab}/>
       {tab==="cats"&&(
         <div>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#64748b"}}>{cats.filter(c=>c.active).length} activas</div><button style={BP(true)} onClick={()=>{setEditCat(null);setShowCF(true);}}>+ Nueva</button></div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#475467"}}>{cats.filter(c=>c.active).length} activas</div><button style={BP(true)} onClick={()=>{setEditCat(null);setShowCF(true);}}>+ Nueva</button></div>
           <div style={card}>{cats.map((cat,idx)=>(
-            <div key={cat.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 0",borderBottom:"1px solid #f1f5f9",opacity:cat.active?1:.5,flexWrap:"wrap"}}>
-              <div style={{display:"flex",flexDirection:"column"}}><button style={{...BG(true),padding:"1px 4px",fontSize:10}} onClick={()=>mvCat(idx,-1)}>▲</button><button style={{...BG(true),padding:"1px 4px",fontSize:10}} onClick={()=>mvCat(idx,1)}>▼</button></div>
-              <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{cat.name}</div><div style={{fontSize:11,color:"#64748b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cat.subs.join(", ")}</div></div>
+            <div key={cat.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 0",borderBottom:"1px solid #F2F4F7",opacity:cat.active?1:.5,flexWrap:"wrap"}}>
+              <div style={{display:"flex",flexDirection:"column"}}><button style={{...BG(true),padding:"1px 4px",fontSize:12}} onClick={()=>mvCat(idx,-1)}>▲</button><button style={{...BG(true),padding:"1px 4px",fontSize:12}} onClick={()=>mvCat(idx,1)}>▼</button></div>
+              <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{cat.name}</div><div style={{fontSize:11,color:"#475467",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cat.subs.join(", ")}</div></div>
               <div style={{display:"flex",gap:4}}><button style={BS(true)} onClick={()=>{setEditCat(cat);setShowCF(true);}}>Editar</button><button style={cat.active?BW(true):BSu(true)} onClick={()=>toggleCat(cat.id)}>{cat.active?"Desact.":"Activar"}</button><button style={BD(true)} onClick={()=>setCats(p=>p.filter(c=>c.id!==cat.id))}>X</button></div>
             </div>
           ))}</div>
@@ -5424,9 +5427,9 @@ function ConfigView({cats,setCats,towers,setTowers,equipos,setEquipos,showToast,
       )}
       {tab==="towers"&&(
         <div>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#64748b"}}>{towers.filter(t=>t.active).length} activas</div><button style={BP(true)} onClick={()=>{setEditTow(null);setShowTF(true);}}>+ Nueva torre</button></div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#475467"}}>{towers.filter(t=>t.active).length} activas</div><button style={BP(true)} onClick={()=>{setEditTow(null);setShowTF(true);}}>+ Nueva torre</button></div>
           <div style={card}>{towers.map(t=>(
-            <div key={t.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 0",borderBottom:"1px solid #f1f5f9",opacity:t.active?1:.5,flexWrap:"wrap"}}>
+            <div key={t.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 0",borderBottom:"1px solid #F2F4F7",opacity:t.active?1:.5,flexWrap:"wrap"}}>
               <div style={{width:34,height:34,borderRadius:8,background:"#eff6ff",border:"1px solid #bfdbfe",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:14,color:"#3b82f6"}}>{t.name}</div>
               <div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{t.label}</div></div>
               <div style={{display:"flex",gap:4}}><button style={BS(true)} onClick={()=>{setEditTow(t);setShowTF(true);}}>Editar</button><button style={t.active?BW(true):BSu(true)} onClick={()=>toggleTow(t.id)}>{t.active?"Desact.":"Activar"}</button><button style={BD(true)} onClick={()=>setTowers(p=>p.filter(x=>x.id!==t.id))}>X</button></div>
@@ -5438,18 +5441,18 @@ function ConfigView({cats,setCats,towers,setTowers,equipos,setEquipos,showToast,
       {tab==="equipos"&&(
         <div>
           <div style={{...alrt("info"),marginBottom:12}}>Activa los equipos que existen en tu edificio.</div>
-          <div style={card}>{EQUIP_TIPOS.map(et=>{const eq=(equipos||[]).find(x=>x.id===et.id)||{...et,active:false};return(<div key={et.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid #f1f5f9",opacity:eq.active?1:.5}}><div style={{fontSize:24}}>{et.icono}</div><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{et.nombre}</div><div style={{fontSize:11,color:"#64748b"}}>{et.frecuencia}</div></div><button style={eq.active?BW(true):BSu(true)} onClick={()=>setEquipos(p=>p.map(x=>x.id===et.id?{...x,active:!x.active}:x))}>{eq.active?"Desactivar":"Activar"}</button></div>);})}</div>
-          <div style={{fontSize:12,color:"#64748b",marginTop:8}}>{(equipos||[]).filter(x=>x.active).length} equipos activos</div>
+          <div style={card}>{EQUIP_TIPOS.map(et=>{const eq=(equipos||[]).find(x=>x.id===et.id)||{...et,active:false};return(<div key={et.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid #F2F4F7",opacity:eq.active?1:.5}}><div style={{fontSize:24}}>{et.icono}</div><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13}}>{et.nombre}</div><div style={{fontSize:11,color:"#475467"}}>{et.frecuencia}</div></div><button style={eq.active?BW(true):BSu(true)} onClick={()=>setEquipos(p=>p.map(x=>x.id===et.id?{...x,active:!x.active}:x))}>{eq.active?"Desactivar":"Activar"}</button></div>);})}</div>
+          <div style={{fontSize:12,color:"#475467",marginTop:8}}>{(equipos||[]).filter(x=>x.active).length} equipos activos</div>
         </div>
       )}
       {tab==="usuarios"&&(
         <div>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#64748b"}}>{usuariosLocal.filter(u=>u.active).length} activos<div style={{fontSize:11,color:"#94a3b8"}}>Aquí se crea el usuario completo, con su acceso. No hace falta entrar a Firebase.</div></div><button style={BP(true)} onClick={()=>{setEditUser(null);setShowUF(true);}}>+ Nuevo usuario</button></div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:13,color:"#475467"}}>{usuariosLocal.filter(u=>u.active).length} activos<div style={{fontSize:11,color:"#667085"}}>Aquí se crea el usuario completo, con su acceso. No hace falta entrar a Firebase.</div></div><button style={BP(true)} onClick={()=>{setEditUser(null);setShowUF(true);}}>+ Nuevo usuario</button></div>
           {showUF&&<UserForm user={editUser} existentes={usuariosLocal} onSave={saveUsuario} onClose={()=>{setShowUF(false);setEditUser(null);}}/>}
           <div>{usuariosLocal.map(u=>(
             <div key={u.id} style={{...card,opacity:u.active?1:.6,marginBottom:8}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-                <div style={{flex:1}}><div style={{fontWeight:700,fontSize:13}}>{u.nombre}</div><div style={{fontSize:11,color:"#64748b"}}>{u.email}</div><span style={bdg("#6366f1","#eef2ff")}>{u.rol}</span></div>
+                <div style={{flex:1}}><div style={{fontWeight:700,fontSize:13}}>{u.nombre}</div><div style={{fontSize:11,color:"#475467"}}>{u.email}</div><span style={bdg("#6366f1","#eef2ff")}>{u.rol}</span></div>
                 <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><button style={BS(true)} onClick={()=>{setEditUser(u);setShowUF(true);}}>Editar</button><button style={BS(true)} title="Envía un correo para crear o cambiar la contraseña" onClick={()=>enviarAcceso(u)}>🔑 Enviar acceso</button><button style={u.active?BW(true):BSu(true)} onClick={()=>toggleUser(u)}>{u.active?"Desactivar":"Activar"}</button><button style={BD(true)} onClick={()=>deleteUser(u)}>Eliminar</button></div>
               </div>
             </div>
@@ -5460,7 +5463,7 @@ function ConfigView({cats,setCats,towers,setTowers,equipos,setEquipos,showToast,
       {tab==="sla"&&(
         <div style={card}>
           <div style={{fontWeight:600,fontSize:13,marginBottom:2}}>Plazo de resolución por prioridad</div>
-          <div style={{fontSize:11,color:"#94a3b8",marginBottom:10}}>Con estos plazos se calcula el cumplimiento en Reportes y la marca “Fuera de plazo”.</div>
+          <div style={{fontSize:11,color:"#667085",marginBottom:10}}>Con estos plazos se calcula el cumplimiento en Reportes y la marca “Fuera de plazo”.</div>
           {Object.entries(sla).map(([p,t])=>(
             <div key={p} style={{display:"flex",justifyContent:"space-between",marginBottom:10,alignItems:"center"}}><PBadge p={p}/><span style={{fontWeight:600}}>{t}</span></div>
           ))}
@@ -5496,22 +5499,22 @@ function UserForm({user,onSave,onClose,existentes}){
     <div style={MSt}><div style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:480,padding:"20px",marginTop:16}}>
       <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}><h3 style={{margin:0,fontSize:15}}>{user?"Editar":"Nuevo"} usuario</h3><button style={BG(true)} onClick={onClose} disabled={busy}>✕</button></div>
       <div style={fg}><label style={lbl}>Nombre *</label><input style={inp} value={f.nombre} onChange={ev=>setF(p=>({...p,nombre:ev.target.value}))}/></div>
-      <div style={fg}><label style={lbl}>Correo *</label><input type="email" autoCapitalize="none" style={inp} value={f.email} onChange={ev=>setF(p=>({...p,email:ev.target.value}))} disabled={!!user} placeholder="nombre@correo.com"/>{user&&<div style={{fontSize:11,color:"#94a3b8",marginTop:2}}>El correo no se puede cambiar. Si cambió, crea un usuario nuevo y desactiva este.</div>}</div>
+      <div style={fg}><label style={lbl}>Correo *</label><input type="email" autoCapitalize="none" style={inp} value={f.email} onChange={ev=>setF(p=>({...p,email:ev.target.value}))} disabled={!!user} placeholder="nombre@correo.com"/>{user&&<div style={{fontSize:11,color:"#667085",marginTop:2}}>El correo no se puede cambiar. Si cambió, crea un usuario nuevo y desactiva este.</div>}</div>
       <div style={fg}><label style={lbl}>Rol</label><select style={sel} value={rol} onChange={ev=>{setRol(ev.target.value);setF(p=>({...p,rol:ev.target.value}));}}>{ROLES.map(r=><option key={r} value={r}>{r}</option>)}</select></div>
       {!user&&(
-        <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:8,padding:12,marginTop:4}}>
+        <div style={{background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:12,marginTop:4}}>
           <div style={{fontWeight:600,fontSize:12,marginBottom:6}}>🔑 Acceso a la aplicación</div>
-          <label style={lbl}>Contraseña inicial <span style={{fontWeight:400,color:"#94a3b8"}}>(opcional)</span></label>
+          <label style={lbl}>Contraseña inicial <span style={{fontWeight:400,color:"#667085"}}>(opcional)</span></label>
           <div style={{display:"flex",gap:6}}>
             <input type={verPass?"text":"password"} autoComplete="new-password" style={{...inp,flex:1}} value={pass} onChange={ev=>setPass(ev.target.value)} placeholder="Mínimo 6 caracteres"/>
             <button type="button" style={BS(true)} onClick={generar}>Generar</button>
             {pass&&<button type="button" style={BG(true)} onClick={()=>setVerPass(v=>!v)}>{verPass?"Ocultar":"Ver"}</button>}
           </div>
-          <label style={{display:"flex",gap:8,alignItems:"center",fontSize:12,marginTop:10,cursor:pass?"pointer":"default",color:"#334155"}}>
+          <label style={{display:"flex",gap:8,alignItems:"center",fontSize:12,marginTop:10,cursor:pass?"pointer":"default",color:"#344054"}}>
             <input type="checkbox" checked={mail||!pass} disabled={!pass} onChange={ev=>setMail(ev.target.checked)}/>
             Enviarle un correo para que cree su propia contraseña
           </label>
-          <div style={{fontSize:11,color:"#94a3b8",marginTop:6}}>{pass?"Entrégale esta contraseña a la persona"+(mail?"; además recibirá el correo para cambiarla.":"."):"Si no escribes una contraseña, la persona la crea desde el correo que le llegará."}</div>
+          <div style={{fontSize:11,color:"#667085",marginTop:6}}>{pass?"Entrégale esta contraseña a la persona"+(mail?"; además recibirá el correo para cambiarla.":"."):"Si no escribes una contraseña, la persona la crea desde el correo que le llegará."}</div>
         </div>
       )}
       {err&&<div style={{...alrt("error"),marginTop:10}}>{err}</div>}

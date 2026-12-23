@@ -4017,7 +4017,7 @@ function NewReqModal({role,reqs,setReqs,addEmail,showToast,onClose,onOpen,cats,t
           )}
           <div style={{...fg,gridColumn:"1/-1"}} data-err={errs.description?"1":"0"}>
             <label style={lbl}>Descripción *</label>
-            <textarea style={{...inpM,height:tipo==="Administrativo"?120:96,resize:"vertical",fontFamily:"inherit",...bErr("description")}} value={f.description} onChange={ev=>setFld("description",ev.target.value)} placeholder={tipo==="Administrativo"?"Detalle administrativo...":"Ej: Hay una filtración en el techo del baño desde ayer, gotea cuando el vecino de arriba usa la ducha."}/>
+            <textarea style={{...inpM,height:tipo==="Administrativo"?120:96,resize:"vertical",fontFamily:"inherit",...bErr("description")}} value={f.description} onChange={ev=>setFld("description",ev.target.value)} placeholder={tipo==="Administrativo"?"Detalle administrativo...":que==="control"?"Ej: El control no abre el portón desde ayer; ya le cambié la pila.":"Ej: Hay una filtración en el techo del baño desde ayer, gotea cuando el vecino de arriba usa la ducha."}/>
             {errTxt("description")||(tipo==="Incidencia"&&<div style={{fontSize:11,color:descLen>=10?"#10b981":"#667085",marginTop:2}}>{descLen>=10?"✓ Suficiente detalle":"Qué pasa, desde cuándo y dónde exactamente."}</div>)}
           </div>
 

@@ -155,7 +155,7 @@ export function PermisosPublico() {
   if (paso === "correo" || paso === "codigo") return marco(
     <div style={card}>
       <h1 style={{ fontSize: 20, margin: "0 0 6px" }}>Solicitar un permiso</h1>
-      <p style={{ color: C.sub, fontSize: 14, marginTop: 0 }}>Mudanzas y arreglos, modificaciones u obras en tu unidad. Para empezar, confirma tu correo: te enviaremos un código.</p>
+      <p style={{ color: C.sub, fontSize: 14, marginTop: 0, marginBottom: 14 }}>Mudanzas, obras o arreglos en tu unidad e instalación de servicios (internet, luz, agua). Para empezar, confirma tu correo: te enviaremos un código.</p>
       <Campo t="Correo electrónico"><input style={inp} type="email" value={email} disabled={paso === "codigo"} onChange={e => setEmail(e.target.value)} placeholder="tucorreo@ejemplo.cl" /></Campo>
       {paso === "codigo" && <Campo t="Código de 6 dígitos"><input style={inp} inputMode="numeric" maxLength={6} value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ""))} /></Campo>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

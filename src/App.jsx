@@ -362,6 +362,25 @@ const MSt={position:"fixed",inset:0,background:"rgba(16,24,40,.45)",zIndex:1000,
 const thumb={width:64,height:48,objectFit:"cover",borderRadius:8,border:"1px solid #E4E7EC"};
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+// Íconos de línea simples para los menús (se ven igual en todos los teléfonos, a diferencia de los emojis)
+const ICOS={
+  edificio:<><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10.5 21v-3h3v3"/></>,
+  casa:<><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></>,
+  llave:<><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2M15 8l2 2"/></>,
+  alerta:<><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.3"/></>,
+  auto:<><path d="M4 16v-3.5L6.2 7h11.6L20 12.5V16z"/><path d="M4 12.5h16"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></>,
+  documento:<><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></>,
+  personas:<><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4.1 4 1.6 4.5 4.3"/></>,
+  sos:<><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.2v.3"/></>,
+};
+const IcoMenu=({n,t=24})=><svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICOS[n]}</svg>;
+function OpcionMenu({ico,color,titulo,desc,onClick,destacada,externo}){
+  return(<button type="button" onClick={onClick} style={{width:"100%",background:destacada?color:"#fff",border:destacada?"none":"1px solid #E4E7EC",borderRadius:16,padding:"16px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,textAlign:"left",fontFamily:"inherit",boxShadow:destacada?"0 8px 20px "+color+"40":"0 1px 2px rgba(16,24,40,.05)"}}>
+    <span style={{flexShrink:0,width:48,height:48,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",background:destacada?"rgba(255,255,255,.18)":color+"14",color:destacada?"#fff":color}}><IcoMenu n={ico}/></span>
+    <span style={{flex:1,minWidth:0}}><span style={{display:"block",fontWeight:700,fontSize:17,color:destacada?"#fff":"#101828"}}>{titulo}</span><span style={{display:"block",fontSize:13,lineHeight:1.4,marginTop:2,color:destacada?"rgba(255,255,255,.9)":"#475467"}}>{desc}</span></span>
+    <span style={{flexShrink:0,fontSize:18,color:destacada?"#fff":"#98A2B3"}} aria-hidden="true">{externo?"↗":"→"}</span>
+  </button>);
+}
 const hoyISO=(d=new Date())=>d.toLocaleDateString("en-CA",{timeZone:"America/Santiago"}); // fecha AAAA-MM-DD en hora de Chile
 function useMob(){
   const [m,setM]=useState(window.innerWidth<768);
@@ -488,62 +507,39 @@ function LoginScreen({onLogin}){
   };
 
   if(!mode) return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
-      <div style={{width:"100%",maxWidth:400}}>
-        <div style={{textAlign:"center",marginBottom:40}}>
-          <div style={{background:"#101828",borderRadius:16,width:64,height:64,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",fontSize:28}}>🏢</div>
-          <div style={{fontWeight:700,fontSize:24,color:"#101828"}}>CondoAdmin</div>
-          <div style={{color:"#475467",fontSize:14,marginTop:4}}>Sistema de Gestión de Condominios</div>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:"24px 16px",boxSizing:"border-box"}}>
+      <div style={{width:"100%",maxWidth:420}}>
+        <div style={{textAlign:"center",marginBottom:32}}>
+          <div style={{background:"#1E3A5F",borderRadius:18,width:68,height:68,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px",color:"#fff",boxShadow:"0 8px 20px rgba(30,58,95,.25)"}}><IcoMenu n="edificio" t={34}/></div>
+          <div style={{fontWeight:800,fontSize:26,color:"#101828",letterSpacing:-.3}}>CondoAdmin</div>
+          <div style={{color:"#344054",fontSize:15,marginTop:4,fontWeight:600}}>Comunidad Edificio 12 Norte</div>
+          <div style={{color:"#475467",fontSize:13,marginTop:2}}>Viña del Mar</div>
         </div>
-        <div style={{display:"flex",flexDirection:"column",gap:14}}>
-          <button onClick={()=>setMode("residente")} style={{background:"linear-gradient(135deg,#3b82f6,#1d4ed8)",border:"none",borderRadius:14,padding:"22px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(59,130,246,.35)"}}>
-            <div style={{fontSize:36}}>🏠</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Soy Residente</div><div style={{color:"#bfdbfe",fontSize:12,marginTop:2}}>Parking, incidencias, permisos y registro de copropietarios</div></div>
-            <div style={{marginLeft:"auto",color:"#bfdbfe",fontSize:20}}>→</div>
-          </button>
-          <button onClick={()=>setMode("personal")} style={{background:"linear-gradient(135deg,#101828,#1E3A5F)",border:"none",borderRadius:14,padding:"22px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(0,0,0,.25)"}}>
-            <div style={{fontSize:36}}>🔑</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Acceso Personal</div><div style={{color:"#667085",fontSize:12,marginTop:2}}>Administración, Conserjería, Comité</div></div>
-            <div style={{marginLeft:"auto",color:"#667085",fontSize:20}}>→</div>
-          </button>
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          <OpcionMenu ico="casa" color="#175CD3" titulo="Soy residente" desc="Estacionamiento, incidencias, permisos y Registro de Copropietarios" onClick={()=>setMode("residente")} destacada/>
+          <OpcionMenu ico="llave" color="#1E3A5F" titulo="Acceso personal" desc="Administración, Conserjería y Comité" onClick={()=>setMode("personal")}/>
         </div>
-        <div style={{textAlign:"center",marginTop:22}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"rgba(255,255,255,.7)",fontSize:12}}>🔒 Política de privacidad</a></div>
+        <div style={{textAlign:"center",marginTop:24}}><a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#475467",fontSize:13,fontWeight:500}}>🔒 Política de privacidad</a></div>
       </div>
     </div>
   );
 
   if(mode==="residente") return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"linear-gradient(160deg,#1d4ed8,#3b82f6)",fontFamily:"Inter,system-ui,sans-serif",padding:16}}>
-      <div style={{width:"100%",maxWidth:380}}>
-        <button onClick={()=>{setMode(null);setResErr("");setResEmail("");}} style={{background:"rgba(255,255,255,.15)",border:"1px solid rgba(255,255,255,.3)",color:"#fff",borderRadius:8,padding:"6px 12px",fontSize:13,cursor:"pointer",marginBottom:24}}>← Volver</button>
-        <div style={{textAlign:"center",marginBottom:32}}><div style={{fontSize:48,marginBottom:12}}>🏠</div><div style={{fontWeight:700,fontSize:22,color:"#fff"}}>Soy Residente</div><div style={{color:"#bfdbfe",fontSize:14,marginTop:6}}>¿Qué deseas hacer?</div></div>
-        <div style={{display:"flex",flexDirection:"column",gap:14}}>
-          <button onClick={()=>{ window.location.href="/?parking"; }} style={{background:"linear-gradient(135deg,#059669,#047857)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(5,150,105,.4)"}}>
-            <div style={{fontSize:36}}>🅿️</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Parking</div><div style={{color:"#a7f3d0",fontSize:12,marginTop:2}}>Registra tus patentes y consulta tu estacionamiento</div></div>
-            <div style={{marginLeft:"auto",color:"#a7f3d0",fontSize:20}}>→</div>
-          </button>
-          <button onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})} style={{background:"linear-gradient(135deg,#D92D20,#991b1b)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(220,38,38,.4)"}}>
-            <div style={{fontSize:36}}>🚨</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Reportar Incidencia</div><div style={{color:"#fca5a5",fontSize:12,marginTop:2}}>Ingresa y reporta tu solicitud</div></div>
-            <div style={{marginLeft:"auto",color:"#fca5a5",fontSize:20}}>→</div>
-          </button>
-          <button onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} style={{background:"linear-gradient(135deg,#1E3A5F,#2e5490)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(30,58,95,.4)"}}>
-            <div style={{fontSize:36}}>📇</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Registro de Copropietarios</div><div style={{color:"#bfdbfe",fontSize:12,marginTop:2}}>Datos de tu unidad y contacto de emergencia</div></div>
-            <div style={{marginLeft:"auto",color:"#bfdbfe",fontSize:20}}>→</div>
-          </button>
-          <button onClick={()=>{ window.location.href="/?permisos"; }} style={{background:"linear-gradient(135deg,#7c3aed,#5b21b6)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(124,58,237,.4)"}}>
-            <div style={{fontSize:36}}>📝</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Permisos y Formularios</div><div style={{color:"#ddd6fe",fontSize:12,marginTop:2}}>Solicita mudanzas y arreglos u obras en tu unidad</div></div>
-            <div style={{marginLeft:"auto",color:"#ddd6fe",fontSize:20}}>→</div>
-          </button>
-          <button onClick={()=>window.open(SITE_URL+"/api/plan-emergencia","_blank")} style={{background:"linear-gradient(135deg,#ea580c,#c2410c)",border:"none",borderRadius:14,padding:"20px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:16,boxShadow:"0 4px 16px rgba(234,88,12,.4)"}}>
-            <div style={{fontSize:36}}>🆘</div>
-            <div style={{textAlign:"left"}}><div style={{color:"#fff",fontWeight:700,fontSize:17}}>Plan de Emergencia</div><div style={{color:"#fed7aa",fontSize:12,marginTop:2}}>Qué hacer en sismo o incendio, vías y teléfonos</div></div>
-            <div style={{marginLeft:"auto",color:"#fed7aa",fontSize:20}}>→</div>
-          </button>
+    <div style={{minHeight:"100vh",background:"#F2F4F7",fontFamily:"Inter,system-ui,sans-serif",padding:"16px 16px 32px",boxSizing:"border-box"}}>
+      <div style={{width:"100%",maxWidth:480,margin:"0 auto"}}>
+        <button onClick={()=>{setMode(null);setResErr("");setResEmail("");}} style={{background:"#fff",border:"1px solid #D0D5DD",color:"#344054",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,cursor:"pointer",marginBottom:20,display:"inline-flex",alignItems:"center",gap:6}}>← Volver</button>
+        <div style={{marginBottom:20}}>
+          <div style={{fontWeight:800,fontSize:24,color:"#101828"}}>Hola, vecino 👋</div>
+          <div style={{color:"#475467",fontSize:15,marginTop:4}}>¿Qué necesitas hacer hoy?</div>
         </div>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          <OpcionMenu ico="alerta" color="#D92D20" titulo="Reportar una incidencia" desc="Problemas en tu depto o en espacios comunes, y controles remotos" onClick={()=>onLogin({id:"guest",nombre:"Residente",email:"",rol:"Residente",token:null,openNewReq:true})}/>
+          <OpcionMenu ico="auto" color="#067647" titulo="Estacionamiento" desc="Registra tus patentes y consulta tu estacionamiento" onClick={()=>{ window.location.href="/?parking"; }}/>
+          <OpcionMenu ico="documento" color="#6941C6" titulo="Permisos y formularios" desc="Mudanzas, obras e instalación de servicios" onClick={()=>{ window.location.href="/?permisos"; }}/>
+          <OpcionMenu ico="personas" color="#1E3A5F" titulo="Registro de Copropietarios" desc="Datos de tu unidad y contacto de emergencia" onClick={()=>window.open("https://com12norte.github.io/administracion-edificio/copropietario.html","_blank")} externo/>
+          <OpcionMenu ico="sos" color="#C4320A" titulo="Plan de emergencia" desc="Qué hacer en un sismo o incendio, vías de evacuación y teléfonos" onClick={()=>window.open(SITE_URL+"/api/plan-emergencia","_blank")} externo/>
+        </div>
+        <div style={{textAlign:"center",marginTop:22,fontSize:13,color:"#475467"}}>Comunidad Edificio 12 Norte · <a href="/privacidad.html" target="_blank" rel="noreferrer" style={{color:"#475467"}}>Privacidad</a></div>
       </div>
     </div>
   );

@@ -41,7 +41,33 @@ async function leerFilas(f) {
   return XLSX.utils.sheet_to_json(hoja, { header: 1, defval: "", raw: true });
 }
 
-function CargarLista({ llamar, showToast, alTerminar, cerrar }) {
+// ── Datos desde el Registro de Copropietarios (misma clave de unidad que usa el servidor: "1060-C3") ──
+function claveUnidadC(dir, depto) {
+  const nums = String(dir || "").match(/\d{3,4}/g), t = nums ? nums[nums.length - 1] : "";
+  let d = String(depto || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); const m = d.match(/^(\d)([A-Z])$/); if (m) d = m[2] + m[1];
+  return t && d ? t + "-" + d : "";
+}
+function claveDeFilaC(unidad, torre) {
+  const u = String(unidad || "").trim(), nums = u.match(/\d{3,4}/g), t = torre ? String(torre) : nums ? nums[0] : "";
+  const resto = u.replace(t, "").replace(/\b(depto|dpto|departamento|torre|block|edificio|unidad)\b\.?/gi, " ").replace(/[N][°º]/gi, " ").replace(/[\s\-\/·,.]+/g, " ").trim();
+  return claveUnidadC(t, resto || u) || u.toUpperCase();
+}
+const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+// Por unidad: nombre, teléfono y correo (primero propietario, luego residente y contactos)
+function mapaRegistro(lista) {
+  const m = {};
+  for (const r of lista || []) {
+    const k = claveUnidadC(r.direccion, r.depto); if (!k) continue;
+    const d = r.datos || {}, cs = Array.isArray(r.contactos) ? r.contactos : [], o = r.ocupante || {};
+    const tel = [d.prop_tel, d.res_tel, o.telefono, ...cs.map(c => c && c.telefono)].map(x => String(x || "").trim()).find(x => x.replace(/\D/g, "").length >= 8) || "";
+    const mail = [d.prop_mail, d.res_mail, o.correo, ...cs.map(c => c && c.correo)].map(x => String(x || "").trim()).find(okMail) || "";
+    const nombre = [d.prop_nombre, d.res_nombre, o.nombre, ...cs.map(c => c && c.nombre)].map(x => String(x || "").trim()).find(Boolean) || "";
+    m[k] = { nombre, telefono: tel, correo: mail.toLowerCase() };
+  }
+  return m;
+}
+
+function CargarLista({ llamar, showToast, alTerminar, cerrar, leerRegistro }) {
   const [filas, setFilas] = useState(null), [enc, setEnc] = useState([]), [map, setMap] = useState({}), [nombre, setNombre] = useState(""), [resp, setResp] = useState(""), [usuarios, setUsuarios] = useState([]), [env, setEnv] = useState(false);
   useEffect(() => { llamar({ accion: "usuarios" }).then(r => r.ok && setUsuarios(r.usuarios)); const d = new Date(); setNombre("Cobranza " + d.toLocaleDateString("es-CL", { month: "long", year: "numeric", timeZone: "America/Santiago" })); }, []);
   const leer = async f => {
@@ -57,7 +83,17 @@ function CargarLista({ llamar, showToast, alTerminar, cerrar }) {
   const guardar = async () => {
     if (map.unidad === undefined || map.monto === undefined) return showToast("Indica qué columna es la unidad y cuál el monto.", "error");
     if (!resp) return showToast("Elige el responsable.", "error");
-    setEnv(true); const r = await llamar({ accion: "cargar", nombre, responsable: resp, filas: datos }); setEnv(false);
+    setEnv(true);
+    // Completa con el Registro de Copropietarios lo que falte en el Excel
+    let filasEnv = datos, completados = 0;
+    if (leerRegistro) try {
+      const rg = await leerRegistro(); const mp = rg && rg.ok ? mapaRegistro(rg.data) : null;
+      if (mp) filasEnv = datos.map(f => { const x = mp[claveDeFilaC(f.unidad, f.torre)]; if (!x) return f;
+        const n = { ...f, nombre: String(f.nombre || "").trim() || x.nombre, telefono: String(f.telefono || "").trim() || x.telefono, correo: String(f.correo || "").trim() || x.correo };
+        if (n.nombre !== f.nombre || n.telefono !== f.telefono || n.correo !== f.correo) completados++; return n; });
+    } catch (_) { /* sin registro se carga igual */ }
+    const r = await llamar({ accion: "cargar", nombre, responsable: resp, filas: filasEnv }); setEnv(false);
+    if (r.ok && completados) showToast(completados + " unidades completadas con datos del Registro de Copropietarios", "success");
     if (!r.ok) return showToast(r.error || "No se pudo cargar", "error");
     showToast(`Lista cargada: ${r.carga.unidades} unidades (${r.carga.nuevos} nuevas, ${r.carga.siguen} siguen, ${r.carga.salieron} salieron)`, "success"); alTerminar(r.carga.id);
   };
@@ -124,7 +160,8 @@ function Gestion({ x, llamar, showToast, alGuardar }) {
   </div>;
 }
 
-export function CobranzaAdmin({ showToast, getIdToken }) {
+export function CobranzaAdmin({ showToast, getIdToken, leerRegistro }) {
+  const [buscando, setBuscando] = useState(false);
   const [d, setD] = useState(null), [carga, setCarga] = useState(""), [fil, setFil] = useState("hoy"), [q, setQ] = useState(""), [abierto, setAbierto] = useState(""), [subir, setSubir] = useState(false);
   const llamar = async b => { try { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...b, idToken: await getIdToken() }) }); return await r.json(); } catch (e) { return { ok: false, error: e.message }; } };
   const cargar = async (cid = carga) => { const r = await llamar({ accion: "listar", cargaId: cid }); setD(r.ok ? r : { error: r.error, items: [], cargas: [] }); if (r.ok) setCarga(r.cargaId); };
@@ -139,6 +176,23 @@ export function CobranzaAdmin({ showToast, getIdToken }) {
   const vis = FIL[fil][1].filter(x => !q || (x.unidad + " " + x.nombre).toLowerCase().includes(q.toLowerCase())).sort((a, b) => (a.estado === "incumplido" ? -1 : 0) - (b.estado === "incumplido" ? -1 : 0) || (b.monto || 0) - (a.monto || 0));
   const cargaAct = d.cargas.find(c => c.id === carga);
   const porResp = {}; items.forEach(x => { const r = porResp[x.responsable] = porResp[x.responsable] || { n: 0, gestionadas: 0, pagaron: 0 }; r.n++; if ((x.gestiones || []).some(g => g.fecha > (cargaAct ? cargaAct.fecha : ""))) r.gestionadas++; if (x.estado === "pagado") r.pagaron++; });
+  // Busca en el Registro el nombre, teléfono y correo que falten en la lista actual
+  const completarRegistro = async () => {
+    setBuscando(true);
+    try {
+      const rg = await leerRegistro(); if (!rg || !rg.ok) throw new Error((rg && rg.error) || "No se pudo leer el Registro");
+      const mp = mapaRegistro(rg.data); let n = 0, sin = 0;
+      for (const x of items) {
+        const reg = mp[x.clave] || mp[claveDeFilaC(x.unidad)]; if (!reg) { sin++; continue; }
+        const c = {}; if (!x.telefono && reg.telefono) c.telefono = reg.telefono; if (!x.correo && reg.correo) c.correo = reg.correo; if (!x.nombre && reg.nombre) c.nombre = reg.nombre;
+        if (!Object.keys(c).length) continue;
+        const r = await llamar({ accion: "editar", id: x.id, ...c }); if (r.ok) n++;
+      }
+      showToast(n ? n + " unidades completadas desde el Registro" + (sin ? " · " + sin + " no están en el Registro" : "") : "No había datos nuevos en el Registro" + (sin ? " (" + sin + " unidades no están en el Registro)" : ""), n ? "success" : "info");
+      if (n) cargar();
+    } catch (e) { showToast("No se pudo buscar en el Registro: " + e.message, "error"); }
+    setBuscando(false);
+  };
   const exportar = () => {
     const cab = ["Unidad", "Nombre", "Teléfono", "Correo", "Monto", "Meses", "Estado", "Compromiso fecha", "Compromiso monto", "Próximo seguimiento", "Responsable", "Última gestión", "Gestiones"];
     const filas = items.map(x => { const u = (x.gestiones || [])[x.gestiones.length - 1] || {}; return [x.unidad, x.nombre, x.telefono, x.correo, x.monto, x.meses, (EST[x.estado] || [x.estado])[0], x.compromiso ? fCl(x.compromiso.fecha) : "", x.compromiso ? x.compromiso.monto : "", fCl(x.proximo), x.responsable, u.fecha ? fHora(u.fecha) + " " + (RES_TXT[u.resultado] || "") + (u.nota ? " — " + u.nota : "") : "", (x.gestiones || []).length]; });
@@ -149,10 +203,11 @@ export function CobranzaAdmin({ showToast, getIdToken }) {
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
       {d.cargas.length > 0 && <select style={{ ...inp, width: "auto", flex: "1 1 220px" }} value={carga} onChange={e => cargar(e.target.value)}>{d.cargas.map(c => <option key={c.id} value={c.id}>{c.nombre} · {c.unidades} unidades</option>)}</select>}
       {d.admin && <button style={btn(true)} onClick={() => setSubir(true)}>📤 Cargar lista (Excel)</button>}
+      {d.admin && items.length > 0 && leerRegistro && <button style={btn(false)} disabled={buscando} onClick={completarRegistro}>{buscando ? "⏳ Buscando…" : "🔎 Completar desde el Registro"}</button>}
       {d.admin && items.length > 0 && <button style={btn(false)} onClick={exportar}>⬇️ Exportar a Excel</button>}
       <button style={btn(false)} onClick={() => cargar()}>↻</button>
     </div>
-    {subir && <CargarLista llamar={llamar} showToast={showToast} cerrar={() => setSubir(false)} alTerminar={cid => { setSubir(false); cargar(cid); }} />}
+    {subir && <CargarLista llamar={llamar} showToast={showToast} leerRegistro={leerRegistro} cerrar={() => setSubir(false)} alTerminar={cid => { setSubir(false); cargar(cid); }} />}
     {!items.length ? <div style={{ ...card, textAlign: "center", color: C.sub }}>{d.admin ? "Todavía no hay listas de cobranza. Usa 📤 Cargar lista para subir el Excel de deudores y elegir el responsable." : "No tienes unidades de cobranza asignadas."}</div> : <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 8, marginBottom: 12 }}>
         {[["Deuda pendiente", pesos(activos.reduce((s, x) => s + (x.monto || 0), 0)), C.pri], ["Para hoy", paraHoy.length, C.blue], ["Por contactar", cuenta("contactar"), C.blue], ["Con compromiso", cuenta("compromiso"), C.ok], ["Incumplidos", cuenta("incumplido"), C.err], ["Pagaron", cuenta("pagado"), C.ok]].map(([t, v, c]) =>

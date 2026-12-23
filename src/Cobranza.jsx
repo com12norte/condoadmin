@@ -31,12 +31,22 @@ const msgWsp = x => `Hola${x.nombre ? " " + x.nombre.split(" ")[0] : ""}, le esc
 const CAMPOS = [["unidad", "Unidad / depto *", /unidad|depto|dpto|departamento|propiedad/i], ["torre", "Torre / dirección", /torre|direcc|edificio|block/i], ["nombre", "Nombre", /nombre|propietario|residente|titular/i],
   ["telefono", "Teléfono", /tel|fono|celular|móvil|movil|whats/i], ["correo", "Correo", /correo|mail/i], ["monto", "Monto adeudado *", /monto|deuda|saldo|total|adeud|\$/i], ["meses", "Meses de atraso", /mes|atraso|periodo/i]];
 
+// Lee la primera hoja. Si el lector simple falla (Excel exportado de otros programas, .xls o .csv), usa uno más completo.
+async function leerFilas(f) {
+  if (/\.xlsx$/i.test(f.name)) { try { return await readXlsxFile(f); } catch (_) { /* se intenta con el otro lector */ } }
+  const XLSX = await import("xlsx");
+  const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
+  const hoja = wb.Sheets[wb.SheetNames[0]];
+  if (!hoja) throw new Error("El archivo no tiene hojas");
+  return XLSX.utils.sheet_to_json(hoja, { header: 1, defval: "", raw: true });
+}
+
 function CargarLista({ llamar, showToast, alTerminar, cerrar }) {
   const [filas, setFilas] = useState(null), [enc, setEnc] = useState([]), [map, setMap] = useState({}), [nombre, setNombre] = useState(""), [resp, setResp] = useState(""), [usuarios, setUsuarios] = useState([]), [env, setEnv] = useState(false);
   useEffect(() => { llamar({ accion: "usuarios" }).then(r => r.ok && setUsuarios(r.usuarios)); const d = new Date(); setNombre("Cobranza " + d.toLocaleDateString("es-CL", { month: "long", year: "numeric", timeZone: "America/Santiago" })); }, []);
   const leer = async f => {
     try {
-      const rows = (await readXlsxFile(f)).map(r => r.map(c => c == null ? "" : c instanceof Date ? c.toISOString().slice(0, 10) : String(c)));
+      const rows = (await leerFilas(f)).map(r => (r || []).map(c => c == null ? "" : c instanceof Date ? c.toISOString().slice(0, 10) : String(c)));
       const iHead = rows.findIndex(r => r.filter(Boolean).length >= 2 && r.some(c => /unidad|depto|dpto|monto|deuda|saldo/i.test(c)));
       const h = iHead >= 0 ? rows[iHead] : rows[0];
       const m = {}; CAMPOS.forEach(([k, , re]) => { const i = h.findIndex((c, j) => re.test(c) && !Object.values(m).includes(j)); if (i >= 0) m[k] = i; });
@@ -54,7 +64,7 @@ function CargarLista({ llamar, showToast, alTerminar, cerrar }) {
   return <div style={card}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ fontWeight: 700, fontSize: 16, flex: 1 }}>📤 Cargar lista de cobranza</div><button style={btn(false)} onClick={cerrar}>Cerrar</button></div>
     <p style={{ fontSize: 13, color: C.sub, margin: "6px 0 12px" }}>Sube el Excel de deudores. Necesita al menos la unidad y el monto adeudado; el teléfono y el correo que falten se completan desde el Registro de Copropietarios.</p>
-    <input type="file" accept=".xlsx" onChange={e => e.target.files[0] && leer(e.target.files[0])} />
+    <input type="file" accept=".xlsx,.xls,.csv" onChange={e => e.target.files[0] && leer(e.target.files[0])} />
     {filas && <>
       <div style={{ fontWeight: 600, margin: "14px 0 6px" }}>Columnas del Excel ({datos.length} unidades)</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 8 }}>

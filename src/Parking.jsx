@@ -427,9 +427,9 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     };
     const uso=rec?.usoEstacionamiento||'uso_exclusivo';
     const fill=hl?'#facc15':occ?(usoColor[uso]||'#14532d'):'#ffffff';
-    const stk=hl?'#ca8a04':occ?(usoAccent[uso]||'#22c55e'):'#cbd5e1';
-    const nc=hl?'#0f172a':occ?'#fff':'#94a3b8';
-    const sc2=hl?'#1e3a5f':occ?'rgba(255,255,255,.75)':'#94a3b8';
+    const stk=hl?'#ca8a04':occ?(usoAccent[uso]||'#22c55e'):'#D0D5DD';
+    const nc=hl?'#101828':occ?'#fff':'#667085';
+    const sc2=hl?'#1e3a5f':occ?'rgba(255,255,255,.75)':'#667085';
     const inf=SPOT_INFO[id];
     const halo=hl?`<rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="7" fill="none" stroke="#facc15" stroke-width="2" opacity=".5"/>`:'';
     const pat=occ&&rec?.patentes?.[0]?`<text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="6" font-family="monospace" font-weight="700" fill="${usoAccent[uso]||'#22c55e'}">${rec.patentes[0]}</text>`:'';
@@ -442,7 +442,7 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
   };
   const doorEl=(x,y,w,h,lines)=>{
     const mid=h/(lines.length+1);
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#1d4ed8" stroke="#3b82f6" stroke-width="1"/>
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#1849A9" stroke="#3b82f6" stroke-width="1"/>
       ${lines.map((l,i)=>`<text x="${x+w/2}" y="${y+mid*(i+1)}" text-anchor="middle" dominant-baseline="middle" font-size="7" font-family="monospace" font-weight="700" fill="#bfdbfe">${l}</text>`).join('')}`;
   };
   const emergEl=(x,y,w,h,lines)=>{
@@ -472,7 +472,7 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     const PASO=200; W=PAD+DW+G+SW+G+PASO+G+SW+G+DW+PAD;
     const rows=cI.length+1+bI.length; H=RD+PAD+rows*(SH+G)-G+PAD+RD;
     const xL=PAD+DW+G,xR=W-PAD-DW-G-SW,y0=RD+PAD;
-    svg+=`<rect width="${W}" height="${H}" fill="#f8fafc" rx="8"/>`;
+    svg+=`<rect width="${W}" height="${H}" fill="#F9FAFB" rx="8"/>`;
     svg+=roadEl(W,H,'← Salida 3 oriente','Salida 4 Oriente →');
     svg+=doorEl(PAD,4,DW,RD-6,['Puerta de','acceso 1080']);
     svg+=doorEl(W-PAD-DW,4,DW,RD-6,['Puerta de','acceso 1036']);
@@ -494,7 +494,7 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     const izqH=NBH+G+SH+G+SH+G+SH+G+SH+G+NBH,derH=der.length*(SH+G)-G,contH=Math.max(izqH,derH);
     H=RD+PAD+contH+PAD+RD;
     const xI=PAD,xD=W-PAD-DW-G-SW,xDr=W-PAD-DW,y0=RD+PAD;
-    svg+=`<rect width="${W}" height="${H}" fill="#f8fafc" rx="8"/>`;
+    svg+=`<rect width="${W}" height="${H}" fill="#F9FAFB" rx="8"/>`;
     svg+=roadEl(W,H,'← Salida 3 Oriente','Salida 4 Oriente →');
     svg+=doorEl(xDr,4,DW,RD-6,['Puerta de','acceso 1038']);
     let y=y0;
@@ -504,7 +504,7 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     svg+=nbEl(xI,y,SW,NBH);
     svg+=lblEl(PAD+SW+G+PASO/2,y0+contH/2-6,['Estacionamientos','Patio Central']);
     der.forEach((id,i)=>{svg+=spotEl(id,xD,y0+i*(SH+G));});
-    svg+=`<rect x="${xDr}" y="${y0}" width="${DW}" height="${contH}" rx="4" fill="#1d4ed8" stroke="#3b82f6" stroke-width="1"/>
+    svg+=`<rect x="${xDr}" y="${y0}" width="${DW}" height="${contH}" rx="4" fill="#1849A9" stroke="#3b82f6" stroke-width="1"/>
           <text x="${xDr+DW/2}" y="${y0+contH/2}" text-anchor="middle" dominant-baseline="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#bfdbfe" transform="rotate(-90,${xDr+DW/2},${y0+contH/2})">Puerta de acceso 1052</text>`;
     svg+=doorEl(xDr,H-RD+2,DW,RD-6,['Puerta de','acceso 1052']);
   }
@@ -517,7 +517,7 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     const cI=[18,19,20,21,22,23,24,25,26],cD=[9,10,11,12,13,14,15,16,17];
     const bodyH=Math.max(cI.length,cD.length)*(SH+YGAP)-YGAP;
     H=yBody+bodyH+PAD+RD;
-    svg+=`<rect width="${W}" height="${H}" fill="#f8fafc" rx="8"/>`;
+    svg+=`<rect width="${W}" height="${H}" fill="#F9FAFB" rx="8"/>`;
     svg+=roadEl(W,H,'← Salida 3 Oriente','Salida 4 Oriente →');
     svg+=`<rect x="0" y="${yGray}" width="${W}" height="${grayH}" fill="#1a2535" stroke="#1e3a5f" stroke-width="1"/>`;
     const top=[6,5,4,3,2,1],tW=top.length*(SW+G)-G,tX=(W-tW)/2;
@@ -527,9 +527,9 @@ const SectorMap = ({sectorId,records,onSpotClick,highlightId}) => {
     svg+=doorEl(xDR,yDoors,DW,doorH,['Puerta de','acceso 1081']);
     svg+=`<rect x="${xCR}" y="${yDoors}" width="${SW}" height="${doorH}" rx="4" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`;
     const comX=xPaso,comW=PASO*.65|0;
-    svg+=`<rect x="${comX}" y="${yComedor}" width="${comW}" height="${comedorH}" rx="4" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>`;
-    svg+=`<text x="${comX+comW/2}" y="${yComedor+comedorH/2-6}" text-anchor="middle" dominant-baseline="middle" font-size="8" font-family="monospace" font-weight="700" fill="#64748b">Comedor y</text>`;
-    svg+=`<text x="${comX+comW/2}" y="${yComedor+comedorH/2+7}" text-anchor="middle" dominant-baseline="middle" font-size="8" font-family="monospace" font-weight="700" fill="#64748b">Camarines</text>`;
+    svg+=`<rect x="${comX}" y="${yComedor}" width="${comW}" height="${comedorH}" rx="4" fill="#E4E7EC" stroke="#D0D5DD" stroke-width="1.5"/>`;
+    svg+=`<text x="${comX+comW/2}" y="${yComedor+comedorH/2-6}" text-anchor="middle" dominant-baseline="middle" font-size="8" font-family="monospace" font-weight="700" fill="#475467">Comedor y</text>`;
+    svg+=`<text x="${comX+comW/2}" y="${yComedor+comedorH/2+7}" text-anchor="middle" dominant-baseline="middle" font-size="8" font-family="monospace" font-weight="700" fill="#475467">Camarines</text>`;
     svg+=spotEl(7,xCR,yComedor,SW,comedorH);
     svg+=spotEl(8,xCR,y8,SW,SH);
     cI.forEach((id,i)=>{svg+=spotEl(id,xCL,yBody+i*(SH+YGAP));});
@@ -597,31 +597,31 @@ const ReclamoModal = ({spot, record, onClose, onSent}) => {
   };
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:300,padding:20,backdropFilter:"blur(4px)"}} onClick={e=>e.target===e.currentTarget&&onClose()}>
-      <div style={{background:"#ffffff",borderRadius:18,width:"100%",maxWidth:420,border:"1.5px solid #dc2626",boxShadow:"0 24px 64px rgba(15,23,42,.25)",overflow:"hidden"}}>
+      <div style={{background:"#ffffff",borderRadius:18,width:"100%",maxWidth:420,border:"1.5px solid #D92D20",boxShadow:"0 24px 64px rgba(15,23,42,.25)",overflow:"hidden"}}>
         <div style={{background:"#7f1d1d",padding:"16px 20px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div>
-            <div style={{fontSize:10,color:"#fca5a5",fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>Estac. #{spot.id} · {SECTOR_NAMES[spot.sector]}</div>
+            <div style={{fontSize:12,color:"#fca5a5",fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>Estac. #{spot.id} · {SECTOR_NAMES[spot.sector]}</div>
             <div style={{fontSize:16,fontWeight:900,color:"white"}}>⚠️ Reportar ocupación indebida</div>
           </div>
           <button onClick={onClose} style={{background:"rgba(255,255,255,.15)",border:"none",color:"white",borderRadius:8,padding:"5px 10px",cursor:"pointer",fontSize:16}}>✕</button>
         </div>
         <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:12}}>
-          <div style={{background:"#f8fafc",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#64748b"}}>
+          <div style={{background:"#F9FAFB",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#475467"}}>
             <strong style={{color:"white"}}>Registrado a:</strong> {record?.nombre||"—"} · Patente(s): {(record?.patentes||[]).join(", ")||"—"}
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Tu correo (opcional)</label>
+            <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Tu correo (opcional)</label>
             <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="para recibir respuesta"
-              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#f8fafc",color:"#0f172a",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#F9FAFB",color:"#101828",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Descripción <span style={{color:"#e53e3e"}}>*</span></label>
+            <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Descripción <span style={{color:"#D92D20"}}>*</span></label>
             <textarea value={desc} onChange={e=>setDesc(e.target.value)} rows={3} placeholder="Describe brevemente la situación..."
-              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#f8fafc",color:"#0f172a",outline:"none",resize:"vertical",fontFamily:"inherit",boxSizing:"border-box"}}/>
+              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#F9FAFB",color:"#101828",outline:"none",resize:"vertical",fontFamily:"inherit",boxSizing:"border-box"}}/>
           </div>
           <div style={{display:"flex",gap:8}}>
-            <button onClick={onClose} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #1e3a5f",background:"transparent",color:"#94a3b8",fontWeight:600,fontSize:13,cursor:"pointer"}}>Cancelar</button>
-            <button onClick={send} disabled={!desc.trim()||sending} style={{flex:1,padding:"10px",borderRadius:9,border:"none",background:desc.trim()?"#dc2626":"#374151",color:"white",fontWeight:800,fontSize:13,cursor:desc.trim()?"pointer":"not-allowed"}}>
+            <button onClick={onClose} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #1e3a5f",background:"transparent",color:"#667085",fontWeight:600,fontSize:13,cursor:"pointer"}}>Cancelar</button>
+            <button onClick={send} disabled={!desc.trim()||sending} style={{flex:1,padding:"10px",borderRadius:9,border:"none",background:desc.trim()?"#D92D20":"#344054",color:"white",fontWeight:800,fontSize:13,cursor:desc.trim()?"pointer":"not-allowed"}}>
               {sending?"Enviando...":"Enviar reporte"}
             </button>
           </div>
@@ -640,19 +640,19 @@ const ReclamosTab = () => {
       .then(d=>{ setReclamos(d.map(r=>({...r,created_at:r.createdAt||r.created_at})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,50)); setLoading(false); })
       .catch(()=>setLoading(false));
   },[]);
-  if(loading) return <div style={{textAlign:"center",padding:40,color:"#64748b"}}>Cargando reclamos...</div>;
+  if(loading) return <div style={{textAlign:"center",padding:40,color:"#475467"}}>Cargando reclamos...</div>;
   return (
     <div>
-      <h3 style={{color:"#0f172a",fontSize:14,fontWeight:800,margin:"0 0 16px"}}>⚠️ Reportes de ocupación indebida</h3>
-      {reclamos.length===0&&<div style={{textAlign:"center",padding:40,color:"#4b5563",fontSize:13}}>No hay reportes registrados.</div>}
+      <h3 style={{color:"#101828",fontSize:14,fontWeight:800,margin:"0 0 16px"}}>⚠️ Reportes de ocupación indebida</h3>
+      {reclamos.length===0&&<div style={{textAlign:"center",padding:40,color:"#475467",fontSize:13}}>No hay reportes registrados.</div>}
       {reclamos.map((r,i)=>(
-        <div key={i} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1px solid #e2e8f0"}}>
+        <div key={i} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1px solid #E4E7EC"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
-            <div style={{fontSize:13,fontWeight:800,color:"#0f172a"}}>Estac. #{r.estac_id} — Torre {r.torre} · {r.depto}</div>
-            <span style={{fontSize:10,color:"#4b5563",fontFamily:"monospace"}}>{r.created_at?new Date(r.created_at).toLocaleDateString("es-CL"):""}</span>
+            <div style={{fontSize:13,fontWeight:800,color:"#101828"}}>Estac. #{r.estac_id} — Torre {r.torre} · {r.depto}</div>
+            <span style={{fontSize:12,color:"#475467",fontFamily:"monospace"}}>{r.created_at?new Date(r.created_at).toLocaleDateString("es-CL"):""}</span>
           </div>
-          <div style={{fontSize:12,color:"#64748b",marginBottom:4}}>{r.descripcion}</div>
-          {r.email_reporta&&r.email_reporta!=="no indicado"&&<div style={{fontSize:10,color:"#4b5563"}}>Reportado por: {r.email_reporta}</div>}
+          <div style={{fontSize:12,color:"#475467",marginBottom:4}}>{r.descripcion}</div>
+          {r.email_reporta&&r.email_reporta!=="no indicado"&&<div style={{fontSize:12,color:"#475467"}}>Reportado por: {r.email_reporta}</div>}
         </div>
       ))}
     </div>
@@ -661,7 +661,7 @@ const ReclamosTab = () => {
 
 // ── Small components ──
 const Toast = ({msg,type}) => (
-  <div style={{position:"fixed",bottom:28,left:"50%",transform:"translateX(-50%)",background:type==="error"?"#7f1d1d":type==="info"?"#1e3a5f":"#064e3b",color:"white",padding:"12px 22px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 8px 32px rgba(0,0,0,.4)",zIndex:400,whiteSpace:"nowrap",border:`1px solid ${type==="error"?"#dc2626":type==="info"?"#2563eb":"#16a34a"}`}}>
+  <div style={{position:"fixed",bottom:28,left:"50%",transform:"translateX(-50%)",background:type==="error"?"#7f1d1d":type==="info"?"#1e3a5f":"#064e3b",color:"white",padding:"12px 22px",borderRadius:12,fontSize:13,fontWeight:700,boxShadow:"0 8px 32px rgba(0,0,0,.4)",zIndex:400,whiteSpace:"nowrap",border:`1px solid ${type==="error"?"#D92D20":type==="info"?"#175CD3":"#16a34a"}`}}>
     {type==="error"?"❌":type==="info"?"🔓":"✅"} {msg}
   </div>
 );
@@ -674,13 +674,13 @@ const RowItem = ({icon,label,value,mono}) => (
 const Legend = ({color,label}) => (
   <div style={{display:"flex",alignItems:"center",gap:5}}>
     <div style={{width:10,height:10,borderRadius:2,background:color}}/>
-    <span style={{fontSize:10,color:"#94a3b8"}}>{label}</span>
+    <span style={{fontSize:12,color:"#667085"}}>{label}</span>
   </div>
 );
 const SummaryRow = ({label,value}) => (
   <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
-    <span style={{fontSize:11,color:"#64748b",fontWeight:600,textTransform:"uppercase",letterSpacing:0.3,flexShrink:0}}>{label}</span>
-    <span style={{fontSize:12,color:"#0f172a",fontWeight:600,textAlign:"right"}}>{value||"—"}</span>
+    <span style={{fontSize:11,color:"#475467",fontWeight:600,textTransform:"uppercase",letterSpacing:0.3,flexShrink:0}}>{label}</span>
+    <span style={{fontSize:12,color:"#101828",fontWeight:600,textAlign:"right"}}>{value||"—"}</span>
   </div>
 );
 
@@ -723,48 +723,48 @@ const SpotModal = ({spot,record,onClose,onSave,onDelete}) => {
       <div style={{background:"#ffffff",border:`1.5px solid ${sc.accent}50`,borderRadius:18,width:"100%",maxWidth:420,overflow:"hidden",boxShadow:"0 24px 64px rgba(15,23,42,.25)",maxHeight:"90vh",overflowY:"auto"}}>
         <div style={{padding:"18px 20px 14px",background:sc.bg,display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
           <div>
-            <div style={{fontSize:10,fontWeight:700,color:sc.accent,textTransform:"uppercase",letterSpacing:1.5,marginBottom:4}}>{SECTOR_NAMES[spot.sector]}</div>
-            <div style={{fontSize:22,fontWeight:900,color:"#0f172a",fontFamily:"monospace"}}>Estac. #{spot.id}</div>
-            <div style={{fontSize:12,color:"#64748b",marginTop:2}}>Torre {spot.torre} · Depto {spot.depto}</div>
+            <div style={{fontSize:12,fontWeight:700,color:sc.accent,textTransform:"uppercase",letterSpacing:1.5,marginBottom:4}}>{SECTOR_NAMES[spot.sector]}</div>
+            <div style={{fontSize:22,fontWeight:900,color:"#101828",fontFamily:"monospace"}}>Estac. #{spot.id}</div>
+            <div style={{fontSize:12,color:"#475467",marginTop:2}}>Torre {spot.torre} · Depto {spot.depto}</div>
           </div>
-          <button onClick={onClose} style={{background:"rgba(15,23,42,.05)",border:"none",color:"#0f172a",borderRadius:8,padding:"5px 10px",cursor:"pointer",fontSize:16}}>✕</button>
+          <button onClick={onClose} style={{background:"rgba(15,23,42,.05)",border:"none",color:"#101828",borderRadius:8,padding:"5px 10px",cursor:"pointer",fontSize:16}}>✕</button>
         </div>
         <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14}}>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>Patentes</label>
+            <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>Patentes</label>
             {patentes.map((p,i)=>(
               <div key={i} style={{display:"flex",gap:6,marginBottom:7}}>
                 <input value={p} onChange={e=>setPatentes(pt=>pt.map((x,j)=>j===i?e.target.value.toUpperCase():x))} placeholder={`Patente ${i+1}`} maxLength={8}
-                  style={{flex:1,padding:"10px 14px",borderRadius:9,fontSize:15,fontWeight:800,border:"1.5px solid #1e3a5f",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"monospace",letterSpacing:3,textTransform:"uppercase"}}/>
-                {patentes.length>1&&<button onClick={()=>setPatentes(pt=>pt.filter((_,j)=>j!==i))} style={{padding:"0 11px",borderRadius:9,border:"1.5px solid #fecaca",background:"#fef2f2",color:"#dc2626",cursor:"pointer",fontSize:15}}>−</button>}
+                  style={{flex:1,padding:"10px 14px",borderRadius:9,fontSize:15,fontWeight:800,border:"1.5px solid #1e3a5f",background:"#F2F4F7",color:"#101828",outline:"none",fontFamily:"monospace",letterSpacing:3,textTransform:"uppercase"}}/>
+                {patentes.length>1&&<button onClick={()=>setPatentes(pt=>pt.filter((_,j)=>j!==i))} style={{padding:"0 11px",borderRadius:9,border:"1.5px solid #fecaca",background:"#fef2f2",color:"#D92D20",cursor:"pointer",fontSize:15}}>−</button>}
               </div>
             ))}
             {patentes.length<5&&<button onClick={()=>setPatentes(p=>[...p,""])} style={{width:"100%",padding:"7px",borderRadius:9,border:`1.5px dashed ${sc.accent}70`,background:"rgba(255,255,255,.03)",color:sc.accent,cursor:"pointer",fontSize:12,fontWeight:600}}>+ Agregar patente</button>}
           </div>
           {[["Propietario",propietario,setPropietario,"Nombre completo"],["Teléfono",telefono,setTelefono,"+56 9 ..."],["Vehículo",vehiculo,setVehiculo,"Marca/Color"]].map(([lbl,val,setter,ph])=>(
             <div key={lbl} style={{display:"flex",flexDirection:"column",gap:4}}>
-              <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5}}>{lbl}</label>
-              <input value={val} onChange={e=>setter(e.target.value)} placeholder={ph} style={{padding:"8px 11px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"inherit"}}/>
+              <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5}}>{lbl}</label>
+              <input value={val} onChange={e=>setter(e.target.value)} placeholder={ph} style={{padding:"8px 11px",borderRadius:8,fontSize:13,border:"1.5px solid #1e3a5f",background:"#F2F4F7",color:"#101828",outline:"none",fontFamily:"inherit"}}/>
             </div>
           ))}
 
           {/* Historial */}
           <div>
-            <button onClick={toggleHist} style={{width:"100%",padding:"8px",borderRadius:8,border:"1px solid #1e3a5f",background:"transparent",color:"#64748b",fontSize:11,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <button onClick={toggleHist} style={{width:"100%",padding:"8px",borderRadius:8,border:"1px solid #1e3a5f",background:"transparent",color:"#475467",fontSize:11,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
               <span>🕐 Historial de cambios</span>
               <span>{showHist?"▲":"▼"}</span>
             </button>
             {showHist&&(
-              <div style={{marginTop:8,background:"#f1f5f9",borderRadius:8,padding:10,border:"1px solid #e2e8f0"}}>
-                {loadingHist&&<div style={{color:"#4b5563",fontSize:11,textAlign:"center",padding:8}}>Cargando...</div>}
-                {!loadingHist&&historial.length===0&&<div style={{color:"#4b5563",fontSize:11,textAlign:"center",padding:8}}>Sin historial registrado</div>}
+              <div style={{marginTop:8,background:"#F2F4F7",borderRadius:8,padding:10,border:"1px solid #E4E7EC"}}>
+                {loadingHist&&<div style={{color:"#475467",fontSize:11,textAlign:"center",padding:8}}>Cargando...</div>}
+                {!loadingHist&&historial.length===0&&<div style={{color:"#475467",fontSize:11,textAlign:"center",padding:8}}>Sin historial registrado</div>}
                 {historial.map((h,i)=>(
-                  <div key={i} style={{display:"flex",gap:8,marginBottom:8,paddingBottom:8,borderBottom:i<historial.length-1?"1px solid #1e293b":"none"}}>
-                    <div style={{width:8,height:8,borderRadius:"50%",background:accionColor[h.accion]||"#64748b",marginTop:4,flexShrink:0}}/>
+                  <div key={i} style={{display:"flex",gap:8,marginBottom:8,paddingBottom:8,borderBottom:i<historial.length-1?"1px solid #101828":"none"}}>
+                    <div style={{width:8,height:8,borderRadius:"50%",background:accionColor[h.accion]||"#475467",marginTop:4,flexShrink:0}}/>
                     <div style={{flex:1}}>
-                      <div style={{fontSize:11,fontWeight:700,color:accionColor[h.accion]||"#94a3b8"}}>{h.accion}</div>
-                      <div style={{fontSize:10,color:"#475569",marginTop:2}}>{h.detalle}</div>
-                      <div style={{fontSize:9,color:"#334155",marginTop:2}}>{h.created_at?new Date(h.created_at).toLocaleString("es-CL"):""}</div>
+                      <div style={{fontSize:11,fontWeight:700,color:accionColor[h.accion]||"#667085"}}>{h.accion}</div>
+                      <div style={{fontSize:12,color:"#475467",marginTop:2}}>{h.detalle}</div>
+                      <div style={{fontSize:12,color:"#334155",marginTop:2}}>{h.created_at?new Date(h.created_at).toLocaleString("es-CL"):""}</div>
                     </div>
                   </div>
                 ))}
@@ -773,10 +773,10 @@ const SpotModal = ({spot,record,onClose,onSave,onDelete}) => {
           </div>
         </div>
         <div style={{padding:"0 20px 20px",display:"flex",gap:8,justifyContent:"space-between"}}>
-          <div>{record&&<button onClick={()=>{addHistorial(spot.id,"Liberación",`Liberado por staff`);onDelete();}} style={{padding:"9px 16px",borderRadius:9,border:"1.5px solid #fecaca",background:"#fef2f2",color:"#dc2626",fontWeight:700,fontSize:12,cursor:"pointer"}}>Liberar</button>}</div>
+          <div>{record&&<button onClick={()=>{addHistorial(spot.id,"Liberación",`Liberado por staff`);onDelete();}} style={{padding:"9px 16px",borderRadius:9,border:"1.5px solid #fecaca",background:"#fef2f2",color:"#D92D20",fontWeight:700,fontSize:12,cursor:"pointer"}}>Liberar</button>}</div>
           <div style={{display:"flex",gap:8}}>
-            <button onClick={onClose} style={{padding:"9px 16px",borderRadius:9,border:"1.5px solid #1e3a5f",background:"transparent",color:"#64748b",fontWeight:600,fontSize:12,cursor:"pointer"}}>Cancelar</button>
-            <button onClick={save} style={{padding:"9px 22px",borderRadius:9,border:"none",background:sc.accent,color:"#0f172a",fontWeight:900,fontSize:12,cursor:"pointer"}}>Guardar</button>
+            <button onClick={onClose} style={{padding:"9px 16px",borderRadius:9,border:"1.5px solid #1e3a5f",background:"transparent",color:"#475467",fontWeight:600,fontSize:12,cursor:"pointer"}}>Cancelar</button>
+            <button onClick={save} style={{padding:"9px 22px",borderRadius:9,border:"none",background:sc.accent,color:"#101828",fontWeight:900,fontSize:12,cursor:"pointer"}}>Guardar</button>
           </div>
         </div>
       </div>
@@ -786,13 +786,13 @@ const SpotModal = ({spot,record,onClose,onSave,onDelete}) => {
 
 const ConfirmDialog = ({msg,onConfirm,onCancel}) => (
   <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:300,padding:20,backdropFilter:"blur(4px)"}}>
-    <div style={{background:"#f1f5f9",borderRadius:16,padding:28,maxWidth:320,width:"100%",border:"1.5px solid #e2e8f0",textAlign:"center"}}>
+    <div style={{background:"#F2F4F7",borderRadius:16,padding:28,maxWidth:320,width:"100%",border:"1.5px solid #E4E7EC",textAlign:"center"}}>
       <div style={{fontSize:36,marginBottom:14}}>⚠️</div>
-      <div style={{fontSize:15,fontWeight:700,color:"#0f172a",marginBottom:8}}>¿Confirmar eliminación?</div>
-      <div style={{fontSize:13,color:"#64748b",marginBottom:22,lineHeight:1.5}}>{msg}</div>
+      <div style={{fontSize:15,fontWeight:700,color:"#101828",marginBottom:8}}>¿Confirmar eliminación?</div>
+      <div style={{fontSize:13,color:"#475467",marginBottom:22,lineHeight:1.5}}>{msg}</div>
       <div style={{display:"flex",gap:10}}>
-        <button onClick={onCancel} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #e2e8f0",background:"transparent",color:"#64748b",fontWeight:700,fontSize:13,cursor:"pointer"}}>Cancelar</button>
-        <button onClick={onConfirm} style={{flex:1,padding:"10px",borderRadius:9,border:"none",background:"#dc2626",color:"white",fontWeight:800,fontSize:13,cursor:"pointer"}}>Eliminar</button>
+        <button onClick={onCancel} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #E4E7EC",background:"transparent",color:"#475467",fontWeight:700,fontSize:13,cursor:"pointer"}}>Cancelar</button>
+        <button onClick={onConfirm} style={{flex:1,padding:"10px",borderRadius:9,border:"none",background:"#D92D20",color:"white",fontWeight:800,fontSize:13,cursor:"pointer"}}>Eliminar</button>
       </div>
     </div>
   </div>
@@ -868,34 +868,34 @@ const StaffLogin = ({onSuccess,onBack}) => {
   };
 
   return (
-    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#f1f5f9 0%,#f8fafc 100%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px",fontFamily:"system-ui,sans-serif"}}>
+    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#F2F4F7 0%,#F9FAFB 100%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px",fontFamily:"system-ui,sans-serif"}}>
       <div style={{width:"100%",maxWidth:380}}>
-        <button onClick={onBack} style={{background:"rgba(15,23,42,.05)",border:"none",color:"#64748b",borderRadius:9,padding:"7px 14px",cursor:"pointer",fontSize:14,marginBottom:28}}>← Volver</button>
+        <button onClick={onBack} style={{background:"rgba(15,23,42,.05)",border:"none",color:"#475467",borderRadius:9,padding:"7px 14px",cursor:"pointer",fontSize:14,marginBottom:28}}>← Volver</button>
         <div style={{textAlign:"center",marginBottom:32}}>
-          <div style={{width:70,height:70,borderRadius:20,background:"linear-gradient(135deg,#f8fafc,#e2e8f0)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,margin:"0 auto 16px",boxShadow:"0 10px 30px rgba(0,0,0,.4)"}}>🔑</div>
-          <h2 style={{margin:0,fontSize:22,fontWeight:900,color:"#0f172a",letterSpacing:-0.5}}>Acceso Personal</h2>
-          <p style={{margin:"6px 0 0",fontSize:13,color:"#4b5563"}}>Administración · Conserjería</p>
+          <div style={{width:70,height:70,borderRadius:20,background:"linear-gradient(135deg,#F9FAFB,#E4E7EC)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,margin:"0 auto 16px",boxShadow:"0 10px 30px rgba(0,0,0,.4)"}}>🔑</div>
+          <h2 style={{margin:0,fontSize:22,fontWeight:900,color:"#101828",letterSpacing:-0.5}}>Acceso Personal</h2>
+          <p style={{margin:"6px 0 0",fontSize:13,color:"#475467"}}>Administración · Conserjería</p>
         </div>
-        <div style={{background:"#ffffff",borderRadius:18,padding:24,border:"1px solid #e2e8f0",boxShadow:"0 20px 50px rgba(0,0,0,.4)"}}>
+        <div style={{background:"#ffffff",borderRadius:18,padding:24,border:"1px solid #E4E7EC",boxShadow:"0 20px 50px rgba(0,0,0,.4)"}}>
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
             <div>
-              <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Correo electrónico</label>
+              <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Correo electrónico</label>
               <input type="email" value={email} onChange={e=>{setEmail(e.target.value);setError("");}} placeholder="correo@ejemplo.com"
-                style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${error?"#fca5a5":"#e2e8f0"}`,background:"#ffffff",color:"#0f172a",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${error?"#fca5a5":"#E4E7EC"}`,background:"#ffffff",color:"#101828",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
             </div>
             <div>
-              <label style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Contraseña</label>
+              <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Contraseña</label>
               <input type="password" value={pass} onChange={e=>{setPass(e.target.value);setError("");}} placeholder="••••••••"
-                style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${error?"#fca5a5":"#e2e8f0"}`,background:"#ffffff",color:"#0f172a",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${error?"#fca5a5":"#E4E7EC"}`,background:"#ffffff",color:"#101828",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
             </div>
             {error&&<div style={{padding:"10px 14px",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",fontSize:12,color:"#b91c1c"}}>⚠️ {error}</div>}
             {aviso&&<div style={{padding:"10px 14px",borderRadius:8,background:"#f0fdf4",border:"1px solid #166534",fontSize:12,color:"#15803d"}}>✉️ {aviso}</div>}
             <button onClick={login} disabled={loading}
-              style={{padding:"13px",borderRadius:10,border:"none",background:loading?"#374151":"linear-gradient(135deg,#1d4ed8,#2563eb)",color:"white",fontWeight:800,fontSize:15,cursor:loading?"not-allowed":"pointer",marginTop:4,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-              {loading?<><span style={{width:16,height:16,border:"2px solid #e2e8f0",borderTop:"2px solid white",borderRadius:"50%",display:"inline-block",animation:"spin 1s linear infinite"}}/> Verificando...</>:"Ingresar →"}
+              style={{padding:"13px",borderRadius:10,border:"none",background:loading?"#344054":"linear-gradient(135deg,#1849A9,#175CD3)",color:"white",fontWeight:800,fontSize:15,cursor:loading?"not-allowed":"pointer",marginTop:4,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              {loading?<><span style={{width:16,height:16,border:"2px solid #E4E7EC",borderTop:"2px solid white",borderRadius:"50%",display:"inline-block",animation:"spin 1s linear infinite"}}/> Verificando...</>:"Ingresar →"}
             </button>
             <button onClick={recuperar} disabled={enviando}
-              style={{background:"none",border:"none",color:"#2563eb",fontSize:12,cursor:"pointer",padding:4,textDecoration:"underline"}}>
+              style={{background:"none",border:"none",color:"#175CD3",fontSize:12,cursor:"pointer",padding:4,textDecoration:"underline"}}>
               {enviando?"Enviando…":"¿Olvidaste tu contraseña?"}
             </button>
           </div>
@@ -918,21 +918,21 @@ const HomeScreen = ({onGo}) => {
     </button>
   );
   return (
-    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#f1f5f9 0%,#f8fafc 100%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px"}}>
+    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#F2F4F7 0%,#F9FAFB 100%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px"}}>
       <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginBottom:44,transform:show?"translateY(0)":"translateY(-18px)",opacity:show?1:0,transition:"transform .5s cubic-bezier(.22,1,.36,1), opacity .5s"}}>
-        <div style={{width:90,height:90,borderRadius:28,background:"linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:46,boxShadow:"0 20px 50px rgba(37,99,235,.5)",marginBottom:22}}>🅿</div>
-        <h1 style={{margin:0,fontSize:32,fontWeight:800,color:"#0f172a",letterSpacing:-0.8}}>Parking</h1>
+        <div style={{width:90,height:90,borderRadius:28,background:"linear-gradient(135deg,#1849A9 0%,#3b82f6 100%)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:46,boxShadow:"0 20px 50px rgba(37,99,235,.5)",marginBottom:22}}>🅿</div>
+        <h1 style={{margin:0,fontSize:32,fontWeight:800,color:"#101828",letterSpacing:-0.8}}>Parking</h1>
         <p style={{margin:"7px 0 0",fontSize:13,color:"#4a5568",fontWeight:500}}>Gestión de Estacionamientos · {SPOTS_DATA.length} espacios</p>
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:14,width:"100%",maxWidth:390}}>
-        {card("🏠","Soy Residente","Registra tus patentes y consulta tu estacionamiento asignado","resident","linear-gradient(135deg,#1d4ed8 0%,#2563eb 100%)",100)}
+        {card("🏠","Soy Residente","Registra tus patentes y consulta tu estacionamiento asignado","resident","linear-gradient(135deg,#1849A9 0%,#175CD3 100%)",100)}
         {card("🔑","Acceso Personal","Verificar patente · Administración · Conserjería","staff","linear-gradient(135deg,#1e3a5f 0%,#2e5490 100%)",210)}
       </div>
       <div style={{marginTop:38,display:"flex",gap:18,transform:show?"translateY(0)":"translateY(10px)",opacity:show?1:0,transition:"all .6s 350ms"}}>
         {Object.entries(SC).map(([k,sc])=>(
           <div key={k} style={{display:"flex",alignItems:"center",gap:5}}>
             <div style={{width:8,height:8,borderRadius:2,background:sc.accent,boxShadow:`0 0 6px ${sc.accent}80`}}/>
-            <span style={{fontSize:10,color:"#4a5568"}}>{SECTOR_NAMES[Number(k)]}</span>
+            <span style={{fontSize:12,color:"#4a5568"}}>{SECTOR_NAMES[Number(k)]}</span>
           </div>
         ))}
       </div>
@@ -971,37 +971,37 @@ const QueryTab = ({records}) => {
     <div>
       <div style={{display:"flex",gap:2,background:"#dde3ed",borderRadius:10,padding:3,marginBottom:16}}>
         {[["patente","🔍 Por Patente"],["direccion","🏠 Por Dirección"]].map(([k,lbl])=>(
-          <button key={k} onClick={()=>{setMode(k);setResult(null);}} style={{flex:1,padding:"9px 6px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:mode===k?"white":"transparent",color:mode===k?"#1d4ed8":"#64748b",boxShadow:mode===k?"0 2px 8px rgba(0,0,0,.1)":"none"}}>{lbl}</button>
+          <button key={k} onClick={()=>{setMode(k);setResult(null);}} style={{flex:1,padding:"9px 6px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:mode===k?"white":"transparent",color:mode===k?"#1849A9":"#475467",boxShadow:mode===k?"0 2px 8px rgba(0,0,0,.1)":"none"}}>{lbl}</button>
         ))}
       </div>
       {mode==="patente"&&(
         <div style={{background:"white",borderRadius:16,padding:24,marginBottom:16,boxShadow:"0 2px 12px rgba(0,0,0,.06)"}}>
-          <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#0f172a"}}>Consultar Patente</h2>
-          <p style={{margin:"0 0 16px",fontSize:13,color:"#64748b"}}>Ingresa la patente para verificar si está registrada.</p>
+          <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#101828"}}>Consultar Patente</h2>
+          <p style={{margin:"0 0 16px",fontSize:13,color:"#475467"}}>Ingresa la patente para verificar si está registrada.</p>
           <div style={{display:"flex",gap:10}}>
             <input value={queryPat} onChange={e=>{setQueryPat(e.target.value);setResult(null);}} onKeyDown={e=>e.key==="Enter"&&buscarPatente()} placeholder="ABCD12" maxLength={8}
-              style={{flex:1,padding:"13px 16px",borderRadius:10,fontSize:18,fontWeight:900,border:"2px solid #e2e8f0",background:"white",color:"#0f172a",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:3}}/>
-            <button onClick={buscarPatente} style={{padding:"13px 20px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Buscar</button>
+              style={{flex:1,padding:"13px 16px",borderRadius:10,fontSize:18,fontWeight:900,border:"2px solid #E4E7EC",background:"white",color:"#101828",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:3}}/>
+            <button onClick={buscarPatente} style={{padding:"13px 20px",borderRadius:10,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Buscar</button>
           </div>
         </div>
       )}
       {mode==="direccion"&&(
         <div style={{background:"white",borderRadius:16,padding:24,marginBottom:16,boxShadow:"0 2px 12px rgba(0,0,0,.06)"}}>
-          <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#0f172a"}}>Consultar por Dirección</h2>
-          <p style={{margin:"0 0 16px",fontSize:13,color:"#64748b"}}>Selecciona tu torre y letra para ver tu estacionamiento.</p>
+          <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#101828"}}>Consultar por Dirección</h2>
+          <p style={{margin:"0 0 16px",fontSize:13,color:"#475467"}}>Selecciona tu torre y letra para ver tu estacionamiento.</p>
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
             <select value={queryTorre} onChange={e=>{setQueryTorre(e.target.value);setQueryDepto("");setResult(null);}}
-              style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #e2e8f0",background:"white",outline:"none",cursor:"pointer",fontFamily:"monospace"}}>
+              style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #E4E7EC",background:"white",outline:"none",cursor:"pointer",fontFamily:"monospace"}}>
               <option value="">— Selecciona la dirección —</option>
               {TORRES.map(t=><option key={t} value={t}>{TORRES_LABELS[t]}</option>)}
             </select>
             <select value={queryDepto} onChange={e=>{setQueryDepto(e.target.value);setResult(null);}} disabled={!queryTorre}
-              style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #e2e8f0",background:queryTorre?"white":"#f8fafc",outline:"none",cursor:queryTorre?"pointer":"not-allowed",fontFamily:"monospace"}}>
+              style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #E4E7EC",background:queryTorre?"white":"#F9FAFB",outline:"none",cursor:queryTorre?"pointer":"not-allowed",fontFamily:"monospace"}}>
               <option value="">— Selecciona letra/block —</option>
               {deptosFiltrados.map(d=><option key={d} value={d}>{d}</option>)}
             </select>
             <button onClick={buscarDireccion} disabled={!queryTorre||!queryDepto}
-              style={{padding:"12px",borderRadius:10,border:"none",background:queryTorre&&queryDepto?"#2563eb":"#cbd5e1",color:"white",fontWeight:800,fontSize:14,cursor:queryTorre&&queryDepto?"pointer":"not-allowed"}}>
+              style={{padding:"12px",borderRadius:10,border:"none",background:queryTorre&&queryDepto?"#175CD3":"#D0D5DD",color:"white",fontWeight:800,fontSize:14,cursor:queryTorre&&queryDepto?"pointer":"not-allowed"}}>
               Ver Estacionamiento
             </button>
           </div>
@@ -1022,7 +1022,7 @@ const QueryTab = ({records}) => {
           {(()=>{const sp=result.spot,sc0=SC[sp.sector];return(
             <div style={{display:"inline-flex",alignItems:"center",gap:10,padding:"10px 18px",borderRadius:10,background:sc0.accent+"20",border:`1.5px solid ${sc0.accent}50`,marginBottom:12}}>
               <div style={{fontFamily:"monospace",fontWeight:900,fontSize:18,color:sc0.spotOcc}}>#{sp.id}</div>
-              <div style={{textAlign:"left"}}><div style={{fontSize:11,color:sc0.spotOcc,fontWeight:700}}>{SECTOR_NAMES[sp.sector]}</div><div style={{fontSize:11,color:"#0f172a"}}>Torre {sp.torre} · {sp.depto}</div></div>
+              <div style={{textAlign:"left"}}><div style={{fontSize:11,color:sc0.spotOcc,fontWeight:700}}>{SECTOR_NAMES[sp.sector]}</div><div style={{fontSize:11,color:"#101828"}}>Torre {sp.torre} · {sp.depto}</div></div>
             </div>
           );})()}
           <div style={{fontSize:12,color:"#0369a1",marginBottom:16}}>Ve a <strong>Ingresar Datos</strong> para registrarte.</div>
@@ -1050,13 +1050,13 @@ const QueryTab = ({records}) => {
               {record.telefono&&<RowItem icon="📞" label="Teléfono propietario" value={record.telefono}/>}
               {esVisita&&<>
                 <div style={{height:1,background:"rgba(255,255,255,.1)"}}/>
-                <div style={{fontSize:10,color:sc5.accent,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5}}>Datos de la visita</div>
+                <div style={{fontSize:12,color:sc5.accent,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5}}>Datos de la visita</div>
                 <RowItem icon="👥" label="Nombre visita" value={veh?.nombreVisita||"—"}/>
                 <RowItem icon="📱" label="Teléfono visita" value={veh?.telefonoVisita||"—"}/>
               </>}
             </div>
           </div>
-          <div style={{background:"#1e293b",borderRadius:16,overflow:"hidden",border:`2px solid ${sc5.border}40`,marginBottom:12}}>
+          <div style={{background:"#101828",borderRadius:16,overflow:"hidden",border:`2px solid ${sc5.border}40`,marginBottom:12}}>
             <div style={{padding:"10px 16px",background:sc5.bg,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
               <div style={{fontSize:12,fontWeight:700,color:sc5.accent}}>📐 Ubicación en el plano</div>
               <div style={{fontSize:11,color:sc5.text,opacity:0.7}}>{SECTOR_NAMES[spot.sector]}</div>
@@ -1068,9 +1068,9 @@ const QueryTab = ({records}) => {
               <Legend color="#2d3f5a" label="Libre"/>
             </div>
           </div>
-          <button onClick={reset} style={{width:"100%",padding:"11px",borderRadius:10,border:"1.5px solid #e2e8f0",background:"white",color:"#475569",fontWeight:700,fontSize:13,cursor:"pointer"}}>Nueva búsqueda</button>
+          <button onClick={reset} style={{width:"100%",padding:"11px",borderRadius:10,border:"1.5px solid #E4E7EC",background:"white",color:"#475467",fontWeight:700,fontSize:13,cursor:"pointer"}}>Nueva búsqueda</button>
           <button onClick={()=>setReclamo({spot,record})}
-            style={{width:"100%",marginTop:8,padding:"11px",borderRadius:10,border:"1.5px solid #ef4444",background:"#fff5f5",color:"#dc2626",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+            style={{width:"100%",marginTop:8,padding:"11px",borderRadius:10,border:"1.5px solid #ef4444",background:"#fff5f5",color:"#D92D20",fontWeight:700,fontSize:13,cursor:"pointer"}}>
             ⚠️ Reportar ocupación indebida
           </button>
         </div>;
@@ -1327,28 +1327,29 @@ Una vez visado, recibirás un correo de confirmación.`;
   const stepNum=typeof step==="number"?step:0;
 
   const radioBtn=(fk,val,label)=>(
-    <label key={val} style={{display:"flex",alignItems:"flex-start",gap:10,padding:"11px 14px",borderRadius:9,border:`1.5px solid ${form[fk]===val?"#2563eb":"#e2e8f0"}`,background:form[fk]===val?"#eff6ff":"white",cursor:"pointer",marginBottom:7}} onClick={()=>setF(fk,val)}>
-      <div style={{width:17,height:17,borderRadius:"50%",border:"2px solid",marginTop:1,flexShrink:0,borderColor:form[fk]===val?"#2563eb":"#cbd5e1",background:form[fk]===val?"#2563eb":"white",display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <label key={val} style={{display:"flex",alignItems:"flex-start",gap:10,padding:"11px 14px",borderRadius:9,border:`1.5px solid ${form[fk]===val?"#175CD3":"#E4E7EC"}`,background:form[fk]===val?"#eff6ff":"white",cursor:"pointer",marginBottom:7}} onClick={()=>setF(fk,val)}>
+      <div style={{width:17,height:17,borderRadius:"50%",border:"2px solid",marginTop:1,flexShrink:0,borderColor:form[fk]===val?"#175CD3":"#D0D5DD",background:form[fk]===val?"#175CD3":"white",display:"flex",alignItems:"center",justifyContent:"center"}}>
         {form[fk]===val&&<div style={{width:6,height:6,borderRadius:"50%",background:"white"}}/>}
       </div>
-      <span style={{fontSize:13,color:form[fk]===val?"#1d4ed8":"#374151",fontWeight:form[fk]===val?600:400,lineHeight:1.4}}>{label}</span>
+      <span style={{fontSize:13,color:form[fk]===val?"#1849A9":"#344054",fontWeight:form[fk]===val?600:400,lineHeight:1.4}}>{label}</span>
     </label>
   );
 
   return (
-    <div style={{minHeight:"100vh",background:"#eef2f7",fontFamily:"system-ui,sans-serif"}}>
-      <div style={{background:"linear-gradient(135deg,#1d4ed8,#2563eb)",color:"white",padding:"16px 20px 0",boxShadow:"0 6px 24px rgba(37,99,235,.4)",position:"sticky",top:0,zIndex:50}}>
+    <div className="pk-res" style={{minHeight:"100vh",background:"#F2F4F7",fontFamily:"system-ui,sans-serif"}}>
+      <style>{`@media (max-width:640px){.pk-res button,.pk-res select,.pk-res input:not([type=checkbox]):not([type=radio]){min-height:42px}}`}</style>
+      <div style={{background:"linear-gradient(135deg,#1849A9,#175CD3)",color:"white",padding:"16px 20px 0",boxShadow:"0 6px 24px rgba(37,99,235,.4)",position:"sticky",top:0,zIndex:50}}>
         <div style={{maxWidth:640,margin:"0 auto"}}>
           <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
             <button onClick={onBack} style={{background:"rgba(255,255,255,.15)",border:"none",color:"white",borderRadius:9,padding:"7px 13px",cursor:"pointer",fontSize:16,fontWeight:600}}>←</button>
             <div style={{flex:1}}>
-              <div style={{fontSize:10,fontWeight:600,opacity:0.7,textTransform:"uppercase",letterSpacing:1}}>Residente</div>
+              <div style={{fontSize:12,fontWeight:600,opacity:0.7,textTransform:"uppercase",letterSpacing:1}}>Residente</div>
               <div style={{fontSize:20,fontWeight:900,letterSpacing:-0.4}}>🏠 Mi Estacionamiento</div>
             </div>
           </div>
           <div style={{display:"flex",gap:2,background:"rgba(0,0,0,.2)",borderRadius:10,padding:3}}>
             {[["form","📝","Ingresar Datos"],["query","🔍","Consultar"]].map(([k,icon,label])=>(
-              <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"9px 6px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:tab===k?"white":"transparent",color:tab===k?"#1d4ed8":"rgba(255,255,255,.7)",display:"flex",alignItems:"center",justifyContent:"center",gap:5,boxShadow:tab===k?"0 2px 8px rgba(0,0,0,.15)":"none"}}>
+              <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"9px 6px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:tab===k?"white":"transparent",color:tab===k?"#1849A9":"rgba(255,255,255,.7)",display:"flex",alignItems:"center",justifyContent:"center",gap:5,boxShadow:tab===k?"0 2px 8px rgba(0,0,0,.15)":"none"}}>
                 <span>{icon}</span><span>{label}</span>
               </button>
             ))}
@@ -1365,10 +1366,10 @@ Una vez visado, recibirás un correo de confirmación.`;
                   const idx=i+1,done=stepNum>idx,active=stepNum===idx;
                   return <div key={s} style={{display:"flex",alignItems:"center",flex:1}}>
                     <div style={{display:"flex",flexDirection:"column",alignItems:"center",flex:1}}>
-                      <div style={{width:28,height:28,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:800,background:done||active?"#2563eb":"#e2e8f0",color:done||active?"white":"#94a3b8",boxShadow:active?"0 0 0 4px rgba(37,99,235,.2)":"none"}}>{done?"✓":idx}</div>
-                      <span style={{fontSize:9,color:active?"#1d4ed8":done?"#64748b":"#94a3b8",fontWeight:active?700:400,marginTop:3,textTransform:"uppercase",letterSpacing:0.3}}>{s}</span>
+                      <div style={{width:28,height:28,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:800,background:done||active?"#175CD3":"#E4E7EC",color:done||active?"white":"#667085",boxShadow:active?"0 0 0 4px rgba(37,99,235,.2)":"none"}}>{done?"✓":idx}</div>
+                      <span style={{fontSize:12,color:active?"#1849A9":done?"#475467":"#667085",fontWeight:active?700:400,marginTop:3,textTransform:"uppercase",letterSpacing:0.3}}>{s}</span>
                     </div>
-                    {i<2&&<div style={{height:2,flex:1,background:done?"#2563eb":"#e2e8f0",marginBottom:16}}/>}
+                    {i<2&&<div style={{height:2,flex:1,background:done?"#175CD3":"#E4E7EC",marginBottom:16}}/>}
                   </div>;
                 })}
               </div>
@@ -1376,24 +1377,24 @@ Una vez visado, recibirás un correo de confirmación.`;
 
             {step==="correo"&&(
               <div style={{background:"white",borderRadius:16,padding:24,boxShadow:"0 2px 12px rgba(0,0,0,.06)"}}>
-                <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#0f172a"}}>Ingresa con tu correo</h2>
-                <p style={{margin:"0 0 16px",fontSize:13,color:"#64748b",lineHeight:1.5}}>Usa el correo con que figuras en el <b>Registro de Copropietarios</b>. Te enviaremos un código para confirmar que eres tú.</p>
+                <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#101828"}}>Ingresa con tu correo</h2>
+                <p style={{margin:"0 0 16px",fontSize:13,color:"#475467",lineHeight:1.5}}>Usa el correo con que figuras en el <b>Registro de Copropietarios</b>. Te enviaremos un código para confirmar que eres tú.</p>
                 {!acc.sesion&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
                   <input type="email" value={acc.correo} disabled={acc.enviado} onChange={e=>setAcc(a=>({...a,correo:e.target.value,error:""}))} placeholder="correo@ejemplo.com"
-                    style={{padding:"11px 12px",borderRadius:9,fontSize:14,border:"1.5px solid #e2e8f0",outline:"none",fontFamily:"inherit",background:acc.enviado?"#f8fafc":"white"}}/>
+                    style={{padding:"11px 12px",borderRadius:9,fontSize:14,border:"1.5px solid #E4E7EC",outline:"none",fontFamily:"inherit",background:acc.enviado?"#F9FAFB":"white"}}/>
                   {acc.enviado&&<input inputMode="numeric" maxLength={6} value={acc.codigo} onChange={e=>setAcc(a=>({...a,codigo:e.target.value.replace(/\D/g,""),error:""}))} placeholder="Código de 6 dígitos"
-                    style={{padding:"11px 12px",borderRadius:9,fontSize:18,letterSpacing:4,textAlign:"center",border:"1.5px solid #e2e8f0",outline:"none",fontFamily:"monospace"}}/>}
+                    style={{padding:"11px 12px",borderRadius:9,fontSize:18,letterSpacing:4,textAlign:"center",border:"1.5px solid #E4E7EC",outline:"none",fontFamily:"monospace"}}/>}
                   {acc.aviso&&<div style={{fontSize:12,color:"#166534",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:8,padding:"8px 10px"}}>{acc.aviso}</div>}
                   {acc.error&&<div style={{fontSize:12,color:"#9f1239",background:"#fff1f2",border:"1px solid #fecaca",borderRadius:8,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{acc.error}{/Registro de Copropietarios/.test(acc.error)&&<><br/><a href="https://com12norte.github.io/administracion-edificio/copropietario.html" target="_blank" rel="noreferrer" style={{color:"#1e40af",fontWeight:700}}>Ir al Registro de Copropietarios →</a></>}</div>}
                   <button disabled={acc.cargando||(acc.enviado&&acc.codigo.length!==6)} onClick={acc.enviado?validarCodigo:pedirCodigo}
                     style={{padding:"12px",borderRadius:10,border:"none",background:"#1e40af",color:"white",fontWeight:700,fontSize:14,cursor:"pointer",opacity:acc.cargando?0.6:1}}>
                     {acc.cargando?"Un momento…":acc.enviado?"Confirmar código":"Enviarme el código"}</button>
-                  {acc.enviado&&<button onClick={()=>setAcc(a=>({...a,enviado:false,codigo:"",aviso:"",error:""}))} style={{background:"none",border:"none",color:"#64748b",fontSize:12,cursor:"pointer"}}>Usar otro correo</button>}
+                  {acc.enviado&&<button onClick={()=>setAcc(a=>({...a,enviado:false,codigo:"",aviso:"",error:""}))} style={{background:"none",border:"none",color:"#475467",fontSize:12,cursor:"pointer"}}>Usar otro correo</button>}
                 </div>}
                 {acc.sesion&&(acc.unidades.length
                   ?<div>
                     <div style={{fontSize:13,color:"#166534",marginBottom:10}}>✅ Correo confirmado. Unidades a tu nombre en el registro:</div>
-                    {acc.unidades.map(u=>(<div key={u.unidad} style={{fontSize:13,padding:"6px 0",borderBottom:"1px solid #f1f5f9"}}>{TORRES_LABELS[u.unidad.split("-")[0]]||u.unidad} · depto {u.unidad.split("-")[1]} <span style={{color:"#64748b"}}>({u.rol==="propietario"?"propietario":"residente"})</span>{u.faltan.length?<span style={{color:"#b45309"}}> · faltan documentos</span>:null}</div>))}
+                    {acc.unidades.map(u=>(<div key={u.unidad} style={{fontSize:13,padding:"6px 0",borderBottom:"1px solid #F2F4F7"}}>{TORRES_LABELS[u.unidad.split("-")[0]]||u.unidad} · depto {u.unidad.split("-")[1]} <span style={{color:"#475467"}}>({u.rol==="propietario"?"propietario":"residente"})</span>{u.faltan.length?<span style={{color:"#b45309"}}> · faltan documentos</span>:null}</div>))}
                     <button onClick={()=>setStep(0)} style={{marginTop:14,width:"100%",padding:"12px",borderRadius:10,border:"none",background:"#1e40af",color:"white",fontWeight:700,fontSize:14,cursor:"pointer"}}>Continuar →</button>
                   </div>
                   :<div style={{fontSize:13,color:"#9f1239"}}>Tu correo está en el registro, pero su unidad no tiene estacionamiento asignado. Escribe a com12norte@gmail.com.</div>)}
@@ -1401,21 +1402,21 @@ Una vez visado, recibirás un correo de confirmación.`;
             )}
             {step===0&&(
               <div style={{background:"white",borderRadius:16,padding:24,boxShadow:"0 2px 12px rgba(0,0,0,.06)"}}>
-                <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#0f172a"}}>Dirección de tu unidad</h2>
-                <p style={{margin:"0 0 20px",fontSize:13,color:"#64748b",lineHeight:1.5}}>Selecciona tu dirección para identificar tu estacionamiento.</p>
+                <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:"#101828"}}>Dirección de tu unidad</h2>
+                <p style={{margin:"0 0 20px",fontSize:13,color:"#475467",lineHeight:1.5}}>Selecciona tu dirección para identificar tu estacionamiento.</p>
                 <div style={{display:"flex",flexDirection:"column",gap:14}}>
                   <div>
-                    <label style={{fontSize:11,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>1. Dirección / Torre <span style={{color:"#e53e3e"}}>*</span></label>
+                    <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>1. Dirección / Torre <span style={{color:"#D92D20"}}>*</span></label>
                     <select value={form.torre} onChange={e=>{setF("torre",e.target.value);setF("depto","");}}
-                      style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #e2e8f0",background:"white",outline:"none",cursor:"pointer",fontFamily:"monospace"}}>
+                      style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:"1.5px solid #E4E7EC",background:"white",outline:"none",cursor:"pointer",fontFamily:"monospace"}}>
                       <option value="">— Selecciona la dirección —</option>
                       {TORRES.filter(t=>acc.unidades.some(u=>u.unidad.startsWith(t+"-"))).map(t=><option key={t} value={t}>{TORRES_LABELS[t]}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label style={{fontSize:11,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>2. Letra / Block <span style={{color:"#e53e3e"}}>*</span></label>
+                    <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>2. Letra / Block <span style={{color:"#D92D20"}}>*</span></label>
                     <select value={form.depto} onChange={e=>setF("depto",e.target.value)} disabled={!form.torre}
-                      style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:`1.5px solid ${errors.lookup?"#e53e3e":"#e2e8f0"}`,background:form.torre?"white":"#f8fafc",outline:"none",cursor:form.torre?"pointer":"not-allowed",fontFamily:"monospace"}}>
+                      style={{width:"100%",padding:"11px 12px",borderRadius:9,fontSize:14,fontWeight:600,border:`1.5px solid ${errors.lookup?"#D92D20":"#E4E7EC"}`,background:form.torre?"white":"#F9FAFB",outline:"none",cursor:form.torre?"pointer":"not-allowed",fontFamily:"monospace"}}>
                       <option value="">— Selecciona letra/block —</option>
                       {deptosFiltrados.map(d=><option key={d} value={d}>{d}</option>)}
                     </select>
@@ -1428,7 +1429,7 @@ Una vez visado, recibirás un correo de confirmación.`;
                                 if(!line.trim())return null;
                                 const titulo=/^(Documentos pendientes|Si la unidad está arrendada|Si usted arrienda)/.test(line);
                                 const vineta=line.trim().startsWith("•");
-                                const estilo={margin:titulo?"10px 0 4px":"4px 0",fontSize:12,color:titulo?"#9f1239":"#374151",fontWeight:titulo?700:400,paddingLeft:vineta?8:0};
+                                const estilo={margin:titulo?"10px 0 4px":"4px 0",fontSize:12,color:titulo?"#9f1239":"#344054",fontWeight:titulo?700:400,paddingLeft:vineta?8:0};
                                 if(line.includes("https://forms.gle")){
                                   const url=line.match(/https:\/\/\S+/)?.[0]||"";
                                   const texto=line.replace(url,"").replace(/[:\s]+$/,"");
@@ -1447,7 +1448,7 @@ Una vez visado, recibirás un correo de confirmación.`;
                                 return <p key={i} style={estilo}>{line}</p>;
                               })}
                             </div>
-                          : <span style={{fontSize:12,color:"#e53e3e"}}>{errors.lookup}</span>
+                          : <span style={{fontSize:12,color:"#D92D20"}}>{errors.lookup}</span>
                         }
                       </div>
                     )}
@@ -1458,11 +1459,11 @@ Una vez visado, recibirás un correo de confirmación.`;
                   return <div style={{marginTop:16,display:"flex",flexDirection:"column",gap:8}}>
                     <div style={{padding:"12px 16px",borderRadius:10,background:sc0.accent+"18",border:`1.5px solid ${sc0.accent}40`,display:"flex",alignItems:"center",gap:12}}>
                       <div style={{width:44,height:44,borderRadius:10,background:sc0.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",fontWeight:900,fontSize:14,color:sc0.accent}}>#{prev.id}</div>
-                      <div><div style={{fontSize:11,color:sc0.spotOcc,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5}}>Estacionamiento asignado ✓</div><div style={{fontSize:13,color:"#0f172a",fontWeight:600}}>{SECTOR_NAMES[prev.sector]}</div></div>
+                      <div><div style={{fontSize:11,color:sc0.spotOcc,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5}}>Estacionamiento asignado ✓</div><div style={{fontSize:13,color:"#101828",fontWeight:600}}>{SECTOR_NAMES[prev.sector]}</div></div>
                     </div>
                   </div>;
                 })()}
-                <button onClick={handleLookup} disabled={verificando} style={{width:"100%",marginTop:20,padding:"13px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:15,cursor:"pointer",boxShadow:"0 4px 14px rgba(37,99,235,.35)"}}>{verificando?"Verificando padrón…":"Continuar →"}</button>
+                <button onClick={handleLookup} disabled={verificando} style={{width:"100%",marginTop:20,padding:"13px",borderRadius:10,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:15,cursor:"pointer",boxShadow:"0 4px 14px rgba(37,99,235,.35)"}}>{verificando?"Verificando padrón…":"Continuar →"}</button>
               </div>
             )}
 
@@ -1487,12 +1488,12 @@ Una vez visado, recibirás un correo de confirmación.`;
                       <div style={{fontSize:12,color:"#15803d",lineHeight:1.5}}>Registrado a nombre de <strong>{rec?.nombre||"un residente"}</strong>. Para modificar, verifica tu identidad.</div>
                     </div>
                   </div>
-                  <label style={{fontSize:11,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>Correo electrónico registrado</label>
+                  <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>Correo electrónico registrado</label>
                   <input type="email" value={emailInput} onChange={e=>{setEmailInput(e.target.value);setErrors(er=>({...er,emailVerify:""}));}} placeholder="correo@ejemplo.com"
-                    style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${errors.emailVerify?"#e53e3e":"#e2e8f0"}`,outline:"none",fontFamily:"inherit",boxSizing:"border-box",background:"#f8fafc"}}/>
-                  {errors.emailVerify&&<div style={{marginTop:8,padding:"10px 14px",borderRadius:8,background:"#fff5f5",border:"1px solid #fecaca",fontSize:12,color:"#dc2626"}}>⚠️ {errors.emailVerify}</div>}
-                  <button onClick={handleEmailVerify} disabled={verificandoCorreo} style={{width:"100%",marginTop:14,padding:"13px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>{verificandoCorreo?"Verificando…":"Verificar y Editar →"}</button>
-                  <button onClick={()=>{setStep(0);setFound(null);setIsEditing(false);}} style={{width:"100%",marginTop:8,padding:"10px",borderRadius:9,border:"1.5px solid #e2e8f0",background:"white",color:"#475569",fontWeight:600,fontSize:12,cursor:"pointer"}}>← Volver</button>
+                    style={{width:"100%",padding:"12px 14px",borderRadius:10,fontSize:14,border:`1.5px solid ${errors.emailVerify?"#D92D20":"#E4E7EC"}`,outline:"none",fontFamily:"inherit",boxSizing:"border-box",background:"#F9FAFB"}}/>
+                  {errors.emailVerify&&<div style={{marginTop:8,padding:"10px 14px",borderRadius:8,background:"#fff5f5",border:"1px solid #fecaca",fontSize:12,color:"#D92D20"}}>⚠️ {errors.emailVerify}</div>}
+                  <button onClick={handleEmailVerify} disabled={verificandoCorreo} style={{width:"100%",marginTop:14,padding:"13px",borderRadius:10,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>{verificandoCorreo?"Verificando…":"Verificar y Editar →"}</button>
+                  <button onClick={()=>{setStep(0);setFound(null);setIsEditing(false);}} style={{width:"100%",marginTop:8,padding:"10px",borderRadius:9,border:"1.5px solid #E4E7EC",background:"white",color:"#475467",fontWeight:600,fontSize:12,cursor:"pointer"}}>← Volver</button>
                 </div>
               </div>;
             })()}
@@ -1503,56 +1504,56 @@ Una vez visado, recibirás un correo de confirmación.`;
                   <div style={{fontFamily:"monospace",fontWeight:900,fontSize:18,color:sc.accent}}>#{found.id}</div>
                   <div style={{fontSize:12,color:"rgba(255,255,255,.7)"}}>{SECTOR_NAMES[found.sector]} · Torre {found.torre} · {found.depto}</div>
                 </div>}
-                <h2 style={{margin:"0 0 16px",fontSize:16,fontWeight:800,color:"#0f172a"}}>Bloque 1: Identificación del Residente</h2>
+                <h2 style={{margin:"0 0 16px",fontSize:16,fontWeight:800,color:"#101828"}}>Bloque 1: Identificación del Residente</h2>
                 <div style={{display:"flex",flexDirection:"column",gap:14}}>
                   <div>
-                    <label style={{fontSize:11,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>3. ¿Usted es? <span style={{color:"#e53e3e"}}>*</span></label>
-                    {errors.tipoResidente&&<span style={{fontSize:10,color:"#e53e3e",display:"block",marginBottom:6}}>{errors.tipoResidente}</span>}
+                    <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:8}}>3. ¿Usted es? <span style={{color:"#D92D20"}}>*</span></label>
+                    {errors.tipoResidente&&<span style={{fontSize:12,color:"#D92D20",display:"block",marginBottom:6}}>{errors.tipoResidente}</span>}
                     {radioBtn("tipoResidente","propietario_residente","Propietario residente")}
                     {radioBtn("tipoResidente","propietario_arriendo","Propietario no residente (arrienda)")}
                     {radioBtn("tipoResidente","arrendatario","Arrendatario / Ocupante")}
                   </div>
                   {[["nombre","4. Nombre completo","Ej: Juan Pérez González","text",true],["rut","5. RUT / DNI","Ej: 12.345.678-9","text",true],["email","6. Correo electrónico","correo@ejemplo.com","email",false],["telefono","7. Teléfono","+56 9 1234 5678","tel",false]].map(([k,lbl,ph,type,req])=>(
                     <div key={k} style={{display:"flex",flexDirection:"column",gap:4}}>
-                      <label style={{fontSize:11,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5}}>{lbl}{req&&<span style={{color:"#e53e3e"}}> *</span>}</label>
+                      <label style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5}}>{lbl}{req&&<span style={{color:"#D92D20"}}> *</span>}</label>
                       <input type={type} value={form[k]} onChange={e=>setF(k,e.target.value)} placeholder={ph} readOnly={k==="email"&&!!acc.sesion}
-                        style={{padding:"10px 12px",borderRadius:9,fontSize:13,border:`1.5px solid ${errors[k]?"#e53e3e":"#e2e8f0"}`,outline:"none",fontFamily:"inherit",background:"white"}}/>
-                      {errors[k]&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors[k]}</span>}
+                        style={{padding:"10px 12px",borderRadius:9,fontSize:13,border:`1.5px solid ${errors[k]?"#D92D20":"#E4E7EC"}`,outline:"none",fontFamily:"inherit",background:"white"}}/>
+                      {errors[k]&&<span style={{fontSize:12,color:"#D92D20"}}>{errors[k]}</span>}
                     </div>
                   ))}
                   {/* Carnet de identidad — verificación de identidad */}
                   <div style={{background:"#fffbeb",borderRadius:12,padding:14,border:"1.5px solid #fde68a"}}>
                     <div style={{fontSize:12,fontWeight:700,color:"#92400e",marginBottom:4,display:"flex",alignItems:"center",gap:6}}>
-                      🪪 Verificación de identidad — Cédula de identidad <span style={{color:"#e53e3e"}}>*</span>
+                      🪪 Verificación de identidad — Cédula de identidad <span style={{color:"#D92D20"}}>*</span>
                     </div>
                     <div style={{fontSize:11,color:"#78350f",marginBottom:12,lineHeight:1.4}}>
                       Para confirmar que eres el titular del estacionamiento, adjunta fotos de tu cédula de identidad. Los datos serán revisados por la administración al aprobar el registro.
                     </div>
                     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",display:"block",marginBottom:4}}>CARA FRONTAL <span style={{color:"#e53e3e"}}>*</span></label>
-                        <label style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"12px 8px",borderRadius:8,border:`2px dashed ${errors.carnetFrontal?"#e53e3e":form.carnetFrontal?"#16a34a":"#d97706"}`,background:form.carnetFrontal?"#f0fdf4":"white",cursor:"pointer",gap:4,minHeight:70}}>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",display:"block",marginBottom:4}}>CARA FRONTAL <span style={{color:"#D92D20"}}>*</span></label>
+                        <label style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"12px 8px",borderRadius:8,border:`2px dashed ${errors.carnetFrontal?"#D92D20":form.carnetFrontal?"#16a34a":"#d97706"}`,background:form.carnetFrontal?"#f0fdf4":"white",cursor:"pointer",gap:4,minHeight:70}}>
                           <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={e=>{const f=e.target.files?.[0];if(f)setF("carnetFrontal",f);}}/>
                           <span style={{fontSize:18}}>{form.carnetFrontal?"✅":"📷"}</span>
-                          <span style={{fontSize:10,fontWeight:600,color:form.carnetFrontal?"#16a34a":"#92400e",textAlign:"center"}}>{form.carnetFrontal?form.carnetFrontal.name.slice(0,20):"Foto frontal"}</span>
+                          <span style={{fontSize:12,fontWeight:600,color:form.carnetFrontal?"#16a34a":"#92400e",textAlign:"center"}}>{form.carnetFrontal?form.carnetFrontal.name.slice(0,20):"Foto frontal"}</span>
                         </label>
-                        {errors.carnetFrontal&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.carnetFrontal}</span>}
+                        {errors.carnetFrontal&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.carnetFrontal}</span>}
                       </div>
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",display:"block",marginBottom:4}}>CARA TRASERA <span style={{color:"#e53e3e"}}>*</span></label>
-                        <label style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"12px 8px",borderRadius:8,border:`2px dashed ${errors.carnetTrasero?"#e53e3e":form.carnetTrasero?"#16a34a":"#d97706"}`,background:form.carnetTrasero?"#f0fdf4":"white",cursor:"pointer",gap:4,minHeight:70}}>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",display:"block",marginBottom:4}}>CARA TRASERA <span style={{color:"#D92D20"}}>*</span></label>
+                        <label style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"12px 8px",borderRadius:8,border:`2px dashed ${errors.carnetTrasero?"#D92D20":form.carnetTrasero?"#16a34a":"#d97706"}`,background:form.carnetTrasero?"#f0fdf4":"white",cursor:"pointer",gap:4,minHeight:70}}>
                           <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={e=>{const f=e.target.files?.[0];if(f)setF("carnetTrasero",f);}}/>
                           <span style={{fontSize:18}}>{form.carnetTrasero?"✅":"📷"}</span>
-                          <span style={{fontSize:10,fontWeight:600,color:form.carnetTrasero?"#16a34a":"#92400e",textAlign:"center"}}>{form.carnetTrasero?form.carnetTrasero.name.slice(0,20):"Foto trasera"}</span>
+                          <span style={{fontSize:12,fontWeight:600,color:form.carnetTrasero?"#16a34a":"#92400e",textAlign:"center"}}>{form.carnetTrasero?form.carnetTrasero.name.slice(0,20):"Foto trasera"}</span>
                         </label>
-                        {errors.carnetTrasero&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.carnetTrasero}</span>}
+                        {errors.carnetTrasero&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.carnetTrasero}</span>}
                       </div>
                     </div>
                   </div>
                 </div>
                 <div style={{display:"flex",gap:10,marginTop:20}}>
-                  <button onClick={()=>setStep(0)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #e2e8f0",background:"white",color:"#475569",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
-                  <button onClick={next} style={{flex:1,padding:"11px",borderRadius:9,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Continuar →</button>
+                  <button onClick={()=>setStep(0)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #E4E7EC",background:"white",color:"#475467",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
+                  <button onClick={next} style={{flex:1,padding:"11px",borderRadius:9,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Continuar →</button>
                 </div>
               </div>
             )}
@@ -1563,9 +1564,9 @@ Una vez visado, recibirás un correo de confirmación.`;
                   <div style={{fontFamily:"monospace",fontWeight:900,fontSize:18,color:sc.accent}}>#{found.id}</div>
                   <div style={{fontSize:12,color:"rgba(255,255,255,.7)"}}>{SECTOR_NAMES[found.sector]} · Torre {found.torre} · {found.depto}</div>
                 </div>}
-                <h2 style={{margin:"0 0 6px",fontSize:16,fontWeight:800,color:"#0f172a"}}>Bloque 2: Uso del Espacio</h2>
-                <p style={{margin:"0 0 16px",fontSize:13,color:"#64748b"}}>7. ¿Cómo será utilizado el estacionamiento?</p>
-                {errors.usoEstacionamiento&&<span style={{fontSize:10,color:"#e53e3e",display:"block",marginBottom:8}}>{errors.usoEstacionamiento}</span>}
+                <h2 style={{margin:"0 0 6px",fontSize:16,fontWeight:800,color:"#101828"}}>Bloque 2: Uso del Espacio</h2>
+                <p style={{margin:"0 0 16px",fontSize:13,color:"#475467"}}>7. ¿Cómo será utilizado el estacionamiento?</p>
+                {errors.usoEstacionamiento&&<span style={{fontSize:12,color:"#D92D20",display:"block",marginBottom:8}}>{errors.usoEstacionamiento}</span>}
                 {radioBtn("usoEstacionamiento","uso_exclusivo","Uso exclusivo para vehículo(s) del residente.")}
                 {radioBtn("usoEstacionamiento","visitas","Se utilizará principalmente para visitas.")}
                 {radioBtn("usoEstacionamiento","ceder_largo","Préstamo permanente a otro comunero (requiere autorización del administrador).")}
@@ -1575,50 +1576,50 @@ Una vez visado, recibirás un correo de confirmación.`;
                     <div style={{fontSize:12,fontWeight:600,color:"#92400e",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:8,padding:"8px 10px",marginBottom:12}}>⌛ El préstamo dura 6 meses desde que la administración lo aprueba; después caduca y se debe solicitar de nuevo.</div>
                     <div style={{fontSize:12,fontWeight:700,color:"#0369a1",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                       <span>🤝 Datos del comunero beneficiario</span>
-                      <a href="/declaracion-autorizacion.docx" download style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,background:"#0369a1",color:"white",fontSize:10,fontWeight:700,textDecoration:"none"}}>
+                      <a href="/declaracion-autorizacion.docx" download style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,background:"#0369a1",color:"white",fontSize:12,fontWeight:700,textDecoration:"none"}}>
                         📄 Descargar declaración
                       </a>
                     </div>
                     <div style={{display:"flex",flexDirection:"column",gap:12}}>
                       {/* Nombre */}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Nombre completo <span style={{color:"#e53e3e"}}>*</span></label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Nombre completo <span style={{color:"#D92D20"}}>*</span></label>
                         <input value={form.nombreCedido||""} onChange={e=>setF("nombreCedido",e.target.value)} placeholder="Ej: María González"
-                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.nombreCedido?"#e53e3e":"#bae6fd"}`,outline:"none",fontFamily:"inherit",background:"white",boxSizing:"border-box"}}/>
-                        {errors.nombreCedido&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.nombreCedido}</span>}
+                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.nombreCedido?"#D92D20":"#bae6fd"}`,outline:"none",fontFamily:"inherit",background:"white",boxSizing:"border-box"}}/>
+                        {errors.nombreCedido&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.nombreCedido}</span>}
                       </div>
                       {/* RUT */}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>RUT del beneficiario <span style={{color:"#e53e3e"}}>*</span></label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>RUT del beneficiario <span style={{color:"#D92D20"}}>*</span></label>
                         <input value={form.rutCedido||""} onChange={e=>setF("rutCedido",e.target.value)} placeholder="Ej: 12.345.678-9"
-                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.rutCedido?"#e53e3e":"#bae6fd"}`,outline:"none",fontFamily:"monospace",background:"white",boxSizing:"border-box"}}/>
-                        {errors.rutCedido&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.rutCedido}</span>}
+                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.rutCedido?"#D92D20":"#bae6fd"}`,outline:"none",fontFamily:"monospace",background:"white",boxSizing:"border-box"}}/>
+                        {errors.rutCedido&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.rutCedido}</span>}
                       </div>
                       {/* Correo */}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Correo electrónico <span style={{color:"#e53e3e"}}>*</span></label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Correo electrónico <span style={{color:"#D92D20"}}>*</span></label>
                         <input type="email" value={form.emailCedido||""} onChange={e=>setF("emailCedido",e.target.value)} placeholder="correo@ejemplo.com"
-                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.emailCedido?"#e53e3e":"#bae6fd"}`,outline:"none",fontFamily:"inherit",background:"white",boxSizing:"border-box"}}/>
-                        {errors.emailCedido&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.emailCedido}</span>}
+                          style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.emailCedido?"#D92D20":"#bae6fd"}`,outline:"none",fontFamily:"inherit",background:"white",boxSizing:"border-box"}}/>
+                        {errors.emailCedido&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.emailCedido}</span>}
                       </div>
                       {/* Teléfono */}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Teléfono <span style={{color:"#e53e3e"}}>*</span></label>
-                        <div style={{display:"flex",alignItems:"center",border:`1.5px solid ${errors.telefonoCedido?"#e53e3e":"#bae6fd"}`,borderRadius:8,background:"white",overflow:"hidden"}}>
-                          <span style={{padding:"9px 10px",fontSize:13,color:"#475569",background:"#f0f9ff",borderRight:"1px solid #bae6fd",fontWeight:600,whiteSpace:"nowrap"}}>+56</span>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Teléfono <span style={{color:"#D92D20"}}>*</span></label>
+                        <div style={{display:"flex",alignItems:"center",border:`1.5px solid ${errors.telefonoCedido?"#D92D20":"#bae6fd"}`,borderRadius:8,background:"white",overflow:"hidden"}}>
+                          <span style={{padding:"9px 10px",fontSize:13,color:"#475467",background:"#f0f9ff",borderRight:"1px solid #bae6fd",fontWeight:600,whiteSpace:"nowrap"}}>+56</span>
                           <input value={form.telefonoCedido||""} onChange={e=>setF("telefonoCedido",e.target.value.replace(/[^0-9]/g,"").slice(0,9))} placeholder="9 1234 5678"
                             style={{flex:1,padding:"9px 12px",fontSize:13,border:"none",outline:"none",fontFamily:"inherit"}}/>
                         </div>
-                        {errors.telefonoCedido&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors.telefonoCedido}</span>}
+                        {errors.telefonoCedido&&<span style={{fontSize:12,color:"#D92D20"}}>{errors.telefonoCedido}</span>}
                       </div>
                       {/* Torre y Depto — selectores del sistema */}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Depto / unidad del beneficiario <span style={{color:"#e53e3e"}}>*</span></label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Depto / unidad del beneficiario <span style={{color:"#D92D20"}}>*</span></label>
                         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                           <div>
-                            <label style={{fontSize:10,color:"#64748b",display:"block",marginBottom:4}}>Torre</label>
+                            <label style={{fontSize:12,color:"#475467",display:"block",marginBottom:4}}>Torre</label>
                             <select value={form.torreCedido||""} onChange={e=>{setF("torreCedido",e.target.value);setF("deptoCedido","");}}
-                              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.torreCedido?"#e53e3e":"#bae6fd"}`,outline:"none",background:"white",boxSizing:"border-box"}}>
+                              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.torreCedido?"#D92D20":"#bae6fd"}`,outline:"none",background:"white",boxSizing:"border-box"}}>
                               <option value="">Seleccionar...</option>
                               {[...new Set(SPOTS_DATA.map(s=>s.torre))].sort().map(t=>(
                                 <option key={t} value={t}>Torre {t}</option>
@@ -1626,10 +1627,10 @@ Una vez visado, recibirás un correo de confirmación.`;
                             </select>
                           </div>
                           <div>
-                            <label style={{fontSize:10,color:"#64748b",display:"block",marginBottom:4}}>Depto</label>
+                            <label style={{fontSize:12,color:"#475467",display:"block",marginBottom:4}}>Depto</label>
                             <select value={form.deptoCedido||""} onChange={e=>{setF("deptoCedido",e.target.value);setErrors(er=>({...er,torreCedido:""}));}}
                               disabled={!form.torreCedido}
-                              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.torreCedido?"#e53e3e":"#bae6fd"}`,outline:"none",background:form.torreCedido?"white":"#f8fafc",boxSizing:"border-box"}}>
+                              style={{width:"100%",padding:"9px 12px",borderRadius:8,fontSize:13,border:`1.5px solid ${errors.torreCedido?"#D92D20":"#bae6fd"}`,outline:"none",background:form.torreCedido?"white":"#F9FAFB",boxSizing:"border-box"}}>
                               <option value="">Seleccionar...</option>
                               {[...new Set(SPOTS_DATA.filter(s=>s.torre===form.torreCedido).map(s=>s.depto))].sort().map(d=>(
                                 <option key={d} value={d}>{d}</option>
@@ -1637,56 +1638,56 @@ Una vez visado, recibirás un correo de confirmación.`;
                             </select>
                           </div>
                         </div>
-                        {errors.torreCedido&&<span style={{fontSize:10,color:"#e53e3e",display:"block",marginTop:2}}>{errors.torreCedido}</span>}
+                        {errors.torreCedido&&<span style={{fontSize:12,color:"#D92D20",display:"block",marginTop:2}}>{errors.torreCedido}</span>}
                       </div>
                       {/* Declaración simple generada automáticamente */}
                       {form.nombreCedido&&form.rutCedido&&form.torreCedido&&form.deptoCedido&&(
-                        <div style={{background:"white",border:"1.5px solid #bae6fd",borderRadius:10,padding:16,fontSize:12,color:"#1e293b",lineHeight:1.7}}>
+                        <div style={{background:"white",border:"1.5px solid #bae6fd",borderRadius:10,padding:16,fontSize:12,color:"#101828",lineHeight:1.7}}>
                           <div style={{textAlign:"center",fontWeight:800,fontSize:13,marginBottom:12,color:"#0369a1"}}>📋 Declaración simple</div>
-                          <div style={{fontSize:10,color:"#64748b",textAlign:"center",marginBottom:12}}>Generada automáticamente con tus datos. Revisa antes de confirmar.</div>
+                          <div style={{fontSize:12,color:"#475467",textAlign:"center",marginBottom:12}}>Generada automáticamente con tus datos. Revisa antes de confirmar.</div>
                           <p style={{margin:"0 0 10px"}}>Yo, <strong>{form.nombre||"__________________"}</strong>, RUT <strong>{form.rut||"__________________"}</strong>, residente del departamento <strong>{found?.depto||"___"}</strong>, Torre <strong>{found?.torre||"___"}</strong>, declaro que cedo el uso de mi espacio de estacionamiento N° <strong>#{found?.id||"__"}</strong> al señor/señora <strong>{form.nombreCedido}</strong>, RUT <strong>{form.rutCedido}</strong>, residente del departamento <strong>{form.deptoCedido}</strong>, Torre <strong>{form.torreCedido}</strong>.</p>
                           <p style={{margin:"0 0 10px"}}>Declaro que el cedente y cesionario son residentes del Condominio 12 Norte, Viña del Mar, y que dicha cesión no implica arrendamiento ni transacción económica alguna, cumpliendo con lo establecido en el Reglamento de Copropiedad.</p>
                           <p style={{margin:"0 0 16px"}}>Ambas partes quedan exentas de responsabilidad frente a la administración por el uso del espacio cedido, asumiendo el beneficiario plena responsabilidad por el vehículo y su comportamiento en las dependencias del condominio.</p>
-                          <div style={{borderTop:"1px solid #e2e8f0",paddingTop:14,marginTop:4}}>
+                          <div style={{borderTop:"1px solid #E4E7EC",paddingTop:14,marginTop:4}}>
                             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,textAlign:"center"}}>
                               <div>
-                                <div style={{borderBottom:"1px solid #94a3b8",marginBottom:6,paddingBottom:30}}></div>
-                                <div style={{fontSize:10,color:"#475569",fontWeight:700}}>Firma del cedente</div>
-                                <div style={{fontSize:10,color:"#94a3b8"}}>{form.nombre||"_______________"}</div>
-                                <div style={{fontSize:10,color:"#94a3b8"}}>RUT: {form.rut||"_______________"}</div>
+                                <div style={{borderBottom:"1px solid #667085",marginBottom:6,paddingBottom:30}}></div>
+                                <div style={{fontSize:12,color:"#475467",fontWeight:700}}>Firma del cedente</div>
+                                <div style={{fontSize:12,color:"#667085"}}>{form.nombre||"_______________"}</div>
+                                <div style={{fontSize:12,color:"#667085"}}>RUT: {form.rut||"_______________"}</div>
                               </div>
                               <div>
-                                <div style={{borderBottom:"1px solid #94a3b8",marginBottom:6,paddingBottom:30}}></div>
-                                <div style={{fontSize:10,color:"#475569",fontWeight:700}}>Firma del beneficiario</div>
-                                <div style={{fontSize:10,color:"#94a3b8"}}>{form.nombreCedido}</div>
-                                <div style={{fontSize:10,color:"#94a3b8"}}>RUT: {form.rutCedido}</div>
+                                <div style={{borderBottom:"1px solid #667085",marginBottom:6,paddingBottom:30}}></div>
+                                <div style={{fontSize:12,color:"#475467",fontWeight:700}}>Firma del beneficiario</div>
+                                <div style={{fontSize:12,color:"#667085"}}>{form.nombreCedido}</div>
+                                <div style={{fontSize:12,color:"#667085"}}>RUT: {form.rutCedido}</div>
                               </div>
                             </div>
-                            <div style={{textAlign:"center",marginTop:12,fontSize:10,color:"#94a3b8"}}>Fecha: {new Date().toLocaleDateString("es-CL",{day:"2-digit",month:"long",year:"numeric"})}</div>
+                            <div style={{textAlign:"center",marginTop:12,fontSize:12,color:"#667085"}}>Fecha: {new Date().toLocaleDateString("es-CL",{day:"2-digit",month:"long",year:"numeric"})}</div>
                           </div>
                         </div>
                       )}
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Documento de autorización <span style={{color:"#e53e3e"}}>*</span></label>
-                        <div style={{fontSize:11,color:"#64748b",marginBottom:8}}>Adjunta la declaración simple firmada.</div>
-                        <label style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",borderRadius:9,border:`1.5px dashed ${errors.docCedido?"#e53e3e":form.docCedido?"#0ea5e9":"#bae6fd"}`,background:form.docCedido?"#e0f2fe":"white",cursor:"pointer"}}>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>Documento de autorización <span style={{color:"#D92D20"}}>*</span></label>
+                        <div style={{fontSize:11,color:"#475467",marginBottom:8}}>Adjunta la declaración simple firmada.</div>
+                        <label style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",borderRadius:9,border:`1.5px dashed ${errors.docCedido?"#D92D20":form.docCedido?"#0ea5e9":"#bae6fd"}`,background:form.docCedido?"#e0f2fe":"white",cursor:"pointer"}}>
                           <span style={{fontSize:20}}>{form.docCedido?"📎":"📄"}</span>
                           <div style={{flex:1}}>
-                            <div style={{fontSize:12,fontWeight:700,color:form.docCedido?"#0369a1":"#475569"}}>{form.docCedido?form.docCedido.name:"Seleccionar archivo"}</div>
-                            <div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>PDF, JPG, PNG — máx. 5MB</div>
+                            <div style={{fontSize:12,fontWeight:700,color:form.docCedido?"#0369a1":"#475467"}}>{form.docCedido?form.docCedido.name:"Seleccionar archivo"}</div>
+                            <div style={{fontSize:12,color:"#667085",marginTop:2}}>PDF, JPG, PNG — máx. 5MB</div>
                           </div>
                           {form.docCedido&&<span style={{fontSize:18}}>✅</span>}
                           <input type="file" accept=".pdf,.jpg,.jpeg,.png" style={{display:"none"}}
                             onChange={e=>{const f=e.target.files?.[0];if(f){setFormState(prev=>({...prev,docCedido:f}));setErrors(er=>({...er,docCedido:""}));}}}/>
                         </label>
-                        {errors.docCedido&&<span style={{fontSize:10,color:"#e53e3e",marginTop:4,display:"block"}}>{errors.docCedido}</span>}
+                        {errors.docCedido&&<span style={{fontSize:12,color:"#D92D20",marginTop:4,display:"block"}}>{errors.docCedido}</span>}
                       </div>
                     </div>
                   </div>
                 )}
                 <div style={{display:"flex",gap:10,marginTop:20}}>
-                  <button onClick={()=>setStep(1)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #e2e8f0",background:"white",color:"#475569",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
-                  <button onClick={next} style={{flex:1,padding:"11px",borderRadius:9,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Continuar →</button>
+                  <button onClick={()=>setStep(1)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #E4E7EC",background:"white",color:"#475467",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
+                  <button onClick={next} style={{flex:1,padding:"11px",borderRadius:9,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>Continuar →</button>
                 </div>
               </div>
             )}
@@ -1697,44 +1698,44 @@ Una vez visado, recibirás un correo de confirmación.`;
                   <div style={{fontFamily:"monospace",fontWeight:900,fontSize:18,color:sc.accent}}>#{found.id}</div>
                   <div style={{fontSize:12,color:"rgba(255,255,255,.7)"}}>{SECTOR_NAMES[found.sector]} · Torre {found.torre} · {found.depto}</div>
                 </div>}
-                <h2 style={{margin:"0 0 6px",fontSize:16,fontWeight:800,color:"#0f172a"}}>Bloque 3: Registro de Vehículos</h2>
-                <p style={{margin:"0 0 18px",fontSize:13,color:"#64748b"}}>Puedes registrar hasta 5 vehículos.</p>
+                <h2 style={{margin:"0 0 6px",fontSize:16,fontWeight:800,color:"#101828"}}>Bloque 3: Registro de Vehículos</h2>
+                <p style={{margin:"0 0 18px",fontSize:13,color:"#475467"}}>Puedes registrar hasta 5 vehículos.</p>
                 {form.vehiculos.map((v,i)=>(
-                  <div key={i} style={{background:"#f8fafc",borderRadius:12,padding:16,marginBottom:12,border:"1.5px solid #e2e8f0"}}>
+                  <div key={i} style={{background:"#F9FAFB",borderRadius:12,padding:16,marginBottom:12,border:"1.5px solid #E4E7EC"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-                      <span style={{fontSize:12,fontWeight:700,color:"#0f172a"}}>🚗 Vehículo {i+1}</span>
+                      <span style={{fontSize:12,fontWeight:700,color:"#101828"}}>🚗 Vehículo {i+1}</span>
                       {form.vehiculos.length>1&&<button onClick={()=>removeVeh(i)} style={{background:"none",border:"none",color:"#f87171",cursor:"pointer",fontSize:12,fontWeight:600}}>✕ Quitar</button>}
                     </div>
                     <div style={{display:"flex",flexDirection:"column",gap:10}}>
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Patente <span style={{color:"#e53e3e"}}>*</span></label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>Patente <span style={{color:"#D92D20"}}>*</span></label>
                         <input value={v.patente} onChange={e=>updateVeh(i,"patente",e.target.value)} placeholder="Ej: ABCD12" maxLength={8}
-                          style={{width:"100%",padding:"10px 12px",borderRadius:8,fontSize:15,fontWeight:800,border:`1.5px solid ${errors[`pat_${i}`]?"#e53e3e":"#e2e8f0"}`,outline:"none",fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",boxSizing:"border-box"}}/>
-                        {errors[`pat_${i}`]&&<span style={{fontSize:10,color:"#e53e3e"}}>{errors[`pat_${i}`]}</span>}
+                          style={{width:"100%",padding:"10px 12px",borderRadius:8,fontSize:15,fontWeight:800,border:`1.5px solid ${errors[`pat_${i}`]?"#D92D20":"#E4E7EC"}`,outline:"none",fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",boxSizing:"border-box"}}/>
+                        {errors[`pat_${i}`]&&<span style={{fontSize:12,color:"#D92D20"}}>{errors[`pat_${i}`]}</span>}
                       </div>
                       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                         {[["marca","Marca","Toyota, Kia..."],["color","Color","Blanco, Negro..."]].map(([k,lbl,ph])=>(
                           <div key={k}>
-                            <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>{lbl}</label>
+                            <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:4}}>{lbl}</label>
                             <input value={v[k]} onChange={e=>updateVeh(i,k,e.target.value)} placeholder={ph}
-                              style={{width:"100%",padding:"9px 11px",borderRadius:8,fontSize:13,border:"1.5px solid #e2e8f0",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                              style={{width:"100%",padding:"9px 11px",borderRadius:8,fontSize:13,border:"1.5px solid #E4E7EC",outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
                           </div>
                         ))}
                       </div>
                       <div>
-                        <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>¿Es de visita recurrente?</label>
+                        <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:6}}>¿Es de visita recurrente?</label>
                         <div style={{display:"flex",gap:8,marginBottom:v.esVisita==="si"?8:0}}>
                           {[["si","Sí, es visita"],["no","No, es propio"]].map(([val,label])=>(
                             <button key={val} onClick={()=>updateVeh(i,"esVisita",val)}
-                              style={{flex:1,padding:"8px 12px",borderRadius:8,border:`1.5px solid ${v.esVisita===val?"#2563eb":"#e2e8f0"}`,background:v.esVisita===val?"#eff6ff":"white",color:v.esVisita===val?"#1d4ed8":"#475569",fontWeight:v.esVisita===val?700:400,fontSize:12,cursor:"pointer"}}>{label}</button>
+                              style={{flex:1,padding:"8px 12px",borderRadius:8,border:`1.5px solid ${v.esVisita===val?"#175CD3":"#E4E7EC"}`,background:v.esVisita===val?"#eff6ff":"white",color:v.esVisita===val?"#1849A9":"#475467",fontWeight:v.esVisita===val?700:400,fontSize:12,cursor:"pointer"}}>{label}</button>
                           ))}
                         </div>
                         {v.esVisita==="si"&&(
                           <div style={{display:"flex",flexDirection:"column",gap:8,padding:"10px 12px",borderRadius:8,background:"#eff6ff",border:"1px solid #bfdbfe"}}>
-                            <div style={{fontSize:10,fontWeight:700,color:"#1d4ed8"}}>Datos de la visita</div>
+                            <div style={{fontSize:12,fontWeight:700,color:"#1849A9"}}>Datos de la visita</div>
                             {[["nombreVisita","Nombre visita","Ej: María González"],["telefonoVisita","Teléfono visita","+56 9 ..."]].map(([k,lbl,ph])=>(
                               <div key={k}>
-                                <label style={{fontSize:10,fontWeight:700,color:"#475569",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:3}}>{lbl}</label>
+                                <label style={{fontSize:12,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,display:"block",marginBottom:3}}>{lbl}</label>
                                 <input value={v[k]||""} onChange={e=>updateVeh(i,k,e.target.value)} placeholder={ph}
                                   style={{width:"100%",padding:"8px 10px",borderRadius:7,fontSize:12,border:"1.5px solid #bfdbfe",outline:"none",fontFamily:"inherit",boxSizing:"border-box",background:"white"}}/>
                               </div>
@@ -1745,9 +1746,9 @@ Una vez visado, recibirás un correo de confirmación.`;
                     </div>
                   </div>
                 ))}
-                {form.vehiculos.length<5&&<button onClick={addVehiculo} style={{width:"100%",padding:"10px",borderRadius:10,border:"1.5px dashed #2563eb",background:"#eff6ff",color:"#2563eb",cursor:"pointer",fontSize:13,fontWeight:600,marginBottom:4}}>+ Agregar otro vehículo</button>}
+                {form.vehiculos.length<5&&<button onClick={addVehiculo} style={{width:"100%",padding:"10px",borderRadius:10,border:"1.5px dashed #175CD3",background:"#eff6ff",color:"#175CD3",cursor:"pointer",fontSize:13,fontWeight:600,marginBottom:4}}>+ Agregar otro vehículo</button>}
                 <div style={{display:"flex",gap:10,marginTop:16}}>
-                  <button onClick={()=>setStep(2)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #e2e8f0",background:"white",color:"#475569",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
+                  <button onClick={()=>setStep(2)} style={{padding:"11px 20px",borderRadius:9,border:"1.5px solid #E4E7EC",background:"white",color:"#475467",fontWeight:600,fontSize:13,cursor:"pointer"}}>← Atrás</button>
                   <button onClick={next} style={{flex:1,padding:"11px",borderRadius:9,border:"none",background:"#16a34a",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>✅ Enviar Registro</button>
                 </div>
               </div>
@@ -1781,21 +1782,21 @@ Una vez visado, recibirás un correo de confirmación.`;
                     </div>
                   </div>
                   <div style={{padding:"20px 24px"}}>
-                    <div style={{background:"#f8fafc",borderRadius:10,padding:"14px 16px",textAlign:"left",marginBottom:16,display:"flex",flexDirection:"column",gap:8}}>
+                    <div style={{background:"#F9FAFB",borderRadius:10,padding:"14px 16px",textAlign:"left",marginBottom:16,display:"flex",flexDirection:"column",gap:8}}>
                       <SummaryRow label="Residente" value={form.nombre}/>
                       <SummaryRow label="Tipo" value={tipoL[form.tipoResidente]||form.tipoResidente}/>
                       <SummaryRow label="Vehículos" value={form.vehiculos.filter(v=>v.patente).map(v=>v.patente).join(", ")||"—"}/>
                       <SummaryRow label="Uso" value={usoL[form.usoEstacionamiento]||"—"}/>
                       {form.usoEstacionamiento==="ceder_largo"&&<SummaryRow label="Estado préstamo" value="⏳ Pendiente de autorización"/>}
                     </div>
-                    <button onClick={resetForm} style={{width:"100%",padding:"12px",borderRadius:9,border:"1.5px solid #2563eb",background:"white",color:"#2563eb",fontWeight:700,fontSize:13,cursor:"pointer"}}>Registrar otra unidad</button>
+                    <button onClick={resetForm} style={{width:"100%",padding:"12px",borderRadius:9,border:"1.5px solid #175CD3",background:"white",color:"#175CD3",fontWeight:700,fontSize:13,cursor:"pointer"}}>Registrar otra unidad</button>
                     <button onClick={()=>setReclamo({spot:found,record:records[found.id]})}
-                      style={{width:"100%",marginTop:8,padding:"12px",borderRadius:9,border:"1.5px solid #ef4444",background:"#fff5f5",color:"#dc2626",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+                      style={{width:"100%",marginTop:8,padding:"12px",borderRadius:9,border:"1.5px solid #ef4444",background:"#fff5f5",color:"#D92D20",fontWeight:700,fontSize:13,cursor:"pointer"}}>
                       ⚠️ Reportar ocupación indebida
                     </button>
                   </div>
                 </div>
-                <div style={{background:"#1e293b",borderRadius:16,overflow:"hidden",border:`2px solid ${sc4.accent}40`}}>
+                <div style={{background:"#101828",borderRadius:16,overflow:"hidden",border:`2px solid ${sc4.accent}40`}}>
                   <div style={{padding:"10px 16px",background:sc4.bg,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                     <div style={{fontSize:12,fontWeight:700,color:sc4.accent}}>📐 Tu ubicación en el plano</div>
                     <div style={{fontSize:11,color:"rgba(255,255,255,.6)"}}>{SECTOR_NAMES[found.sector]}</div>
@@ -1883,47 +1884,47 @@ const AdminsTab = () => {
   };
 
   const fila=(e,sub,fijo)=>(
-    <div key={e} style={{background:"#ffffff",borderRadius:12,padding:"12px 14px",marginBottom:8,border:"1px solid #e2e8f0",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+    <div key={e} style={{background:"#ffffff",borderRadius:12,padding:"12px 14px",marginBottom:8,border:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
       <div style={{minWidth:0}}>
-        <div style={{fontSize:13,fontWeight:700,color:"#0f172a",wordBreak:"break-all"}}>{e}{e===yo&&<span style={{color:"#2563eb",fontWeight:600}}> (tú)</span>}</div>
-        <div style={{fontSize:10,color:"#64748b"}}>{sub}</div>
+        <div style={{fontSize:13,fontWeight:700,color:"#101828",wordBreak:"break-all"}}>{e}{e===yo&&<span style={{color:"#175CD3",fontWeight:600}}> (tú)</span>}</div>
+        <div style={{fontSize:12,color:"#475467"}}>{sub}</div>
       </div>
       <div style={{display:"flex",gap:6,flexShrink:0}}>
-        <button onClick={()=>reenviar(e)} style={{padding:"6px 10px",borderRadius:8,border:"1px solid #e2e8f0",background:"transparent",color:"#64748b",fontSize:11,cursor:"pointer"}}>✉️ Contraseña</button>
+        <button onClick={()=>reenviar(e)} style={{padding:"6px 10px",borderRadius:8,border:"1px solid #E4E7EC",background:"transparent",color:"#475467",fontSize:11,cursor:"pointer"}}>✉️ Contraseña</button>
         {!fijo&&e!==yo&&<button onClick={()=>quitar(e)} disabled={ocupado} style={{padding:"6px 10px",borderRadius:8,border:"1px solid #fecaca",background:"transparent",color:"#b91c1c",fontSize:11,cursor:"pointer"}}>Quitar</button>}
       </div>
     </div>
   );
 
-  const inp={width:"100%",padding:"11px 12px",borderRadius:9,fontSize:13,border:"1.5px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"inherit",boxSizing:"border-box"};
+  const inp={width:"100%",padding:"11px 12px",borderRadius:9,fontSize:13,border:"1.5px solid #E4E7EC",background:"#F2F4F7",color:"#101828",outline:"none",fontFamily:"inherit",boxSizing:"border-box"};
   return (
     <div>
-      <h3 style={{color:"#0f172a",fontSize:14,fontWeight:800,margin:"0 0 4px"}}>👥 Administradores</h3>
-      <p style={{color:"#64748b",fontSize:12,margin:"0 0 10px"}}>Pueden ver los datos de los residentes, visar registros y aprobar préstamos.</p>
+      <h3 style={{color:"#101828",fontSize:14,fontWeight:800,margin:"0 0 4px"}}>👥 Administradores</h3>
+      <p style={{color:"#475467",fontSize:12,margin:"0 0 10px"}}>Pueden ver los datos de los residentes, visar registros y aprobar préstamos.</p>
       <div style={{background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:10,padding:"10px 12px",fontSize:12,color:"#1e40af",margin:"0 0 16px",lineHeight:1.5}}>
         La lista principal de personal está en <b>CondoAdmin → Configuración → Usuarios</b>. Todo usuario activo con rol <b>Administrador</b> o <b>Administrador Edificio</b> entra aquí con su misma cuenta, sin agregarlo de nuevo. Usa esta lista solo para alguien que administre Parking y no esté en CondoAdmin.
       </div>
 
-      <div style={{background:"#ffffff",borderRadius:14,padding:16,border:"1px solid #e2e8f0",marginBottom:18}}>
-        <div style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,marginBottom:10}}>Agregar administrador</div>
+      <div style={{background:"#ffffff",borderRadius:14,padding:16,border:"1px solid #E4E7EC",marginBottom:18}}>
+        <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,marginBottom:10}}>Agregar administrador</div>
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
           <input value={nombre} onChange={e=>setNombre(e.target.value)} placeholder="Nombre (opcional)" style={inp}/>
           <input type="email" value={email} onChange={e=>{setEmail(e.target.value);setMsg(null);}} onKeyDown={e=>e.key==="Enter"&&agregar()} placeholder="correo@ejemplo.com" style={inp}/>
-          <button onClick={agregar} disabled={ocupado} style={{padding:"11px",borderRadius:9,border:"none",background:ocupado?"#374151":"#2563eb",color:"white",fontWeight:800,fontSize:13,cursor:ocupado?"not-allowed":"pointer"}}>
+          <button onClick={agregar} disabled={ocupado} style={{padding:"11px",borderRadius:9,border:"none",background:ocupado?"#344054":"#175CD3",color:"white",fontWeight:800,fontSize:13,cursor:ocupado?"not-allowed":"pointer"}}>
             {ocupado?"Procesando…":"Agregar y enviar invitación"}
           </button>
-          <div style={{fontSize:10,color:"#64748b"}}>La persona recibirá un correo para crear su contraseña. Tú nunca la conoces.</div>
+          <div style={{fontSize:12,color:"#475467"}}>La persona recibirá un correo para crear su contraseña. Tú nunca la conoces.</div>
         </div>
       </div>
 
       {msg&&<div style={{padding:"10px 14px",borderRadius:8,marginBottom:14,fontSize:12,background:msg.t==="ok"?"#052e16":"#450a0a",border:`1px solid ${msg.t==="ok"?"#166534":"#7f1d1d"}`,color:msg.t==="ok"?"#86efac":"#fca5a5"}}>{msg.m}</div>}
 
-      <div style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,marginBottom:8}}>Principales</div>
+      <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,marginBottom:8}}>Principales</div>
       {ADMIN_EMAILS.map(e=>fila(e,"Administrador principal (fijo)",true))}
-      <div style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:0.5,margin:"16px 0 8px"}}>Agregados</div>
-      {loading?<div style={{color:"#64748b",fontSize:12,padding:10}}>Cargando…</div>
+      <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:0.5,margin:"16px 0 8px"}}>Agregados</div>
+      {loading?<div style={{color:"#475467",fontSize:12,padding:10}}>Cargando…</div>
         :admins.filter(a=>!ADMIN_EMAILS.includes(a.email)).length===0
-          ?<div style={{color:"#4b5563",fontSize:12,padding:10}}>Aún no hay administradores agregados.</div>
+          ?<div style={{color:"#475467",fontSize:12,padding:10}}>Aún no hay administradores agregados.</div>
           :admins.filter(a=>!ADMIN_EMAILS.includes(a.email)).map(a=>fila(a.email,`${a.nombre?a.nombre+" · ":""}agregado por ${a.agregadoPor||"—"}${a.agregadoAt?" · "+new Date(a.agregadoAt).toLocaleDateString("es-CL"):""}`,false))}
     </div>
   );
@@ -1986,10 +1987,10 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
   const estadoBadge=(e)=>{
     const cfg={pendiente:{bg:"#fffbeb",color:"#92400e",label:"⏳ Pendiente"},activo:{bg:"#f0fdf4",color:"#166534",label:"✅ Aprobado"},vencido:{bg:"#fef2f2",color:"#b91c1c",label:"⌛ Vencido"},rechazado:{bg:"#fff1f2",color:"#9f1239",label:"✕ Rechazado"}};
     const c=cfg[e]||cfg.pendiente;
-    return <span style={{padding:"3px 10px",borderRadius:20,background:c.bg,color:c.color,fontSize:10,fontWeight:700}}>{c.label}</span>;
+    return <span style={{padding:"3px 10px",borderRadius:20,background:c.bg,color:c.color,fontSize:12,fontWeight:700}}>{c.label}</span>;
   };
 
-  if(loading)return <div style={{textAlign:"center",padding:40,color:"#64748b"}}>Cargando solicitudes...</div>;
+  if(loading)return <div style={{textAlign:"center",padding:40,color:"#475467"}}>Cargando solicitudes...</div>;
 
   // Los préstamos guardados con la versión anterior no tienen estadoPrestamo: se tratan como pendientes
   const estadoDe=(s)=>s.estadoPrestamo||"pendiente";
@@ -1999,8 +2000,8 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
   return (
     <div>
       {toast&&<div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",padding:"10px 20px",borderRadius:10,background:toast.type==="info"?"#1e40af":"#166534",color:"white",fontWeight:700,fontSize:13,zIndex:999,boxShadow:"0 4px 20px rgba(0,0,0,.3)"}}>{toast.msg}</div>}
-      <h3 style={{color:"#0f172a",fontSize:14,fontWeight:800,margin:"0 0 4px"}}>🤝 Solicitudes de préstamo permanente</h3>
-      <p style={{color:"#64748b",fontSize:12,margin:"0 0 16px"}}>Verifica que ambos comuneros estén al día en el registro antes de aprobar.</p>
+      <h3 style={{color:"#101828",fontSize:14,fontWeight:800,margin:"0 0 4px"}}>🤝 Solicitudes de préstamo permanente</h3>
+      <p style={{color:"#475467",fontSize:12,margin:"0 0 16px"}}>Verifica que ambos comuneros estén al día en el registro antes de aprobar.</p>
 
       {/* Registros pendientes de visado */}
       {(()=>{
@@ -2012,9 +2013,9 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
             {pendVisado.map(([id,r])=>(
               <div key={id} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1.5px solid #fb923c40",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
-                  <div style={{fontSize:13,fontWeight:800,color:"#0f172a"}}>Estac. #{id} — {r.nombre||"—"}</div>
-                  <div style={{fontSize:10,color:"#64748b",marginTop:2}}>Torre {TORRES_LABELS[SPOT_INFO[id]?.torre]||SPOT_INFO[id]?.torre||"—"} · {SPOT_INFO[id]?.depto||"—"} · {r.fechaRegistro||"—"}</div>
-                  <div style={{fontSize:10,color:"#64748b"}}>Patentes: {(r.patentes||[]).join(", ")||"—"}</div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#101828"}}>Estac. #{id} — {r.nombre||"—"}</div>
+                  <div style={{fontSize:12,color:"#475467",marginTop:2}}>Torre {TORRES_LABELS[SPOT_INFO[id]?.torre]||SPOT_INFO[id]?.torre||"—"} · {SPOT_INFO[id]?.depto||"—"} · {r.fechaRegistro||"—"}</div>
+                  <div style={{fontSize:12,color:"#475467"}}>Patentes: {(r.patentes||[]).join(", ")||"—"}</div>
                   <VerCedula id={id}/>
                 </div>
                 <button onClick={async()=>{
@@ -2041,7 +2042,7 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
       })()}
 
       {pendientes.length===0&&resto.length===0&&Object.keys(records).filter(id=>records[id]?.estadoRegistro==="pendiente").length===0&&(
-        <div style={{textAlign:"center",padding:40,color:"#4b5563",fontSize:13}}>No hay solicitudes registradas aún.</div>
+        <div style={{textAlign:"center",padding:40,color:"#475467",fontSize:13}}>No hay solicitudes registradas aún.</div>
       )}
 
       {pendientes.length>0&&(
@@ -2051,29 +2052,29 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
             <div key={s.id} style={{background:"#ffffff",borderRadius:12,padding:16,marginBottom:10,border:"1.5px solid #f59e0b40"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
                 <div>
-                  <div style={{fontSize:13,fontWeight:800,color:"#0f172a"}}>Estac. #{s.estacId} — Torre {s.torreCedente} · {s.deptoCedente}</div>
-                  <div style={{fontSize:10,color:"#64748b",marginTop:2}}>Solicitado: {s.fechaSolicitud||"—"}</div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#101828"}}>Estac. #{s.estacId} — Torre {s.torreCedente} · {s.deptoCedente}</div>
+                  <div style={{fontSize:12,color:"#475467",marginTop:2}}>Solicitado: {s.fechaSolicitud||"—"}</div>
                   <VerCedula id={s.estacId||s.id}/>
                 </div>
                 {estadoBadge(s.estadoPrestamo)}
               </div>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
-                <div style={{background:"#f1f5f9",borderRadius:8,padding:10}}>
-                  <div style={{fontSize:9,fontWeight:700,color:"#2563eb",textTransform:"uppercase",marginBottom:6}}>Cedente</div>
-                  <div style={{fontSize:12,color:"#0f172a",fontWeight:600}}>{s.nombre||"—"}</div>
-                  <div style={{fontSize:11,color:"#64748b"}}>{s.email||"—"}</div>
-                  <div style={{fontSize:11,color:"#64748b"}}>Torre {s.torreCedente} · {s.deptoCedente}</div>
+                <div style={{background:"#F2F4F7",borderRadius:8,padding:10}}>
+                  <div style={{fontSize:12,fontWeight:700,color:"#175CD3",textTransform:"uppercase",marginBottom:6}}>Cedente</div>
+                  <div style={{fontSize:12,color:"#101828",fontWeight:600}}>{s.nombre||"—"}</div>
+                  <div style={{fontSize:11,color:"#475467"}}>{s.email||"—"}</div>
+                  <div style={{fontSize:11,color:"#475467"}}>Torre {s.torreCedente} · {s.deptoCedente}</div>
                 </div>
-                <div style={{background:"#f1f5f9",borderRadius:8,padding:10}}>
-                  <div style={{fontSize:9,fontWeight:700,color:"#34d399",textTransform:"uppercase",marginBottom:6}}>Beneficiario</div>
-                  <div style={{fontSize:12,color:"#0f172a",fontWeight:600}}>{s.nombreCedido||"—"}</div>
-                  <div style={{fontSize:11,color:"#64748b"}}>{s.emailCedido||"—"}</div>
-                  <div style={{fontSize:11,color:"#64748b"}}>Torre {s.torreCedido} · {s.deptoCedido}</div>
+                <div style={{background:"#F2F4F7",borderRadius:8,padding:10}}>
+                  <div style={{fontSize:12,fontWeight:700,color:"#34d399",textTransform:"uppercase",marginBottom:6}}>Beneficiario</div>
+                  <div style={{fontSize:12,color:"#101828",fontWeight:600}}>{s.nombreCedido||"—"}</div>
+                  <div style={{fontSize:11,color:"#475467"}}>{s.emailCedido||"—"}</div>
+                  <div style={{fontSize:11,color:"#475467"}}>Torre {s.torreCedido} · {s.deptoCedido}</div>
                 </div>
               </div>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                 <button onClick={()=>aprobar(s)} style={{padding:"9px",borderRadius:8,border:"none",background:"#16a34a",color:"white",fontWeight:700,fontSize:12,cursor:"pointer"}}>✅ Aprobar</button>
-                <button onClick={()=>{setRechazarId(s.id);setMotivo("");}} style={{padding:"9px",borderRadius:8,border:"none",background:"#dc2626",color:"white",fontWeight:700,fontSize:12,cursor:"pointer"}}>✕ Rechazar</button>
+                <button onClick={()=>{setRechazarId(s.id);setMotivo("");}} style={{padding:"9px",borderRadius:8,border:"none",background:"#D92D20",color:"white",fontWeight:700,fontSize:12,cursor:"pointer"}}>✕ Rechazar</button>
               </div>
             </div>
           ))}
@@ -2082,13 +2083,13 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
 
       {resto.length>0&&(
         <div>
-          <div style={{fontSize:11,fontWeight:700,color:"#4b5563",textTransform:"uppercase",letterSpacing:1,marginBottom:10}}>Historial</div>
+          <div style={{fontSize:11,fontWeight:700,color:"#475467",textTransform:"uppercase",letterSpacing:1,marginBottom:10}}>Historial</div>
           {resto.map(s=>(
-            <div key={s.id} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1px solid #e2e8f0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div key={s.id} style={{background:"#ffffff",borderRadius:12,padding:14,marginBottom:8,border:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
-                <div style={{fontSize:12,fontWeight:700,color:"#0f172a"}}>Estac. #{s.estacId} — {s.nombre} → {s.nombreCedido}</div>
-                <div style={{fontSize:10,color:"#4b5563",marginTop:2}}>{s.fechaSolicitud||"—"} · {s.estadoPrestamo==="vencido"?<b style={{color:"#b91c1c"}}>Venció: {s.fechaVencP}</b>:s.caduca6m?<>Vence: <b>{s.fechaVencP}</b></>:<>Vence: {s.fechaVencP||"—"}</>}</div>
-                {s.motivoRechazo&&<div style={{fontSize:10,color:"#dc2626",marginTop:2}}>Motivo: {s.motivoRechazo}</div>}
+                <div style={{fontSize:12,fontWeight:700,color:"#101828"}}>Estac. #{s.estacId} — {s.nombre} → {s.nombreCedido}</div>
+                <div style={{fontSize:12,color:"#475467",marginTop:2}}>{s.fechaSolicitud||"—"} · {s.estadoPrestamo==="vencido"?<b style={{color:"#b91c1c"}}>Venció: {s.fechaVencP}</b>:s.caduca6m?<>Vence: <b>{s.fechaVencP}</b></>:<>Vence: {s.fechaVencP||"—"}</>}</div>
+                {s.motivoRechazo&&<div style={{fontSize:12,color:"#D92D20",marginTop:2}}>Motivo: {s.motivoRechazo}</div>}
               </div>
               {estadoBadge(s.estadoPrestamo)}
             </div>
@@ -2099,14 +2100,14 @@ const SolicitudesTab = ({records={},setRecords=()=>{}}) => {
       {/* Modal rechazar */}
       {rechazarId&&(
         <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.7)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999,padding:20}}>
-          <div style={{background:"#ffffff",borderRadius:16,padding:24,width:"100%",maxWidth:380,border:"1.5px solid #dc2626"}}>
-            <div style={{fontSize:14,fontWeight:800,color:"#0f172a",marginBottom:12}}>✕ Rechazar solicitud</div>
-            <label style={{fontSize:11,fontWeight:700,color:"#64748b",display:"block",marginBottom:6}}>Motivo del rechazo <span style={{color:"#e53e3e"}}>*</span></label>
+          <div style={{background:"#ffffff",borderRadius:16,padding:24,width:"100%",maxWidth:380,border:"1.5px solid #D92D20"}}>
+            <div style={{fontSize:14,fontWeight:800,color:"#101828",marginBottom:12}}>✕ Rechazar solicitud</div>
+            <label style={{fontSize:11,fontWeight:700,color:"#475467",display:"block",marginBottom:6}}>Motivo del rechazo <span style={{color:"#D92D20"}}>*</span></label>
             <textarea value={motivo} onChange={e=>setMotivo(e.target.value)} rows={3} placeholder="Ej: El beneficiario no está al día en el registro de copropietarios."
-              style={{width:"100%",padding:"10px 12px",borderRadius:8,fontSize:12,border:"1.5px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
+              style={{width:"100%",padding:"10px 12px",borderRadius:8,fontSize:12,border:"1.5px solid #E4E7EC",background:"#F2F4F7",color:"#101828",outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:12}}>
-              <button onClick={()=>{setRechazarId(null);setMotivo("");}} style={{padding:"10px",borderRadius:8,border:"1.5px solid #e2e8f0",background:"transparent",color:"#64748b",fontWeight:700,fontSize:12,cursor:"pointer"}}>Cancelar</button>
-              <button onClick={rechazar} disabled={!motivo.trim()} style={{padding:"10px",borderRadius:8,border:"none",background:motivo.trim()?"#dc2626":"#374151",color:"white",fontWeight:700,fontSize:12,cursor:motivo.trim()?"pointer":"not-allowed"}}>Confirmar rechazo</button>
+              <button onClick={()=>{setRechazarId(null);setMotivo("");}} style={{padding:"10px",borderRadius:8,border:"1.5px solid #E4E7EC",background:"transparent",color:"#475467",fontWeight:700,fontSize:12,cursor:"pointer"}}>Cancelar</button>
+              <button onClick={rechazar} disabled={!motivo.trim()} style={{padding:"10px",borderRadius:8,border:"none",background:motivo.trim()?"#D92D20":"#344054",color:"white",fontWeight:700,fontSize:12,cursor:motivo.trim()?"pointer":"not-allowed"}}>Confirmar rechazo</button>
             </div>
           </div>
         </div>
@@ -2184,7 +2185,7 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
   const totalOcc=Object.keys(records).length,total=SPOTS_DATA.length;
 
   return (
-    <div className="pk-staff" style={{minHeight:integrado?0:"100vh",background:"#f1f5f9",fontFamily:"system-ui,sans-serif",color:"#0f172a",border:integrado?"1px solid #e2e8f0":"none",borderRadius:integrado?12:0}}>
+    <div className="pk-staff" style={{minHeight:integrado?0:"100vh",background:"#F2F4F7",fontFamily:"system-ui,sans-serif",color:"#101828",border:integrado?"1px solid #E4E7EC":"none",borderRadius:integrado?12:0}}>
       <style>{`@media (max-width:640px){
         .pk-staff{border:none!important;border-radius:0!important;margin:0 -14px}
         .pk-head{padding:10px 12px!important;position:static!important}
@@ -2196,33 +2197,34 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
         .pk-card{padding:14px!important;border-radius:12px!important}
         .pk-verif{flex-direction:column}
         .pk-verif button{width:100%;padding:14px!important;font-size:16px!important}
+        .pk-body button,.pk-body select,.pk-body input:not([type=checkbox]):not([type=radio]){min-height:40px}
       }`}</style>
       {/* Aviso inactividad */}
       {warningVisible&&(
-        <div style={{position:"fixed",top:0,left:0,right:0,zIndex:500,background:"#854d0e",padding:"10px 20px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
-          <span style={{fontSize:13,fontWeight:700,color:"#a16207"}}>⚠️ Tu sesión se cerrará en 2 minutos por inactividad</span>
+        <div role="alert" style={{position:"fixed",top:0,left:0,right:0,zIndex:500,background:"#FFFAEB",borderBottom:"1px solid #FEDF89",padding:"10px 20px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+          <span style={{fontSize:13,fontWeight:700,color:"#B54708"}}>⚠️ Tu sesión se cerrará en 2 minutos por inactividad</span>
           <button onClick={()=>{setWarningVisible(false);if(warningTimer.current)clearTimeout(warningTimer.current);}}
-            style={{padding:"4px 12px",borderRadius:6,border:"1px solid #fef08a",background:"transparent",color:"#a16207",fontSize:12,cursor:"pointer",fontWeight:700}}>
+            style={{minHeight:36,padding:"4px 14px",borderRadius:8,border:"1px solid #B54708",background:"#fff",color:"#B54708",fontSize:13,cursor:"pointer",fontWeight:700}}>
             Continuar sesión
           </button>
         </div>
       )}
-      <div className="pk-head" style={{background:"#ffffff",borderBottom:"1px solid #e2e8f0",padding:"14px 20px",position:"sticky",top:0,zIndex:50}}>
+      <div className="pk-head" style={{background:"#ffffff",borderBottom:"1px solid #E4E7EC",padding:"14px 20px",position:"sticky",top:0,zIndex:50}}>
         <div style={{maxWidth:760,margin:"0 auto",display:"flex",alignItems:"center",gap:12}}>
-          {!integrado&&<button onClick={onBack} style={{background:"#f1f5f9",border:"none",color:"#64748b",borderRadius:8,padding:"6px 12px",cursor:"pointer",fontSize:16}}>←</button>}
+          {!integrado&&<button onClick={onBack} style={{background:"#F2F4F7",border:"none",color:"#475467",borderRadius:8,padding:"6px 12px",cursor:"pointer",fontSize:16}}>←</button>}
           <div style={{flex:1}}>
-            {!integrado&&<div style={{fontSize:10,fontWeight:600,color:"#374151",textTransform:"uppercase",letterSpacing:1}}>Acceso Personal</div>}
+            {!integrado&&<div style={{fontSize:12,fontWeight:600,color:"#344054",textTransform:"uppercase",letterSpacing:1}}>Acceso Personal</div>}
             <div className="pk-titulo" style={{fontSize:18,fontWeight:800}}>🔑 Panel de Control</div>
           </div>
           <div className="pk-stats" style={{display:"flex",gap:14,textAlign:"right"}}>
-            <div><div style={{fontSize:17,fontWeight:900,color:"#22c55e",fontFamily:"monospace"}}>{total-totalOcc}</div><div style={{fontSize:9,color:"#374151"}}>LIBRES</div></div>
-            <div><div style={{fontSize:17,fontWeight:900,color:"#f59e0b",fontFamily:"monospace"}}>{totalOcc}</div><div style={{fontSize:9,color:"#374151"}}>OCUP.</div></div>
-            <div><div style={{fontSize:17,fontWeight:900,color:"#2563eb",fontFamily:"monospace"}}>{total}</div><div style={{fontSize:9,color:"#374151"}}>TOTAL</div></div>
+            <div><div style={{fontSize:17,fontWeight:900,color:"#22c55e",fontFamily:"monospace"}}>{total-totalOcc}</div><div style={{fontSize:12,color:"#344054"}}>LIBRES</div></div>
+            <div><div style={{fontSize:17,fontWeight:900,color:"#f59e0b",fontFamily:"monospace"}}>{totalOcc}</div><div style={{fontSize:12,color:"#344054"}}>OCUP.</div></div>
+            <div><div style={{fontSize:17,fontWeight:900,color:"#175CD3",fontFamily:"monospace"}}>{total}</div><div style={{fontSize:12,color:"#344054"}}>TOTAL</div></div>
           </div>
         </div>
-        <div className="pk-tabs" style={{maxWidth:760,margin:"10px auto 0",display:"flex",gap:2,background:"#f1f5f9",borderRadius:10,padding:3}}>
+        <div className="pk-tabs" style={{maxWidth:760,margin:"10px auto 0",display:"flex",gap:2,background:"#F2F4F7",borderRadius:10,padding:3}}>
           {[["verify","🔍","Verificar"],["list","📋","Listado"],["map","🗺️","Plano"],["dashboard","📊","Dashboard"],["reclamos","⚠️","Reclamos"],["solicitudes","🤝","Solicitudes"],["admins","👥","Admins"]].map(([k,icon,label])=>(
-            <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"8px 4px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:tab===k?"#2563eb":"transparent",color:tab===k?"white":"#4b5563",display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
+            <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"8px 4px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:tab===k?"#175CD3":"transparent",color:tab===k?"white":"#475467",display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
               <span>{icon}</span><span>{label}</span>
             </button>
           ))}
@@ -2232,30 +2234,30 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
       <div className="pk-body" style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
         {tab==="verify"&&(
           <div>
-            <div className="pk-card" style={{background:"#ffffff",borderRadius:16,padding:22,marginBottom:18,border:"1px solid #e2e8f0"}}>
-              <p style={{margin:"0 0 13px",fontSize:13,color:"#64748b",lineHeight:1.6}}>Ingresa la patente para verificar su registro.</p>
+            <div className="pk-card" style={{background:"#ffffff",borderRadius:16,padding:22,marginBottom:18,border:"1px solid #E4E7EC"}}>
+              <p style={{margin:"0 0 13px",fontSize:13,color:"#475467",lineHeight:1.6}}>Ingresa la patente para verificar su registro.</p>
               <div className="pk-verif" style={{display:"flex",gap:10}}>
                 <input value={query} onChange={e=>{setQuery(e.target.value);setResult(null);}} onKeyDown={e=>e.key==="Enter"&&verify()} placeholder="ABCD12" maxLength={8} autoCapitalize="characters" autoCorrect="off" enterKeyHint="search"
-                  style={{flex:1,minWidth:0,padding:"14px 16px",borderRadius:10,fontSize:20,fontWeight:900,border:"2px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:4}}/>
-                <button onClick={verify} style={{padding:"14px 24px",borderRadius:10,border:"none",background:"#2563eb",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>🔍 Verificar</button>
+                  style={{flex:1,minWidth:0,padding:"14px 16px",borderRadius:10,fontSize:20,fontWeight:900,border:"2px solid #E4E7EC",background:"#F2F4F7",color:"#101828",outline:"none",fontFamily:"monospace",textTransform:"uppercase",letterSpacing:4}}/>
+                <button onClick={verify} style={{padding:"14px 24px",borderRadius:10,border:"none",background:"#175CD3",color:"white",fontWeight:800,fontSize:14,cursor:"pointer"}}>🔍 Verificar</button>
               </div>
             </div>
             {result==="not_found"&&(
               <div style={{background:"#fef2f2",border:"1.5px solid #fecaca",borderRadius:16,padding:28,textAlign:"center"}}>
                 <div style={{fontSize:44,marginBottom:10}}>❌</div>
                 <div style={{fontSize:17,fontWeight:800,color:"#b91c1c",marginBottom:8}}>Patente no registrada</div>
-                <div style={{fontFamily:"monospace",fontSize:20,fontWeight:900,letterSpacing:4,color:"#dc2626",marginBottom:12}}>{query.toUpperCase()}</div>
-                <button onClick={()=>{setQuery("");setResult(null);}} style={{padding:"9px 24px",borderRadius:8,border:"1.5px solid #fecaca",background:"transparent",color:"#dc2626",cursor:"pointer",fontWeight:700}}>Nueva búsqueda</button>
+                <div style={{fontFamily:"monospace",fontSize:20,fontWeight:900,letterSpacing:4,color:"#D92D20",marginBottom:12}}>{query.toUpperCase()}</div>
+                <button onClick={()=>{setQuery("");setResult(null);}} style={{padding:"9px 24px",borderRadius:8,border:"1.5px solid #fecaca",background:"transparent",color:"#D92D20",cursor:"pointer",fontWeight:700}}>Nueva búsqueda</button>
               </div>
             )}
             {result&&result!=="not_found"&&sc&&(
               <div style={{background:sc.bg,borderRadius:16,overflow:"hidden"}}>
-                <div style={{padding:"18px 22px",background:"rgba(15,23,42,.05)",borderBottom:"1px solid #e2e8f0",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+                <div style={{padding:"18px 22px",background:"rgba(15,23,42,.05)",borderBottom:"1px solid #E4E7EC",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
                   <div style={{display:"flex",alignItems:"center",gap:12}}>
                     <div style={{fontSize:38}}>✅</div>
                     <div>
                       <div style={{fontSize:11,color:sc.accent,fontWeight:700,marginBottom:2}}>Patente verificada</div>
-                      <div style={{fontSize:24,fontWeight:900,fontFamily:"monospace",letterSpacing:4,color:"#0f172a"}}>{query.toUpperCase()}</div>
+                      <div style={{fontSize:24,fontWeight:900,fontFamily:"monospace",letterSpacing:4,color:"#101828"}}>{query.toUpperCase()}</div>
                     </div>
                   </div>
                   <button onClick={()=>setSelectedSpot(result.spot)} style={{padding:"8px 14px",borderRadius:8,border:`1.5px solid ${sc.accent}60`,background:"rgba(255,255,255,.08)",color:sc.accent,fontWeight:700,fontSize:12,cursor:"pointer"}}>✏️ Editar</button>
@@ -2269,8 +2271,8 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
                   {(result.record.propietario||result.record.nombre)&&<RowItem icon="👤" label="Residente" value={result.record.propietario||result.record.nombre}/>}
                 </div>
                 <div style={{padding:"0 22px 18px",display:"flex",gap:8}}>
-                  <button onClick={()=>setConfirmDelete(result.spot)} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #fecaca",background:"rgba(239,68,68,.1)",color:"#dc2626",fontWeight:700,fontSize:13,cursor:"pointer"}}>🗑 Eliminar</button>
-                  <button onClick={()=>{setQuery("");setResult(null);}} style={{flex:1,padding:"10px",borderRadius:9,border:"2px solid #e2e8f0",background:"rgba(15,23,42,.05)",color:"#0f172a",fontWeight:700,fontSize:13,cursor:"pointer"}}>Nueva búsqueda</button>
+                  <button onClick={()=>setConfirmDelete(result.spot)} style={{flex:1,padding:"10px",borderRadius:9,border:"1.5px solid #fecaca",background:"rgba(239,68,68,.1)",color:"#D92D20",fontWeight:700,fontSize:13,cursor:"pointer"}}>🗑 Eliminar</button>
+                  <button onClick={()=>{setQuery("");setResult(null);}} style={{flex:1,padding:"10px",borderRadius:9,border:"2px solid #E4E7EC",background:"rgba(15,23,42,.05)",color:"#101828",fontWeight:700,fontSize:13,cursor:"pointer"}}>Nueva búsqueda</button>
                 </div>
               </div>
             )}
@@ -2279,16 +2281,16 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
 
         {tab==="list"&&(
           <div>
-            <div style={{background:"#ffffff",borderRadius:13,padding:12,marginBottom:12,border:"1px solid #e2e8f0",display:"flex",gap:8,flexWrap:"wrap"}}>
+            <div style={{background:"#ffffff",borderRadius:13,padding:12,marginBottom:12,border:"1px solid #E4E7EC",display:"flex",gap:8,flexWrap:"wrap"}}>
               <input value={searchList} onChange={e=>setSearchList(e.target.value)} placeholder="Buscar patente, torre, depto..."
-                style={{flex:1,minWidth:150,padding:"8px 12px",borderRadius:8,fontSize:12,border:"1.5px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",outline:"none",fontFamily:"inherit"}}/>
+                style={{flex:1,minWidth:150,padding:"8px 12px",borderRadius:8,fontSize:12,border:"1.5px solid #E4E7EC",background:"#F2F4F7",color:"#101828",outline:"none",fontFamily:"inherit"}}/>
               <select value={filterSector} onChange={e=>setFilterSector(e.target.value)}
-                style={{padding:"8px 10px",borderRadius:8,fontSize:12,border:"1.5px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",cursor:"pointer"}}>
+                style={{padding:"8px 10px",borderRadius:8,fontSize:12,border:"1.5px solid #E4E7EC",background:"#F2F4F7",color:"#101828",cursor:"pointer"}}>
                 <option value="all">Todos los sectores</option>
                 {[1,2,3].map(s=><option key={s} value={s}>{SECTOR_NAMES[s]}</option>)}
               </select>
               <select value={sortBy} onChange={e=>setSortBy(e.target.value)}
-                style={{padding:"8px 10px",borderRadius:8,fontSize:12,border:"1.5px solid #e2e8f0",background:"#f1f5f9",color:"#0f172a",cursor:"pointer"}}>
+                style={{padding:"8px 10px",borderRadius:8,fontSize:12,border:"1.5px solid #E4E7EC",background:"#F2F4F7",color:"#101828",cursor:"pointer"}}>
                 <option value="id">N° Estac.</option><option value="torre">Torre</option>
                 <option value="depto">Depto</option><option value="sector">Sector</option>
               </select>
@@ -2326,46 +2328,46 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
               {Object.entries(SC).map(([sid,sc2])=>{
                 const ss=SPOTS_DATA.filter(s=>s.sector===Number(sid)),occ=ss.filter(s=>records[s.id]).length;
                 return <div key={sid} style={{flex:1,background:"#ffffff",borderRadius:10,padding:"9px 11px",border:`1px solid ${sc2.accent}30`,borderLeft:`3px solid ${sc2.accent}`}}>
-                  <div style={{fontSize:8,color:sc2.accent,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:2}}>S{sid}</div>
-                  <div style={{fontSize:16,fontWeight:900,fontFamily:"monospace",color:"#0f172a"}}>{occ}<span style={{fontSize:10,color:"#374151"}}>/{ss.length}</span></div>
-                  <div style={{height:3,background:"#f1f5f9",borderRadius:2,marginTop:4}}><div style={{height:"100%",width:`${occ/ss.length*100}%`,background:sc2.accent,borderRadius:2}}/></div>
+                  <div style={{fontSize:12,color:sc2.accent,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:2}}>S{sid}</div>
+                  <div style={{fontSize:16,fontWeight:900,fontFamily:"monospace",color:"#101828"}}>{occ}<span style={{fontSize:12,color:"#344054"}}>/{ss.length}</span></div>
+                  <div style={{height:3,background:"#F2F4F7",borderRadius:2,marginTop:4}}><div style={{height:"100%",width:`${occ/ss.length*100}%`,background:sc2.accent,borderRadius:2}}/></div>
                 </div>;
               })}
             </div>
-            <div style={{background:"#ffffff",borderRadius:14,overflow:"hidden",border:"1px solid #e2e8f0"}}>
-              <div style={{display:"grid",gridTemplateColumns:"50px 62px 60px 1fr 68px 80px 84px",padding:"8px 14px",background:"#f1f5f9",borderBottom:"1px solid #e2e8f0",fontSize:10,fontWeight:700,color:"#374151",textTransform:"uppercase",letterSpacing:0.5}}>
+            <div style={{background:"#ffffff",borderRadius:14,overflow:"hidden",border:"1px solid #E4E7EC"}}>
+              <div style={{display:"grid",gridTemplateColumns:"50px 62px 60px 1fr 68px 80px 84px",padding:"8px 14px",background:"#F2F4F7",borderBottom:"1px solid #E4E7EC",fontSize:12,fontWeight:700,color:"#344054",textTransform:"uppercase",letterSpacing:0.5}}>
                 <span>Estac.</span><span>Torre</span><span>Depto</span><span>Patente(s)</span><span>Sector</span><span>Fecha</span><span>Acciones</span>
               </div>
-              {listedSpots.length===0&&<div style={{padding:32,textAlign:"center",color:"#374151",fontSize:13}}>{totalOcc===0?"No hay registros aún.":"Sin resultados."}</div>}
+              {listedSpots.length===0&&<div style={{padding:32,textAlign:"center",color:"#344054",fontSize:13}}>{totalOcc===0?"No hay registros aún.":"Sin resultados."}</div>}
               {listedSpots.map((s,i)=>{
                 const rec=records[s.id],sc2=SC[s.sector];
                 const fechaReg=rec.createdAt?.toDate?.()?.toLocaleDateString("es-CL")||rec.fechaRegistro||rec.updatedAt?(new Date(rec.updatedAt)).toLocaleDateString("es-CL"):"—";
                 const esPendiente=rec.estadoRegistro==="pendiente";
-                return <div key={s.id} style={{display:"grid",gridTemplateColumns:"50px 62px 60px 1fr 68px 80px 84px",padding:"10px 14px",borderBottom:i<listedSpots.length-1?"1px solid #f1f5f9":"none",alignItems:"center",fontSize:12,background:esPendiente?"rgba(245,158,11,.04)":"transparent"}}>
+                return <div key={s.id} style={{display:"grid",gridTemplateColumns:"50px 62px 60px 1fr 68px 80px 84px",padding:"10px 14px",borderBottom:i<listedSpots.length-1?"1px solid #F2F4F7":"none",alignItems:"center",fontSize:12,background:esPendiente?"rgba(245,158,11,.04)":"transparent"}}>
                   <div style={{width:34,height:34,borderRadius:8,background:sc2.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",fontWeight:900,fontSize:11,color:sc2.accent,position:"relative"}}>
                     #{s.id}
                     {esPendiente&&<div style={{position:"absolute",top:-4,right:-4,width:8,height:8,borderRadius:"50%",background:"#f59e0b",border:"1.5px solid #ffffff"}}/>}
                   </div>
-                  <span style={{color:"#64748b",fontFamily:"monospace",fontSize:11}}>{s.torre}</span>
-                  <span style={{color:"#64748b",fontFamily:"monospace",fontWeight:700}}>{s.depto}</span>
+                  <span style={{color:"#475467",fontFamily:"monospace",fontSize:11}}>{s.torre}</span>
+                  <span style={{color:"#475467",fontFamily:"monospace",fontWeight:700}}>{s.depto}</span>
                   <div>
                     {rec.patentes?.map((p,pi)=><span key={pi} style={{display:"inline-block",marginRight:4,marginBottom:2,padding:"2px 6px",borderRadius:5,background:sc2.bg,color:sc2.accent,fontFamily:"monospace",fontSize:11,fontWeight:700}}>{p}</span>)}
-                    {(rec.propietario||rec.nombre)&&<div style={{fontSize:10,color:"#374151",marginTop:2}}>{rec.propietario||rec.nombre}</div>}
-                    {esPendiente&&<span style={{fontSize:9,background:"#fffbeb",color:"#92400e",padding:"1px 5px",borderRadius:4,fontWeight:700}}>⏳ Pendiente visado</span>}
+                    {(rec.propietario||rec.nombre)&&<div style={{fontSize:12,color:"#344054",marginTop:2}}>{rec.propietario||rec.nombre}</div>}
+                    {esPendiente&&<span style={{fontSize:12,background:"#fffbeb",color:"#92400e",padding:"1px 5px",borderRadius:4,fontWeight:700}}>⏳ Pendiente visado</span>}
                   </div>
-                  <div style={{display:"flex",alignItems:"center",gap:4}}><div style={{width:6,height:6,borderRadius:1,background:sc2.accent}}/><span style={{fontSize:10,color:"#374151"}}>S{s.sector}</span></div>
-                  <span style={{fontSize:9,color:"#4b5563",fontFamily:"monospace"}}>{fechaReg}</span>
+                  <div style={{display:"flex",alignItems:"center",gap:4}}><div style={{width:6,height:6,borderRadius:1,background:sc2.accent}}/><span style={{fontSize:12,color:"#344054"}}>S{s.sector}</span></div>
+                  <span style={{fontSize:12,color:"#475467",fontFamily:"monospace"}}>{fechaReg}</span>
                   <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
                     {esPendiente&&<button onClick={async()=>{
                       await updateSolicitud(s.id,{estadoRegistro:"visado"});
                       setRecords(r=>({...r,[s.id]:{...r[s.id],estadoRegistro:"visado"}}));
                     }} style={{padding:"4px 7px",borderRadius:6,border:"1.5px solid #166534",background:"rgba(22,163,74,.15)",color:"#16a34a",cursor:"pointer",fontSize:11,fontWeight:700}} title="Visar registro">✅</button>}
-                    <button onClick={()=>setSelectedSpot(s)} style={{padding:"5px 8px",borderRadius:6,border:"1.5px solid #1e3a5f",background:"rgba(37,99,235,.12)",color:"#2563eb",cursor:"pointer",fontSize:13}}>✏️</button>
-                    <button onClick={()=>setConfirmDelete(s)} style={{padding:"5px 8px",borderRadius:6,border:"1.5px solid #fecaca",background:"rgba(239,68,68,.1)",color:"#dc2626",cursor:"pointer",fontSize:13}}>🗑</button>
+                    <button onClick={()=>setSelectedSpot(s)} style={{padding:"5px 8px",borderRadius:6,border:"1.5px solid #1e3a5f",background:"rgba(37,99,235,.12)",color:"#175CD3",cursor:"pointer",fontSize:13}}>✏️</button>
+                    <button onClick={()=>setConfirmDelete(s)} style={{padding:"5px 8px",borderRadius:6,border:"1.5px solid #fecaca",background:"rgba(239,68,68,.1)",color:"#D92D20",cursor:"pointer",fontSize:13}}>🗑</button>
                   </div>
                 </div>;
               })}
-              {listedSpots.length>0&&<div style={{padding:"9px 14px",borderTop:"1px solid #e2e8f0",fontSize:11,color:"#374151",display:"flex",justifyContent:"space-between"}}><span>{listedSpots.length} de {totalOcc} registros</span><span>{total-totalOcc} espacios libres</span></div>}
+              {listedSpots.length>0&&<div style={{padding:"9px 14px",borderTop:"1px solid #E4E7EC",fontSize:11,color:"#344054",display:"flex",justifyContent:"space-between"}}><span>{listedSpots.length} de {totalOcc} registros</span><span>{total-totalOcc} espacios libres</span></div>}
             </div>
           </div>
         )}
@@ -2410,8 +2412,8 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
           const StatCard=({label,value,sub,color})=>(
             <div style={{background:"#ffffff",borderRadius:12,padding:"14px 16px",border:`1px solid ${color}30`,borderLeft:`3px solid ${color}`,flex:1,minWidth:120}}>
               <div style={{fontSize:28,fontWeight:900,color,fontFamily:"monospace"}}>{value}</div>
-              <div style={{fontSize:12,fontWeight:700,color:"#0f172a",marginTop:2}}>{label}</div>
-              {sub&&<div style={{fontSize:10,color:"#4b5563",marginTop:2}}>{sub}</div>}
+              <div style={{fontSize:12,fontWeight:700,color:"#101828",marginTop:2}}>{label}</div>
+              {sub&&<div style={{fontSize:12,color:"#475467",marginTop:2}}>{sub}</div>}
             </div>
           );
 
@@ -2429,26 +2431,26 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
             </div>
 
             {/* Barra ocupación total */}
-            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #e2e8f0"}}>
+            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #E4E7EC"}}>
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
-                <span style={{fontSize:12,fontWeight:700,color:"#0f172a"}}>Ocupación total</span>
+                <span style={{fontSize:12,fontWeight:700,color:"#101828"}}>Ocupación total</span>
                 <span style={{fontSize:12,fontWeight:900,color:"#f59e0b",fontFamily:"monospace"}}>{pctOcc}%</span>
               </div>
-              <div style={{height:10,background:"#f1f5f9",borderRadius:5,overflow:"hidden"}}>
+              <div style={{height:10,background:"#F2F4F7",borderRadius:5,overflow:"hidden"}}>
                 <div style={{height:"100%",width:`${pctOcc}%`,background:"linear-gradient(90deg,#f59e0b,#ef4444)",borderRadius:5,transition:"width .5s"}}/>
               </div>
             </div>
 
             {/* Por sector */}
-            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #e2e8f0"}}>
-              <div style={{fontSize:12,fontWeight:700,color:"#0f172a",marginBottom:12}}>📍 Ocupación por sector</div>
+            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #E4E7EC"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#101828",marginBottom:12}}>📍 Ocupación por sector</div>
               {bySector.map(s=>(
                 <div key={s.sid} style={{marginBottom:12}}>
                   <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
                     <span style={{fontSize:11,color:SC[s.sid].accent,fontWeight:600}}>{s.name}</span>
-                    <span style={{fontSize:11,color:"#64748b",fontFamily:"monospace"}}>{s.occ}/{s.total} — {s.pct}%</span>
+                    <span style={{fontSize:11,color:"#475467",fontFamily:"monospace"}}>{s.occ}/{s.total} — {s.pct}%</span>
                   </div>
-                  <div style={{height:8,background:"#f1f5f9",borderRadius:4,overflow:"hidden"}}>
+                  <div style={{height:8,background:"#F2F4F7",borderRadius:4,overflow:"hidden"}}>
                     <div style={{height:"100%",width:`${s.pct}%`,background:SC[s.sid].accent,borderRadius:4,transition:"width .5s"}}/>
                   </div>
                 </div>
@@ -2456,14 +2458,14 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
             </div>
 
             {/* Por tipo residente */}
-            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #e2e8f0"}}>
-              <div style={{fontSize:12,fontWeight:700,color:"#0f172a",marginBottom:12}}>👤 Por tipo de residente</div>
+            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #E4E7EC"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#101828",marginBottom:12}}>👤 Por tipo de residente</div>
               {Object.entries(byTipo).filter(([,v])=>v>0).map(([k,v])=>(
                 <div key={k} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
                   <div style={{width:8,height:8,borderRadius:"50%",background:tipoColors[k],flexShrink:0}}/>
-                  <span style={{fontSize:11,color:"#64748b",flex:1}}>{tipoL[k]}</span>
-                  <span style={{fontSize:12,fontWeight:700,color:"#0f172a",fontFamily:"monospace"}}>{v}</span>
-                  <div style={{width:60,height:6,background:"#f1f5f9",borderRadius:3,overflow:"hidden"}}>
+                  <span style={{fontSize:11,color:"#475467",flex:1}}>{tipoL[k]}</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"#101828",fontFamily:"monospace"}}>{v}</span>
+                  <div style={{width:60,height:6,background:"#F2F4F7",borderRadius:3,overflow:"hidden"}}>
                     <div style={{height:"100%",width:`${Math.round(v/totalOcc2*100)}%`,background:tipoColors[k],borderRadius:3}}/>
                   </div>
                 </div>
@@ -2471,14 +2473,14 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
             </div>
 
             {/* Por uso */}
-            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #e2e8f0"}}>
-              <div style={{fontSize:12,fontWeight:700,color:"#0f172a",marginBottom:12}}>🚗 Por uso del estacionamiento</div>
+            <div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #E4E7EC"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#101828",marginBottom:12}}>🚗 Por uso del estacionamiento</div>
               {Object.entries(byUso).filter(([,v])=>v>0).map(([k,v])=>(
                 <div key={k} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
                   <div style={{width:8,height:8,borderRadius:"50%",background:usoColors[k],flexShrink:0}}/>
-                  <span style={{fontSize:11,color:"#64748b",flex:1}}>{usoL[k]}</span>
-                  <span style={{fontSize:12,fontWeight:700,color:"#0f172a",fontFamily:"monospace"}}>{v}</span>
-                  <div style={{width:60,height:6,background:"#f1f5f9",borderRadius:3,overflow:"hidden"}}>
+                  <span style={{fontSize:11,color:"#475467",flex:1}}>{usoL[k]}</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"#101828",fontFamily:"monospace"}}>{v}</span>
+                  <div style={{width:60,height:6,background:"#F2F4F7",borderRadius:3,overflow:"hidden"}}>
                     <div style={{height:"100%",width:`${Math.round(v/totalOcc2*100)}%`,background:usoColors[k],borderRadius:3}}/>
                   </div>
                 </div>
@@ -2486,20 +2488,20 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
             </div>
 
             {/* Registros recientes */}
-            {recientes.length>0&&<div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #e2e8f0"}}>
-              <div style={{fontSize:12,fontWeight:700,color:"#0f172a",marginBottom:12}}>🕐 Últimos registros</div>
+            {recientes.length>0&&<div style={{background:"#ffffff",borderRadius:12,padding:16,border:"1px solid #E4E7EC"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#101828",marginBottom:12}}>🕐 Últimos registros</div>
               {recientes.map(([id,rec])=>{
                 const spot=SPOTS_DATA.find(s=>s.id===Number(id));
                 const sc2=SC[spot?.sector||1];
-                return <div key={id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,paddingBottom:10,borderBottom:"1px solid #e2e8f0"}}>
+                return <div key={id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,paddingBottom:10,borderBottom:"1px solid #E4E7EC"}}>
                   <div style={{width:36,height:36,borderRadius:8,background:sc2.bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",fontWeight:900,fontSize:11,color:sc2.accent,flexShrink:0}}>#{id}</div>
                   <div style={{flex:1}}>
-                    <div style={{fontSize:12,fontWeight:700,color:"#0f172a"}}>{rec.nombre||"Sin nombre"}</div>
-                    <div style={{fontSize:10,color:"#4b5563"}}>{TORRES_LABELS[spot?.torre]||spot?.torre} · {spot?.depto}</div>
+                    <div style={{fontSize:12,fontWeight:700,color:"#101828"}}>{rec.nombre||"Sin nombre"}</div>
+                    <div style={{fontSize:12,color:"#475467"}}>{TORRES_LABELS[spot?.torre]||spot?.torre} · {spot?.depto}</div>
                   </div>
                   <div style={{textAlign:"right"}}>
-                    <div style={{fontSize:10,color:"#4b5563"}}>{rec.updatedAt?new Date(rec.updatedAt).toLocaleDateString("es-CL"):""}</div>
-                    <div style={{fontSize:10,color:sc2.accent,fontWeight:600}}>{rec.patentes?.join(", ")||"—"}</div>
+                    <div style={{fontSize:12,color:"#475467"}}>{rec.updatedAt?new Date(rec.updatedAt).toLocaleDateString("es-CL"):""}</div>
+                    <div style={{fontSize:12,color:sc2.accent,fontWeight:600}}>{rec.patentes?.join(", ")||"—"}</div>
                   </div>
                 </div>;
               })}
@@ -2514,8 +2516,8 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
                 <div style={{padding:"12px 16px",background:sc2.bg,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                   <div style={{fontWeight:800,fontSize:13,color:sc2.accent}}>📍 {SECTOR_NAMES[sid]}</div>
                   <div style={{textAlign:"right"}}>
-                    <div style={{fontSize:16,fontWeight:900,fontFamily:"monospace",color:sc2.accent}}>{occ}<span style={{fontSize:10,color:"#64748b"}}>/{sSpots.length}</span></div>
-                    <div style={{fontSize:9,color:"#64748b",textTransform:"uppercase"}}>ocupados</div>
+                    <div style={{fontSize:16,fontWeight:900,fontFamily:"monospace",color:sc2.accent}}>{occ}<span style={{fontSize:12,color:"#475467"}}>/{sSpots.length}</span></div>
+                    <div style={{fontSize:12,color:"#475467",textTransform:"uppercase"}}>ocupados</div>
                   </div>
                 </div>
                 <div style={{padding:10,overflowX:"auto"}}>
@@ -2527,7 +2529,7 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
                   <Legend color="#a855f7" label="Cedido"/>
                   <Legend color="#78716c" label="Sin uso"/>
                   <Legend color="#2d3f5a" label="Libre"/>
-                  <span style={{fontSize:10,color:"#374151",marginLeft:"auto"}}>Toca un espacio para editar</span>
+                  <span style={{fontSize:12,color:"#344054",marginLeft:"auto"}}>Toca un espacio para editar</span>
                 </div>
               </div>;
             })}
@@ -2549,7 +2551,7 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
 export function ParkingResidente(){
   const [records,setRecords]=useState(null);
   useEffect(()=>{ document.title="Parking · Edificio 12 Norte"; loadOcupacion().then(setRecords); },[]);
-  if(!records) return <div style={{padding:24,color:"#64748b",fontSize:14,fontFamily:"Inter, system-ui, sans-serif"}}>Cargando Parking…</div>;
+  if(!records) return <div style={{padding:24,color:"#475467",fontSize:14,fontFamily:"Inter, system-ui, sans-serif"}}>Cargando Parking…</div>;
   return <ResidentScreen records={records} setRecords={setRecords} setLocal={setRecords} onBack={()=>{ window.location.href="/"; }}/>;
 }
 
@@ -2568,7 +2570,7 @@ export function ParkingAdmin({obtenerToken,email}){
       return next;
     });
   },[]);
-  if(error)return <div style={{padding:20,color:"#dc2626",fontSize:14}}>{error}</div>;
-  if(!records)return <div style={{padding:20,color:"#64748b",fontSize:14}}>Cargando Parking…</div>;
+  if(error)return <div style={{padding:20,color:"#D92D20",fontSize:14}}>{error}</div>;
+  if(!records)return <div style={{padding:20,color:"#475467",fontSize:14}}>Cargando Parking…</div>;
   return <StaffScreen records={records} setRecords={setRecordsAndSync} onBack={()=>{}} integrado/>;
 }

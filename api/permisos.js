@@ -474,6 +474,31 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, avisos: out.slice(0, 6) });
     }
 
+    // ── Ficha de una unidad: permisos, multas y estacionamiento (administración y Comité). Queda registrado quién la abrió ──
+    if (accion === "ficha_unidad") {
+      const email = await verificarIdToken(body.idToken);
+      if (!email) return res.status(401).json({ ok: false, error: "Tu sesión venció. Vuelve a iniciar sesión." });
+      const rol = await rolDe(token, email);
+      if (![...ROLES_ADMIN, "Comite"].includes(rol)) return res.status(403).json({ ok: false, error: "Sin permiso." });
+      const num = (String(body.direccion || "").match(/\d{4}/) || [""])[0], dep = String(body.depto || "").toUpperCase().trim();
+      if (!num || !dep) return res.status(400).json({ ok: false, error: "Falta la unidad." });
+      const es = (d, p) => (String(d || "").match(/\d{4}/) || [""])[0] === num && String(p || "").toUpperCase().trim() === dep;
+      const permisos = (await listarTodo(token, "permisos")).filter(p => es(p.direccion, p.depto))
+        .map(p => ({ id: p.id, codigo: p.codigo || "", tipo: p.tipo, estado: p.estado, creado: p.creado || "", desde: (p.datos && (p.datos.fechaInicio || p.datos.fecha)) || "", hasta: (p.datos && p.datos.fechaTermino) || "" }))
+        .sort((a, b) => String(b.creado).localeCompare(String(a.creado))).slice(0, 15);
+      const multas = (await listarTodo(token, "multas")).filter(m => es(m.direccion, m.depto))
+        .map(m => ({ id: m.id, estado: m.estado || "", gravedad: m.gravedad || "", monto: m.monto || m.montoClp || "", creado: m.creado || "", codigoPermiso: m.codigoPermiso || "" }));
+      const propios = (Array.isArray(body.estacs) ? body.estacs : []).map(String).slice(0, 6), estac = [];
+      for (const r of await listarTodo(token, "parking_registros")) {
+        const id = String(r._docId || r.id || ""), propio = propios.includes(id), recibe = es(r.torreCedido, r.deptoCedido) && r.usoEstacionamiento === "ceder_largo";
+        if (!propio && !recibe) continue;
+        estac.push({ id, propio, patentes: r.patentes || [], vehiculos: (r.vehiculos || []).map(v => ({ patente: v.patente || "", marca: v.marca || "", color: v.color || "" })),
+          uso: r.usoEstacionamiento || "", estado: r.estadoRegistro || "", prestamo: r.usoEstacionamiento === "ceder_largo" ? { estado: r.estadoPrestamo || "pendiente", hasta: r.fechaVencP || "", a: [r.torreCedido, r.deptoCedido].filter(Boolean).join(" ") } : null });
+      }
+      try { await fsSet(token, "accesos_ficha/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { email, rol, unidad: num + "-" + dep, fecha: new Date().toISOString() }); } catch (_) { /* el registro de acceso no debe impedir ver la ficha */ }
+      return res.status(200).json({ ok: true, permisos, multas: rol === "Comite" ? [] : multas, estac });
+    }
+
     // ── Administración ──
     if (["avisos_listar", "avisos_guardar", "avisos_quitar", "listar", "archivo", "actualizar", "generar_copias", "pendientes_drive", "marcar_drive", "multas_listar", "multa_estado", "multa_crear"].includes(accion) || (accion === "declaracion" && body.idToken)) {
       const email = await verificarIdToken(body.idToken);

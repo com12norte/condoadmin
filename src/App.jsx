@@ -2832,13 +2832,13 @@ function ListaPagos({showToast}){
 const ESTADOS_SOL={link_enviado:["📨","Link enviado","#475467"],datos_enviados:["📋","Datos recibidos","#475467"],declaracion:["📝","Declaración firmada","#475467"],pago_pendiente:["💳","Esperando pago","#b45309"],
   pendiente:["⏳","Comprobante por revisar","#D92D20"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
 const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pérdida / falla";
-function Ventana({titulo,onClose,children,pie,ancho=560}){
-  const chico=typeof window!=="undefined"&&window.innerWidth<700&&ancho>560;
+function Ventana({titulo,onClose,children,pie,ancho=560,completo=false}){
+  const chico=completo||(typeof window!=="undefined"&&window.innerWidth<700&&ancho>560);
   useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:chico?0:12}}>
-    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:chico?0:14,width:"100%",maxWidth:ancho,height:chico?"100%":"auto",maxHeight:chico?"100%":"94vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 40px rgba(16,24,40,.25)"}}>
-      <div style={{padding:ancho>560?"14px 20px":"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:ancho>560?17:14,color:"#101828"}}>{titulo}</b><button onClick={onClose} aria-label="Cerrar" style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#475467",minWidth:40,minHeight:40}}>✕</button></div>
-      <div style={{padding:ancho>560?"16px 20px":16,overflowY:"auto",fontSize:ancho>560?14:undefined}}>{children}</div>
+    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:chico?0:14,width:"100%",maxWidth:chico?"100%":ancho,height:chico?"100%":"auto",maxHeight:chico?"100%":"94vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 40px rgba(16,24,40,.25)"}}>
+      <div style={{padding:ancho>560?"14px 20px":"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>{completo&&<button onClick={onClose} style={{background:"#fff",border:"1px solid #D0D5DD",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,color:"#344054",cursor:"pointer",flexShrink:0}}>← Volver</button>}<b style={{flex:1,fontSize:ancho>560?18:14,color:"#101828"}}>{titulo}</b><button onClick={onClose} aria-label="Cerrar" style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#475467",minWidth:40,minHeight:40}}>✕</button></div>
+      <div style={{padding:ancho>560?"16px 20px":16,overflowY:"auto",flex:1,fontSize:ancho>560?14:undefined}}><div style={completo?{maxWidth:1100,margin:"0 auto"}:undefined}>{children}</div></div>
       {pie&&<div style={{padding:"10px 16px",borderTop:"1px solid #E4E7EC",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap"}}>{pie}</div>}
     </div>
   </div>);
@@ -3535,7 +3535,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
   const docAccion=(i,est)=>{ if(est==="rechazado"&&!motivo.trim()){ showToast("Escribe el motivo abajo para rechazar el documento","error"); return; }
     cambiarDoc(i,{tipo:tipos[i]??r.docs[i].tipo,estado:est,motivo:est==="rechazado"?motivo.trim():""},"Documento "+est); };
   const sec=t=><div style={{fontWeight:700,color:"#1E3A5F",margin:"12px 0 4px",fontSize:13}}>{t}</div>;
-  return(<Ventana ancho={980} titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
+  return(<Ventana ancho={980} completo titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
       <div style={{flex:"1 1 100%"}}>
         <div style={{fontSize:11,color:"#475467",marginBottom:4}}>Motivos (puedes marcar varios; el texto se arma solo):</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{MOTIVOS_CP.map(m=>{ const on=mSel.includes(m[0]);

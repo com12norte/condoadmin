@@ -2832,12 +2832,13 @@ function ListaPagos({showToast}){
 const ESTADOS_SOL={link_enviado:["📨","Link enviado","#475467"],datos_enviados:["📋","Datos recibidos","#475467"],declaracion:["📝","Declaración firmada","#475467"],pago_pendiente:["💳","Esperando pago","#b45309"],
   pendiente:["⏳","Comprobante por revisar","#D92D20"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
 const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pérdida / falla";
-function Ventana({titulo,onClose,children,pie}){
+function Ventana({titulo,onClose,children,pie,ancho=560}){
+  const chico=typeof window!=="undefined"&&window.innerWidth<700&&ancho>560;
   useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
-  return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
-    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:12,width:"100%",maxWidth:560,maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
-      <div style={{padding:"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center"}}><b style={{fontSize:14}}>{titulo}</b><button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#475467"}}>✕</button></div>
-      <div style={{padding:16,overflowY:"auto"}}>{children}</div>
+  return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:chico?0:12}}>
+    <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:chico?0:14,width:"100%",maxWidth:ancho,height:chico?"100%":"auto",maxHeight:chico?"100%":"94vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 40px rgba(16,24,40,.25)"}}>
+      <div style={{padding:ancho>560?"14px 20px":"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:ancho>560?17:14,color:"#101828"}}>{titulo}</b><button onClick={onClose} aria-label="Cerrar" style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#475467",minWidth:40,minHeight:40}}>✕</button></div>
+      <div style={{padding:ancho>560?"16px 20px":16,overflowY:"auto",fontSize:ancho>560?14:undefined}}>{children}</div>
       {pie&&<div style={{padding:"10px 16px",borderTop:"1px solid #E4E7EC",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap"}}>{pie}</div>}
     </div>
   </div>);
@@ -3297,7 +3298,7 @@ async function imprimirCartasCoprop(unidades,anio){
 // Correos de una unidad (mismo criterio que el servidor): propietario/residente + dueños, arrendatarios y encargados del Excel
 const correosUnidad=r=>{ const v=new Set(), d=r.datos||{}, ok=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
   [d.prop_mail,d.res_mail].forEach(m=>{ m=String(m||"").trim().toLowerCase(); if(ok(m)) v.add(m); });
-  (r.contactos||[]).forEach(c=>{ const m=String(c.correo||"").trim().toLowerCase(); if(ok(m)&&(/dueñ|propiet|arrend|encarg/i.test(c.rol||"")||c.encargado)) v.add(m); });
+  (r.contactos||[]).forEach(c=>{ const m=String(c.correo||"").trim().toLowerCase(); if(ok(m)&&(/dueñ|propiet|arrend|encarg|resid/i.test(c.rol||"")||c.encargado)) v.add(m); });
   return [...v]; };
 const fechaLargaIso=iso=>{ const [y,m,d]=String(iso).split("-"); return parseInt(d)+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][parseInt(m)-1]+" de "+y; };
 
@@ -3473,10 +3474,13 @@ function InscripcionCoprop({r,cargar,showToast}){
 }
 
 const etqCampoCp=k=>k==="contactos"?"Contactos":((CP_ETIQ.find(x=>x[0]===k)||[])[1]&&(CP_ETIQ.slice(0,CP_ETIQ.findIndex(x=>x[0]===k)).reverse().find(x=>x[1]===null)||[""])[0]+" · "+CP_ETIQ.find(x=>x[0]===k)[1])||k;
+// Roles de los contactos de una unidad (los del Excel antiguo "Dueño" se muestran como "Propietario")
+const ROLES_CONTACTO=["Propietario","Residente principal","Arrendatario","Cónyuge","Familiar","Corredor / encargado","Otro"];
+const rolContacto=r=>{ const s=String(r||"").trim(); return /^dueñ/i.test(s)?"Propietario":/^propiet/i.test(s)?"Propietario":s; };
 function EditarCoprop({r,showToast,alGuardar}){
   const d0=r.datos||{};
   const [d,setD]=useState(()=>Object.fromEntries(CP_ETIQ.filter(x=>x[1]!==null).map(([k])=>[k,d0[k]==null?"":String(d0[k])])));
-  const [cs,setCs]=useState(()=>(r.contactos||[]).map(c=>({nombre:c.nombre||"",rol:c.rol||"",correo:c.correo||"",telefono:c.telefono||"",rut:c.rut||"",encargado:!!c.encargado})));
+  const [cs,setCs]=useState(()=>(r.contactos||[]).map(c=>({nombre:c.nombre||"",rol:rolContacto(c.rol),correo:c.correo||"",telefono:c.telefono||"",rut:c.rut||"",encargado:!!c.encargado})));
   const [env,setEnv]=useState(false);
   const setC=(i,k,v)=>setCs(l=>l.map((c,j)=>j===i?{...c,[k]:v}:c));
   const guardar=async()=>{
@@ -3499,7 +3503,7 @@ function EditarCoprop({r,showToast,alGuardar}){
     {tit("Contactos de la unidad")}
     {cs.map((c,i)=><div key={i} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr)) auto",gap:6,alignItems:"center",marginTop:6}}>
       <input style={{...inp,minHeight:32,padding:"5px 8px",fontSize:12}} value={c.nombre} onChange={e=>setC(i,"nombre",e.target.value)} placeholder="Nombre"/>
-      <input style={{...inp,minHeight:32,padding:"5px 8px",fontSize:12}} value={c.rol} onChange={e=>setC(i,"rol",e.target.value)} placeholder="Rol (dueño, arrendatario…)"/>
+      <select style={{...sel,minHeight:32,padding:"5px 8px",fontSize:12}} value={rolContacto(c.rol)} onChange={e=>setC(i,"rol",e.target.value)}><option value="">Rol…</option>{[...new Set([...ROLES_CONTACTO,rolContacto(c.rol)].filter(Boolean))].map(x=><option key={x}>{x}</option>)}</select>
       <input style={{...inp,minHeight:32,padding:"5px 8px",fontSize:12}} value={c.correo} onChange={e=>setC(i,"correo",e.target.value)} placeholder="Correo"/>
       <input style={{...inp,minHeight:32,padding:"5px 8px",fontSize:12}} value={c.telefono} onChange={e=>setC(i,"telefono",e.target.value)} placeholder="Teléfono"/>
       <button style={BG(true)} title="Quitar contacto" onClick={()=>setCs(l=>l.filter((_,j)=>j!==i))}>✕</button></div>)}
@@ -3531,7 +3535,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
   const docAccion=(i,est)=>{ if(est==="rechazado"&&!motivo.trim()){ showToast("Escribe el motivo abajo para rechazar el documento","error"); return; }
     cambiarDoc(i,{tipo:tipos[i]??r.docs[i].tipo,estado:est,motivo:est==="rechazado"?motivo.trim():""},"Documento "+est); };
   const sec=t=><div style={{fontWeight:700,color:"#1E3A5F",margin:"12px 0 4px",fontSize:13}}>{t}</div>;
-  return(<Ventana titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
+  return(<Ventana ancho={980} titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
       <div style={{flex:"1 1 100%"}}>
         <div style={{fontSize:11,color:"#475467",marginBottom:4}}>Motivos (puedes marcar varios; el texto se arma solo):</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{MOTIVOS_CP.map(m=>{ const on=mSel.includes(m[0]);
@@ -3559,7 +3563,14 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
     {r.motivo&&<div style={{...alrt("warning")}}>Motivo devolución: {r.motivo}</div>}
     {(r.ediciones||[]).length>0&&<details style={{fontSize:11,color:"#475467",marginBottom:8}}><summary style={{cursor:"pointer"}}>Historial de cambios de datos ({r.ediciones.length})</summary>
       {r.ediciones.map((v,k)=><div key={k} style={{padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><b>{fmtFechaCorta(v.fecha)} · {v.por}</b>{(v.cambios||[]).map((c,j)=><div key={j}>{etqCampoCp(c.campo)}: <span style={{textDecoration:"line-through",color:"#98A2B3"}}>{c.antes||"(vacío)"}</span> → {c.despues||"(vacío)"}</div>)}</div>)}</details>}
-    <div style={{display:"flex",justifyContent:"flex-end",margin:"4px 0"}}><button style={editar?BS(true):BP(true)} onClick={()=>setEditar(v=>!v)}>{editar?"Cancelar edición":"✏️ Editar datos"}</button></div>
+    <div style={{display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap",margin:"4px 0"}}>
+      {!editar&&<button style={BS(true)} title="Se borran los datos del residente principal y de los arrendatarios; quedan guardados en el historial" onClick={async()=>{
+        if(!await confirmar("¿Cambió el arrendatario de esta unidad?\n\nSe borrarán los datos del residente principal y los contactos marcados como arrendatario o residente. Lo anterior queda guardado en el historial de cambios. Después ingresa los datos del nuevo arrendatario.")) return;
+        const vacios=Object.fromEntries(["res_nombre","res_rut","res_fnac","res_nac","res_tel","res_mail"].filter(k=>(r.datos||{})[k]).map(k=>[k,""]));
+        const quedan=(r.contactos||[]).filter(c=>!/arrend|resid/i.test(c.rol||""));
+        try{ const x=await cpPost("coprop_editar",{id:r.id,datos:vacios,contactos:quedan}); if(!x.ok) throw new Error(x.error); showToast("Datos del arrendatario anterior guardados en el historial. Ingresa el nuevo.","success"); await cargar(); setEditar(true); }
+        catch(e){ showToast("No se pudo: "+e.message,"error"); } }}>🔄 Cambió el arrendatario</button>}
+      <button style={editar?BS(true):BP(true)} onClick={()=>setEditar(v=>!v)}>{editar?"Cancelar edición":"✏️ Editar datos"}</button></div>
     {editar?<EditarCoprop r={r} showToast={showToast} alGuardar={async()=>{ setEditar(false); await cargar(); }}/>:<>
     {CP_ETIQ.map(([k,l])=>l===null?<div key={k}>{sec(k)}</div>:(d[k]!==undefined&&d[k]!=="")?<div key={k} style={{display:"flex",gap:8,fontSize:12,padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><span style={{flex:"0 0 40%",color:"#475467"}}>{l}</span><span>{String(d[k])}</span></div>:null)}
     </>}
@@ -3594,8 +3605,13 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
         <a href={x.url} target="_blank" rel="noreferrer" style={{color:"#667085"}}>📎 {x.nombre}</a><button style={BS(true)} disabled={ocup} onClick={()=>restaurar(i)}>Restaurar</button></div>:null)}
     </div>}
     {!editar&&(r.contactos||[]).length>0&&<>{sec("Contactos de la unidad ("+r.contactos.length+")")}
-      <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:4}}>{r.contactos.map((c,k)=><div key={k} style={{display:"flex",flexWrap:"wrap",gap:8,fontSize:12,padding:"4px 0",borderBottom:"1px dashed #E4E7EC"}}>
-        <b style={{minWidth:150}}>{c.nombre||"—"}</b><span style={{color:"#475467",minWidth:80}}>{c.rol||""}{c.encargado?" · encargado":""}</span><span>{c.correo||""}</span><span style={{color:"#475467"}}>{c.telefono||""}</span></div>)}</div></>}
+      <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:6}}>{r.contactos.map((c,k)=>{ const tel=String(c.telefono||"").replace(/\D/g,""), tel56=tel.length===9?"56"+tel:tel; return(<div key={k} style={{padding:"8px 10px",borderRadius:10,border:"1px solid #E4E7EC",background:"#fff",fontSize:13}}>
+        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}><b style={{color:"#101828"}}>{c.nombre||"—"}</b>{rolContacto(c.rol)&&<span style={bdg("#175CD3","#EFF8FF")}>{rolContacto(c.rol)}</span>}{c.encargado&&<span style={bdg("#067647","#ECFDF3")}>Encargado</span>}</div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:4,color:"#475467"}}>
+          {c.correo&&<a href={"mailto:"+c.correo} style={{color:"#175CD3"}}>✉ {c.correo}</a>}
+          {tel&&<a href={"tel:+"+tel56} style={{color:"#175CD3"}}>📞 {c.telefono}</a>}
+          {tel.length>=8&&<a href={"https://wa.me/"+tel56} target="_blank" rel="noreferrer" style={{color:"#067647"}}>WhatsApp</a>}
+        </div></div>);})}</div></>}
     {sec("Inscripción en el Conservador")}
     <InscripcionCoprop key={r.id+(r.inscripcion?.leidoEl||"")+(r.inscripcion?.editadoEl||"")} r={r} cargar={cargar} showToast={showToast}/>
     {!comite&&sec("Propietario")}

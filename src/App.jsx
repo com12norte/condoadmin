@@ -2832,8 +2832,16 @@ function ListaPagos({showToast}){
 const ESTADOS_SOL={link_enviado:["📨","Link enviado","#475467"],datos_enviados:["📋","Datos recibidos","#475467"],declaracion:["📝","Declaración firmada","#475467"],pago_pendiente:["💳","Esperando pago","#b45309"],
   pendiente:["⏳","Comprobante por revisar","#D92D20"],aprobado:["✅","Aprobada — preparar control","#2563eb"],listo:["📦","Listo para retiro","#059669"],entregado:["🎉","Entregado","#059669"],rechazado:["✗","Rechazada","#667085"]};
 const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pérdida / falla";
-function Ventana({titulo,onClose,children,pie,ancho=560,completo=false}){
+function Ventana({titulo,onClose,children,pie,ancho=560,completo=false,enLinea=false}){
   const chico=completo||(typeof window!=="undefined"&&window.innerWidth<700&&ancho>560);
+  useEffect(()=>{ if(enLinea) try{ window.scrollTo({top:0}); }catch(_){ /* sin scroll */ } },[enLinea]);
+  if(enLinea) return(<div style={{background:"#fff",border:"1px solid #E4E7EC",borderRadius:14,boxShadow:"0 1px 3px rgba(16,24,40,.06)",display:"flex",flexDirection:"column"}}>
+    <div style={{padding:"12px 18px",borderBottom:"1px solid #E4E7EC",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+      <button onClick={onClose} style={{background:"#fff",border:"1px solid #D0D5DD",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,color:"#344054",cursor:"pointer"}}>← Volver al listado</button>
+      <b style={{flex:1,fontSize:18,color:"#101828",minWidth:180}}>{titulo}</b></div>
+    <div style={{padding:"16px 18px",fontSize:14}}>{children}</div>
+    {pie&&<div style={{position:"sticky",bottom:0,background:"#fff",padding:"10px 18px",borderTop:"1px solid #E4E7EC",borderRadius:"0 0 14px 14px",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap",boxShadow:"0 -4px 12px rgba(16,24,40,.06)"}}>{pie}</div>}
+  </div>);
   useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:chico?0:12}}>
     <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:chico?0:14,width:"100%",maxWidth:chico?"100%":ancho,height:chico?"100%":"auto",maxHeight:chico?"100%":"94vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 40px rgba(16,24,40,.25)"}}>
@@ -3189,6 +3197,8 @@ function CopropietariosView({showToast,mob,rol}){
     <div style={{fontSize:20,fontWeight:800,color:"#101828"}}>{n}</div><div style={{fontSize:11,color:"#475467"}}>{tx}</div></button>;
   const herr=[["🔗 Copiar link público",()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link público copiado","success")),""],["📧 Recordar a los que deben",recordarTodos,"rec"],["📂 Sincronizar documentos",sincDocs,"sinc"],
     ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["📚 Dejar solo el documento más reciente",ordenarDocs,"ord"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
+  const fichaAbierta=abierto&&data?data.find(x=>x.id===abierto):null;
+  if(fichaAbierta) return(<FichaCoprop r={fichaAbierta} estado={estado} cargar={cargar} showToast={showToast} onClose={async ()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&await confirmar("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite}/>);
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
     {comite&&<div style={alrt("info")}>Acceso del Comité: puedes ver las fichas y corregir sus datos con «✏️ Editar datos». Cada cambio queda registrado con tu nombre. Aprobar, devolver, enviar correos e importar lo hace la administración.</div>}
@@ -3240,7 +3250,6 @@ function CopropietariosView({showToast,mob,rol}){
           {r.carpetaUrl?<a href={r.carpetaUrl} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} title={"Carpeta en Drive ("+(r.archivosCarpeta??"?")+" archivos)"} style={{fontSize:16,textDecoration:"none",minWidth:22}}>📁</a>:<span style={{minWidth:22}}/>}
         </div>); })}
     </div>}
-    {abierto&&<FichaCoprop r={data.find(x=>x.id===abierto)} estado={estado} cargar={cargar} showToast={showToast} onClose={async ()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&await confirmar("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite}/>}
   </div>);
 }
 
@@ -3474,6 +3483,9 @@ function InscripcionCoprop({r,cargar,showToast}){
 }
 
 const etqCampoCp=k=>k==="contactos"?"Contactos":((CP_ETIQ.find(x=>x[0]===k)||[])[1]&&(CP_ETIQ.slice(0,CP_ETIQ.findIndex(x=>x[0]===k)).reverse().find(x=>x[1]===null)||[""])[0]+" · "+CP_ETIQ.find(x=>x[0]===k)[1])||k;
+// Ficha en dos columnas (en pantallas angostas, una)
+if(typeof document!=="undefined"&&!document.getElementById("ca-ficha-css")){ const s=document.createElement("style"); s.id="ca-ficha-css";
+  s.textContent=".ca-ficha2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}.ca-ficha2>.ca-col+.ca-col{border-left:1px solid #E4E7EC;padding-left:24px}@media (max-width:1000px){.ca-ficha2{grid-template-columns:1fr}.ca-ficha2>.ca-col+.ca-col{border-left:none;padding-left:0}}"; document.head.appendChild(s); }
 // Roles de los contactos de una unidad (los del Excel antiguo "Dueño" se muestran como "Propietario")
 const ROLES_CONTACTO=["Propietario","Residente principal","Arrendatario","Cónyuge","Familiar","Corredor / encargado","Otro"];
 const rolContacto=r=>{ const s=String(r||"").trim(); return /^dueñ/i.test(s)?"Propietario":/^propiet/i.test(s)?"Propietario":s; };
@@ -3535,7 +3547,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
   const docAccion=(i,est)=>{ if(est==="rechazado"&&!motivo.trim()){ showToast("Escribe el motivo abajo para rechazar el documento","error"); return; }
     cambiarDoc(i,{tipo:tipos[i]??r.docs[i].tipo,estado:est,motivo:est==="rechazado"?motivo.trim():""},"Documento "+est); };
   const sec=t=><div style={{fontWeight:700,color:"#1E3A5F",margin:"12px 0 4px",fontSize:13}}>{t}</div>;
-  return(<Ventana ancho={980} completo titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
+  return(<Ventana enLinea titulo={r.direccion+" · depto "+r.depto} onClose={onClose} pie={comite?<button style={BS(true)} onClick={onClose}>Cerrar</button>:<>
       <div style={{flex:"1 1 100%"}}>
         <div style={{fontSize:11,color:"#475467",marginBottom:4}}>Motivos (puedes marcar varios; el texto se arma solo):</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{MOTIVOS_CP.map(m=>{ const on=mSel.includes(m[0]);
@@ -3550,6 +3562,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
       <button style={{...BS(true),color:"#b45309",borderColor:"#fcd34d"}} disabled={ocup} onClick={()=>validar("devuelto")}>↩️ Devolver</button>
       <button style={BP(true)} disabled={ocup} onClick={()=>validar("aprobado")}>✅ Aprobar</button>
     </>}>
+    <div className={editar?"":"ca-ficha2"}><div className="ca-col">
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:"6px 10px",marginBottom:8,fontSize:12}}>
       {(()=>{ const e=estadoRevision(r), docs=(r.docs||[]).filter(x=>!esNC(x)), vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
         return <span style={{color:REV_TXT[e][1],fontWeight:600}}>{REV_TXT[e][0]}{docs.length?" · "+vistos+" de "+docs.length+" documentos revisados":""}</span>; })()}
@@ -3574,6 +3587,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
     {editar?<EditarCoprop r={r} showToast={showToast} alGuardar={async()=>{ setEditar(false); await cargar(); }}/>:<>
     {CP_ETIQ.map(([k,l])=>l===null?<div key={k}>{sec(k)}</div>:(d[k]!==undefined&&d[k]!=="")?<div key={k} style={{display:"flex",gap:8,fontSize:12,padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><span style={{flex:"0 0 40%",color:"#475467"}}>{l}</span><span>{String(d[k])}</span></div>:null)}
     </>}
+    </div><div className="ca-col">
     {sec("Documentos")}
     {(r.faltan||[]).length?<div style={{fontSize:12,color:"#b45309",marginBottom:4}}>Faltan: {r.faltan.map(t=>{ const v=t==="dominio"&&(r.docs||[]).find(x=>x.tipo==="dominio"&&x.estado!=="rechazado"&&domVencido(x));
         return (CP_DOC[t]||t)+(v?" (el entregado es de "+String(v.fecha).slice(0,4)+"; se pide uno de "+new Date().getFullYear()+")":""); }).join(", ")}</div>:<div style={{fontSize:12,color:"#059669",marginBottom:4}}>✓ Documentación completa</div>}
@@ -3622,6 +3636,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
     {inv&&<InvitarCoprop unidad={r} cambio={inv==="cambio"} showToast={showToast} onClose={()=>setInv(null)} alTerminar={cargar}/>}
     {sec("Avisos enviados")}
     <div style={{fontSize:12,color:"#475467"}}>{(r.envios||[]).length?r.envios.map(e=>e.tipo+" ("+e.fecha+")").join(", "):"Ninguno"}</div>
+    </div></div>
   </Ventana>);
 }
 

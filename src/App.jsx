@@ -6,7 +6,7 @@ if(typeof document!=="undefined"&&!document.getElementById("ca-tactil")){ const 
 import { initializeApp, getApps, deleteApp } from "firebase/app";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, query, orderBy, where } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut } from "firebase/auth";
-import { ParkingAdmin } from "./Parking.jsx";
+import { ParkingAdmin, estacsDeUnidad } from "./Parking.jsx";
 import { PermisosAdmin } from "./Permisos.jsx";
 import { CobranzaAdmin, CobranzaHoy } from "./Cobranza.jsx";
 import QRCode from "qrcode";
@@ -946,7 +946,7 @@ export default function App(){
             {view==="emails"&&<EmailsView logs={emails} setEmails={setEmails} role={er}/>}
             {view==="emergencia"&&<EmergenciaView role={er} showToast={showToast} mob={mob} towers={towers}/>}
             {view==="comprobantes"&&<ComprobantesView showToast={showToast} mob={mob} reqs={reqs} setReqs={setReqsDB} session={session}/>}
-            {view==="copropietarios"&&<CopropietariosView showToast={showToast} mob={mob} rol={er}/>}
+            {view==="copropietarios"&&<CopropietariosView showToast={showToast} mob={mob} rol={er} reqs={reqs}/>}
             {view==="cobranza"&&<CobranzaAdmin showToast={showToast} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""} leerRegistro={["Administrador","Administrador Edificio"].includes(er)?()=>cpPost("coprop_listar"):null}/>}
             {view==="permisos"&&<PermisosAdmin showToast={showToast} mob={mob} getIdToken={async()=>fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""}/>}
             {view==="parking"&&<ParkingAdmin obtenerToken={()=>fbAuth.currentUser?.getIdToken()} email={fbAuth.currentUser?.email||""}/>}
@@ -2835,6 +2835,7 @@ const tipoSolTxt=s=>(s.tipoSol||s.tipo)==="segundo"?"➕ 2° control":"🚨 Pér
 function Ventana({titulo,onClose,children,pie,ancho=560,completo=false,enLinea=false}){
   const chico=completo||(typeof window!=="undefined"&&window.innerWidth<700&&ancho>560);
   useEffect(()=>{ if(enLinea) try{ window.scrollTo({top:0}); }catch(_){ /* sin scroll */ } },[enLinea]);
+  useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   if(enLinea) return(<div style={{background:"#fff",border:"1px solid #E4E7EC",borderRadius:14,boxShadow:"0 1px 3px rgba(16,24,40,.06)",display:"flex",flexDirection:"column"}}>
     <div style={{padding:"12px 18px",borderBottom:"1px solid #E4E7EC",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
       <button onClick={onClose} style={{background:"#fff",border:"1px solid #D0D5DD",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,color:"#344054",cursor:"pointer"}}>← Volver al listado</button>
@@ -2842,7 +2843,6 @@ function Ventana({titulo,onClose,children,pie,ancho=560,completo=false,enLinea=f
     <div style={{padding:"16px 18px",fontSize:14}}>{children}</div>
     {pie&&<div style={{position:"sticky",bottom:0,background:"#fff",padding:"10px 18px",borderTop:"1px solid #E4E7EC",borderRadius:"0 0 14px 14px",display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap",boxShadow:"0 -4px 12px rgba(16,24,40,.06)"}}>{pie}</div>}
   </div>);
-  useEffect(()=>{ const k=e=>{ if(e.key==="Escape") onClose(); }; window.addEventListener("keydown",k); return ()=>window.removeEventListener("keydown",k); },[onClose]);
   return(<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:chico?0:12}}>
     <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:chico?0:14,width:"100%",maxWidth:chico?"100%":ancho,height:chico?"100%":"auto",maxHeight:chico?"100%":"94vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 40px rgba(16,24,40,.25)"}}>
       <div style={{padding:ancho>560?"14px 20px":"12px 16px",borderBottom:"1px solid #E4E7EC",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>{completo&&<button onClick={onClose} style={{background:"#fff",border:"1px solid #D0D5DD",borderRadius:10,minHeight:40,padding:"0 14px",fontSize:14,fontWeight:600,color:"#344054",cursor:"pointer",flexShrink:0}}>← Volver</button>}<b style={{flex:1,fontSize:ancho>560?18:14,color:"#101828"}}>{titulo}</b><button onClick={onClose} aria-label="Cerrar" style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#475467",minWidth:40,minHeight:40}}>✕</button></div>
@@ -3127,7 +3127,7 @@ function cpKeyDe(h){ const n=cpN(h), res=n.includes("copropietario o residente")
 const cpFecha=v=>{ v=String(v||"").trim(); const m=v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/); return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):v; };
 const cpRutFmt=v=>{ v=String(v||"").replace(/[^0-9kK]/g,"").toUpperCase(); if(v.length<2) return v; return v.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,".")+"-"+v.slice(-1); };
 
-function CopropietariosView({showToast,mob,rol}){
+function CopropietariosView({showToast,mob,rol,reqs=[]}){
   const comite=rol==="Comite";
   const [data,setData]=useState(null), [anio,setAnio]=useState(new Date().getFullYear()), [err,setErr]=useState("");
   const [fil,setFil]=useState("todos"), [q,setQ]=useState(""), [abierto,setAbierto]=useState(null), [ocup,setOcup]=useState(""), [invitar,setInvitar]=useState(false);
@@ -3198,7 +3198,7 @@ function CopropietariosView({showToast,mob,rol}){
   const herr=[["🔗 Copiar link público",()=>copiarTexto(CP_URL_PUBLICO,()=>showToast("Link público copiado","success")),""],["📧 Recordar a los que deben",recordarTodos,"rec"],["📂 Sincronizar documentos",sincDocs,"sinc"],
     ["🗂️ Indexar carpetas de Drive",indexar,"idx"],["✉️ Traer adjuntos del correo",traerCorreo,"mail"],["📄 Leer certificados de dominio",leerTodos,"ocr"],["🧩 Juntar unidades repetidas",unir,"unir"],["🗑 Eliminar archivos \"no corresponde\"",()=>limpiar("nc"),"nc"],["🔍 Eliminar archivos repetidos",()=>limpiar("repetidos"),"rep"],["📚 Dejar solo el documento más reciente",ordenarDocs,"ord"],["⬇️ Faltantes (CSV)",faltantes,""],["📥 Importar CSV del Form",()=>fileRef.current.click(),"imp"]];
   const fichaAbierta=abierto&&data?data.find(x=>x.id===abierto):null;
-  if(fichaAbierta) return(<FichaCoprop r={fichaAbierta} estado={estado} cargar={cargar} showToast={showToast} onClose={async ()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&await confirmar("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite}/>);
+  if(fichaAbierta) return(<FichaCoprop r={fichaAbierta} estado={estado} cargar={cargar} showToast={showToast} onClose={async ()=>{ if(enCola&&porRevisar.some(r=>!vistoRef.current.has(r.id))&&await confirmar("Quedan registros recibidos por revisar. ¿Pasar al siguiente?")) siguienteRevision(); else { setEnCola(false); setAbierto(null); } }} parche={parche} encolar={encolar} guardando={guardando} comite={comite} reqs={reqs}/>);
   return(<div>
     {err&&<div style={alrt("error")}>{err}</div>}
     {comite&&<div style={alrt("info")}>Acceso del Comité: puedes ver las fichas y corregir sus datos con «✏️ Editar datos». Cada cambio queda registrado con tu nombre. Aprobar, devolver, enviar correos e importar lo hace la administración.</div>}
@@ -3483,6 +3483,61 @@ function InscripcionCoprop({r,cargar,showToast}){
 }
 
 const etqCampoCp=k=>k==="contactos"?"Contactos":((CP_ETIQ.find(x=>x[0]===k)||[])[1]&&(CP_ETIQ.slice(0,CP_ETIQ.findIndex(x=>x[0]===k)).reverse().find(x=>x[1]===null)||[""])[0]+" · "+CP_ETIQ.find(x=>x[0]===k)[1])||k;
+// ── Todo lo de una unidad: estacionamiento, controles, incidencias y permisos ──
+const ESTADO_PERM={recibida:["Por revisar","#B54708","#FFFAEB"],autorizada:["Autorizado","#067647","#ECFDF3"],rechazada:["Rechazado","#B42318","#FEF3F2"],anulada:["Anulado","#475467","#F2F4F7"]};
+const TIPO_PERM={mudanza:"🚚 Mudanza",obra:"🛠️ Obra",servicio:"📡 Instalación de servicios"};
+function useVinculosUnidad(r,reqs,comite){
+  const [srv,setSrv]=useState(null), [ctrl,setCtrl]=useState(null);
+  useEffect(()=>{ let vivo=true; setSrv(null); setCtrl(null);
+    (async()=>{ try{ const t=fbAuth.currentUser?await fbAuth.currentUser.getIdToken():""; let estacs=[]; try{ estacs=estacsDeUnidad(r.direccion,r.depto); }catch(_){ /* sin mapa de estacionamientos */ }
+      const j=await (await fetch("/api/permisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"ficha_unidad",idToken:t,direccion:r.direccion,depto:r.depto,estacs})})).json();
+      if(vivo) setSrv(j.ok?j:{error:j.error||"No disponible"}); }catch(e){ if(vivo) setSrv({error:e.message}); } })();
+    if(!comite) Promise.all([gasListar("Listado").catch(()=>[]),gasListar("Controles").catch(()=>[])]).then(([l,c])=>{ if(!vivo) return;
+      const misma=(d,p)=>numDir(d)===numDir(r.direccion)&&String(p||"").toUpperCase().trim()===String(r.depto||"").toUpperCase().trim();
+      setCtrl({vig:l.filter(x=>misma(x.dir,x.depto)&&(x.estado||"Vigente")==="Vigente"),sols:c.filter(x=>misma(x.dir,x.depto)&&!["entregado","rechazado"].includes(x.estado))}); });
+    return ()=>{vivo=false;}; },[r.id]);
+  const incs=(reqs||[]).filter(q=>numDir(q.tower)===numDir(r.direccion)&&String(q.unit||"").toUpperCase()===String(r.depto||"").toUpperCase())
+    .sort((a,b)=>String(b.createdAt||b.date||"").localeCompare(String(a.createdAt||a.date||"")));
+  return {srv,ctrl,incs,abiertas:incs.filter(q=>!["Cerrada","Rechazada","Resuelta"].includes(q.status))};
+}
+function ResumenUnidad({v}){
+  const s=v.srv, chips=[];
+  if(s&&!s.error){ const e=s.estac.filter(x=>x.propio); chips.push(e.length?["🚗 Estac. "+e.map(x=>x.id).join(", "),"#175CD3","#EFF8FF"]:["🚗 Sin estacionamiento","#475467","#F2F4F7"]);
+    const pv=s.estac.find(x=>x.prestamo&&x.prestamo.hasta&&x.prestamo.hasta<hoyISO()); if(pv) chips.push(["⏰ Préstamo vencido","#B42318","#FEF3F2"]);
+    const pr=s.permisos.filter(p=>p.estado==="recibida").length; if(pr) chips.push(["📝 "+pr+" permiso(s) por revisar","#B54708","#FFFAEB"]);
+    const mu=(s.multas||[]).filter(m=>!["anulada","cargada"].includes(m.estado)).length; if(mu) chips.push(["⚠️ "+mu+" multa(s)","#B42318","#FEF3F2"]); }
+  if(v.ctrl) chips.push([v.ctrl.vig.length?"📡 "+v.ctrl.vig.length+" control(es)":"📡 Sin controles","#344054","#F2F4F7"]);
+  chips.push(v.abiertas.length?["🛠️ "+v.abiertas.length+" incidencia(s) abierta(s)","#B54708","#FFFAEB"]:["🛠️ Sin incidencias abiertas","#067647","#ECFDF3"]);
+  return(<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>{!s&&<span style={{fontSize:12,color:"#667085"}}>Cargando resumen…</span>}{chips.map(([t,c,b],i)=><span key={i} style={{padding:"4px 10px",borderRadius:99,fontSize:12,fontWeight:600,color:c,background:b}}>{t}</span>)}</div>);
+}
+function VinculosUnidad({v,comite}){
+  const [todo,setTodo]=useState({});
+  const caja=(k,titulo,hay,cont,vacio)=>(<div style={{border:"1px solid #E4E7EC",borderRadius:12,padding:"10px 12px",marginBottom:10,background:"#fff"}}>
+    <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:hay?6:0}}><b style={{fontSize:14,color:"#101828",flex:1}}>{titulo}</b></div>
+    {hay===null?<div style={{fontSize:12,color:"#667085"}}>Cargando…</div>:hay?cont:<div style={{fontSize:12,color:"#667085"}}>{vacio}</div>}</div>);
+  const mas=(k,n,lim)=>n>lim&&<button onClick={()=>setTodo(t=>({...t,[k]:!t[k]}))} style={{background:"none",border:"none",color:"#175CD3",fontSize:12,cursor:"pointer",padding:"4px 0"}}>{todo[k]?"Ver menos":"Ver todo ("+n+")"}</button>;
+  const fila=(a,b,c)=><div style={{display:"flex",gap:8,alignItems:"center",fontSize:13,padding:"4px 0",borderTop:"1px dashed #EAECF0",flexWrap:"wrap"}}><span style={{flex:1,minWidth:140}}>{a}</span>{b}{c&&<span style={{fontSize:12,color:"#667085"}}>{c}</span>}</div>;
+  const s=v.srv, err=s&&s.error;
+  const est=s&&!err?s.estac:[], per=s&&!err?s.permisos:[], mul=s&&!err?(s.multas||[]):[];
+  const perVis=todo.per?per:per.filter(p=>p.estado==="recibida"||(p.hasta||p.desde||"")>=hoyISO()||String(p.creado).slice(0,7)>=hoyISO().slice(0,7)).slice(0,5);
+  const incVis=todo.inc?v.incs:(v.abiertas.length?v.abiertas:v.incs.slice(0,3));
+  const fCorta=x=>x?String(x).slice(0,10).split("-").reverse().join("-"):"";
+  return(<div>
+    {err&&<div style={{...alrt("warning"),marginBottom:10}}>No se pudo cargar estacionamiento y permisos: {s.error}</div>}
+    {caja("est","🚗 Estacionamiento",s?(err?false:est.length>0):null,<>{est.map(x=><div key={x.id} style={{fontSize:13,padding:"4px 0",borderTop:"1px dashed #EAECF0"}}>
+      <b>N° {x.id}</b>{!x.propio&&<span style={bdg("#6941C6","#F4F3FF")}>Prestado a esta unidad</span>} <span style={{color:"#475467"}}>{x.estado==="aprobado"?"· registro aprobado":x.estado?"· registro "+x.estado:""}</span>
+      <div style={{color:"#344054",marginTop:2}}>{(x.vehiculos.length?x.vehiculos.map(w=>[w.patente,w.marca,w.color].filter(Boolean).join(" ")):x.patentes).join(" · ")||"Sin patentes registradas"}</div>
+      {x.prestamo&&x.propio&&<div style={{fontSize:12,color:x.prestamo.hasta&&x.prestamo.hasta<hoyISO()?"#B42318":"#475467"}}>Cedido a {x.prestamo.a||"—"} · {x.prestamo.estado}{x.prestamo.hasta?" · vence "+fCorta(x.prestamo.hasta):""}</div>}
+    </div>)}</>,"Sin estacionamiento registrado para esta unidad.")}
+    {!comite&&caja("ctrl","📡 Controles remotos",v.ctrl?(v.ctrl.vig.length+v.ctrl.sols.length>0):null,<>
+      {v.ctrl&&v.ctrl.vig.map(c=>fila("Control N° "+c.n,null,c.fecha?"entregado "+c.fecha:""))}
+      {v.ctrl&&v.ctrl.sols.map(c=>fila(c.id+" · "+tipoSolTxt(c),<span style={bdg("#B54708","#FFFAEB")}>{(ESTADOS_SOL[c.estado]||["",c.estado])[1]}</span>,null))}</>,"Sin controles registrados.")}
+    {caja("inc","🛠️ Incidencias",v.incs.length>0,<>{incVis.map(q=>fila((q.code||"")+" · "+(q.title||q.category||"Incidencia"),<span style={bdg(["Cerrada","Resuelta"].includes(q.status)?"#067647":"#B54708",["Cerrada","Resuelta"].includes(q.status)?"#ECFDF3":"#FFFAEB")}>{q.status}</span>,fCorta(q.createdAt||q.date)))}{mas("inc",v.incs.length,incVis.length)}</>,"Sin incidencias de esta unidad.")}
+    {caja("per","📝 Permisos",s?(err?false:per.length>0):null,<>{perVis.length?perVis.map(p=>{ const e=ESTADO_PERM[p.estado]||[p.estado,"#475467","#F2F4F7"]; return fila((TIPO_PERM[p.tipo]||p.tipo)+(p.codigo?" · "+p.codigo:""),<span style={bdg(e[1],e[2])}>{e[0]}</span>,p.desde?fCorta(p.desde)+(p.hasta&&p.hasta!==p.desde?" al "+fCorta(p.hasta):""):fCorta(p.creado)); }):<div style={{fontSize:12,color:"#667085"}}>Nada pendiente ni reciente.</div>}
+      {mul.length>0&&<div style={{marginTop:6,fontSize:13,color:"#B42318"}}>⚠️ Multas: {mul.map(m=>(m.gravedad||"multa")+" ("+(m.estado||"registrada")+")").join(", ")}</div>}
+      {mas("per",per.length,perVis.length)}</>,"Sin permisos de esta unidad.")}
+  </div>);
+}
 // Ficha en dos columnas (en pantallas angostas, una)
 if(typeof document!=="undefined"&&!document.getElementById("ca-ficha-css")){ const s=document.createElement("style"); s.id="ca-ficha-css";
   s.textContent=".ca-ficha2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}.ca-ficha2>.ca-col+.ca-col{border-left:1px solid #E4E7EC;padding-left:24px}@media (max-width:1000px){.ca-ficha2{grid-template-columns:1fr}.ca-ficha2>.ca-col+.ca-col{border-left:none;padding-left:0}}"; document.head.appendChild(s); }
@@ -3526,7 +3581,8 @@ function EditarCoprop({r,showToast,alGuardar}){
     </div>
   </div>);
 }
-function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando=0,comite=false}){
+function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando=0,comite=false,reqs=[]}){
+  const vinc=useVinculosUnidad(r,reqs,comite);
   const [editar,setEditar]=useState(false);
   const ctxM={titular:nombrePropio((r?.inscripcion||{}).titular||""),prop:nombrePropio((r?.datos||{}).prop_nombre||"")};
   const [motivo,setMotivo]=useState(""), [mSel,setMSel]=useState([]), [nota,setNota]=useState(""), [ocup,setOcup]=useState(false), [tipos,setTipos]=useState({}), [inv,setInv]=useState(null), [verNC,setVerNC]=useState(false);
@@ -3562,6 +3618,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
       <button style={{...BS(true),color:"#b45309",borderColor:"#fcd34d"}} disabled={ocup} onClick={()=>validar("devuelto")}>↩️ Devolver</button>
       <button style={BP(true)} disabled={ocup} onClick={()=>validar("aprobado")}>✅ Aprobar</button>
     </>}>
+    <ResumenUnidad v={vinc}/>
     <div className={editar?"":"ca-ficha2"}><div className="ca-col">
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",background:"#F9FAFB",border:"1px solid #E4E7EC",borderRadius:8,padding:"6px 10px",marginBottom:8,fontSize:12}}>
       {(()=>{ const e=estadoRevision(r), docs=(r.docs||[]).filter(x=>!esNC(x)), vistos=docs.filter(x=>x.estado==="validado"||x.estado==="rechazado").length;
@@ -3588,6 +3645,7 @@ function FichaCoprop({r,estado,cargar,showToast,onClose,parche,encolar,guardando
     {CP_ETIQ.map(([k,l])=>l===null?<div key={k}>{sec(k)}</div>:(d[k]!==undefined&&d[k]!=="")?<div key={k} style={{display:"flex",gap:8,fontSize:12,padding:"3px 0",borderBottom:"1px dashed #E4E7EC"}}><span style={{flex:"0 0 40%",color:"#475467"}}>{l}</span><span>{String(d[k])}</span></div>:null)}
     </>}
     </div><div className="ca-col">
+    <VinculosUnidad v={vinc} comite={comite}/>
     {sec("Documentos")}
     {(r.faltan||[]).length?<div style={{fontSize:12,color:"#b45309",marginBottom:4}}>Faltan: {r.faltan.map(t=>{ const v=t==="dominio"&&(r.docs||[]).find(x=>x.tipo==="dominio"&&x.estado!=="rechazado"&&domVencido(x));
         return (CP_DOC[t]||t)+(v?" (el entregado es de "+String(v.fecha).slice(0,4)+"; se pide uno de "+new Date().getFullYear()+")":""); }).join(", ")}</div>:<div style={{fontSize:12,color:"#059669",marginBottom:4}}>✓ Documentación completa</div>}

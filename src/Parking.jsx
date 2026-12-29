@@ -2548,6 +2548,8 @@ const StaffScreen = ({records,setRecords,onBack,integrado=false}) => {
 
 // ── Parking dentro de CondoAdmin (panel de administración) ──
 // Parking para residentes dentro de CondoAdmin (?parking): misma pantalla que la aplicación de Parking
+// N° de estacionamiento(s) asignados a una unidad (para la ficha del Registro)
+export const estacsDeUnidad=(dir,depto)=>{ const t=(String(dir||"").match(/\d{4}/)||[""])[0], d=String(depto||"").toUpperCase().trim(); return SPOTS_DATA.filter(s=>String(s.torre)===t&&String(s.depto).toUpperCase()===d).map(s=>s.id); };
 export function ParkingResidente(){
   const [records,setRecords]=useState(null);
   useEffect(()=>{ document.title="Parking · Edificio 12 Norte"; loadOcupacion().then(setRecords); },[]);
